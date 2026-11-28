@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-11-28 — REPO-CLEANUP-002 phase 07 STARTED
+
+Codex continues after [#250](https://github.com/janisp123/idle_game/pull/250) merged at `a2d16f25d0d1a1af5228ecffaa1faeda3ef30e59` and its Pages run 46195287947 deployed. Public play HTML and manager bytes matched the merge, and the retired module URL returned 404. Branch `cleanup/repo-cleanup-002-website`. Scope is lossless landing PNG compaction, an unreferenced landing image, historical fixture CSS, and unused import aliases, with static/browser verification and journal evidence. Next verify pixel parity, Plays Now, cold/warm cache and stale-tab behavior.
+
 ## 2026-11-28 — REPO-CLEANUP-002 phase 06 STARTED
 
 Codex continues from [#249](https://github.com/janisp123/idle_game/pull/249), merged at `05c77f549c468c19db283bb1d2b28073b04bf704` after full release gate 46173431564 and protocol 46173431346 passed. Branch `cleanup/repo-cleanup-002-source`. Scope is seven legacy UI modules, their test callers and fixture routes, the existing syntax-check path, source evidence and task journal. [PR #250](https://github.com/janisp123/idle_game/pull/250) places seven historical UI modules under test fixtures and removes 105,573 bytes from the published tree. Both HTML entries and all 63 reachable modules match the base byte-for-byte. The old UI code differs only in its paths to shared engine imports. The existing CI syntax check follows the moved file and requires Owner review and a protected manual merge.
