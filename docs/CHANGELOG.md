@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-11-28 — REPO-CLEANUP-002 phase 06 STARTED
+
+Codex continues from [#249](https://github.com/janisp123/idle_game/pull/249), merged at `05c77f549c468c19db283bb1d2b28073b04bf704` after full release gate 46173431564 and protocol 46173431346 passed. Branch `cleanup/repo-cleanup-002-source`. Scope is seven legacy UI modules, their test callers and fixture routes, the existing syntax-check path, source evidence and task journal. Next relocate the historical modules and verify the live public graph and unchanged regression coverage. Changes to the workflow require Owner review and protected manual merge.
+
 ## 2026-11-28 — REPO-CLEANUP-002 phase 05 STARTED
 
 Codex continues the approved simulation-evidence cleanup after [#248](https://github.com/janisp123/idle_game/pull/248) merged at `5866d844136a87d65a21e708a3c6a1bedf721205` with full release gate 46172780912 and standalone protocol passed. Branch `cleanup/repo-cleanup-002-evidence`. Scope is the 62 baseline mechanics JSON artifacts, the inventory and affected raw-evidence links, and the task journal. [PR #249](https://github.com/janisp123/idle_game/pull/249) indexes all 62 exact raw blobs and their provenance in the [simulation evidence inventory](mechanics/SIMULATION_EVIDENCE_INDEX.md). Twenty-two executable inputs and 23 additional originals remain intact. Seventeen aggregate-bearing results were compacted after a byte-for-byte recovery test. Next trace public and fixture source dependencies after integration.
