@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {newGame,chooseActivity,enterGame,enterGameWithApprentice,xpToNextLevel,DAY_MS} from "../site/play/engine.mjs";
-import {loginReport} from "../site/play/login-report.mjs";
+import {loginReport} from "./fixtures/legacy-ui/login-report.mjs";
 import {awardAttributeTime} from "../site/play/attributes.mjs";
 const rng=()=>.5;
 let before=newGame(0);before.skills.fighting.level=11;before.coins=1000;

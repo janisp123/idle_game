@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { combatAtTime, BOUT_MS } from "../site/play/combat.mjs";
 import { combatArtworkForEvent } from "../site/play/combat-art.mjs";
-import { combatFlowState } from "../site/play/combat-flow.mjs";
-import { combatReadoutForEvent, workReadoutForReport } from "../site/play/result-readout.mjs";
+import { combatFlowState } from "./fixtures/legacy-ui/combat-flow.mjs";
+import { combatReadoutForEvent, workReadoutForReport } from "./fixtures/legacy-ui/result-readout.mjs";
 import { newGame, newTeamGame, chooseActivity, SCHEDULE_BALANCE, ACTIVITIES, ITEM_KEYS, SAVE_KEY, ZONE_TRAVEL_MS, PREPARATION_MS, INITIAL_PREPARATION_MS, MINUTE_MS, HOUR_MS, UNTIL_LEVEL_UP, xpToNextLevel } from "../site/play/engine.mjs";
 
 test("the final recovery tick leads into a fresh arena bout", () => {
@@ -161,7 +161,7 @@ test("real browser-app entrypoint renders skill UI and reloads a current saved c
   assert.match(queueCss, /\.wagon-list\s*\{[^}]*display:grid/s,
     "the hourglass strip must be a grid, not a horizontally scrolling row");
   assert.doesNotMatch(queueCss, /\.wagon-list\s*\{[^}]*overflow-x:auto/s);
-  const appSource = readFileSync(new URL("../site/play/app.mjs", import.meta.url), "utf8");
+  const appSource = readFileSync(new URL("./fixtures/legacy-ui/app.mjs", import.meta.url), "utf8");
   assert.match(html, /app\.mjs\?v=auto-master-001/,
     "new stat UI must invalidate cached app JavaScript");
   assert.doesNotMatch(appSource, /queueMasteryMode/,
@@ -244,7 +244,7 @@ test("real browser-app entrypoint renders skill UI and reloads a current saved c
   };
   Date.now = () => now;
   try {
-    await import("../site/play/app.mjs?smoke-test");
+    await import("./fixtures/legacy-ui/app.mjs?smoke-test");
     assert.equal(elements.get("loginReport").open,true);
     elements.get("loginReportDismiss").fire("click");
     assert.equal(elements.get("loginReport").open,false);

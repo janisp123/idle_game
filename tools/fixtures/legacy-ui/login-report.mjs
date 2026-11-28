@@ -1,8 +1,8 @@
 // A5: pure projection of adopted settlement and committed login chores.
 // No reward calculation, random rolls, mutation, persistence or replay.
-import { effectiveAttributeProgress, attributeXP } from "./attributes.mjs?v=glad-001";
-import { expertiseHours } from "./expertise.mjs?v=alpha-gear-a3";
-import { SKILL_IDS, activityRewardCapped } from "./engine.mjs?v=team-004";
+import { effectiveAttributeProgress, attributeXP } from "../../../site/play/attributes.mjs?v=glad-001";
+import { expertiseHours } from "../../../site/play/expertise.mjs?v=alpha-gear-a3";
+import { SKILL_IDS, activityRewardCapped } from "../../../site/play/engine.mjs?v=team-004";
 
 export function loginReport(before,outcome,{saved=true,automationUnavailable=false}={}){
   const after=outcome.state, arena={bouts:0,victories:0,defeats:0,doubleDeaths:0,downtimeMs:0,coins:0};
