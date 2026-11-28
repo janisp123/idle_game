@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-11-28 — REPO-CLEANUP-002 phase 08 STARTED
+
+Codex continues after [#251](https://github.com/janisp123/idle_game/pull/251) merged at `13577a78c91d8a037fbe72e10cab54cc9283b476` and deployed in Pages run 46196607212. Public landing, play and PNG bytes match, and four archived URLs returned 404. Branch `cleanup/repo-cleanup-002-infrastructure`. Scope is local generated-file ignores and the workflow and fixture audit evidence. [PR #252](https://github.com/janisp123/idle_game/pull/252) records the [infrastructure audit](mechanics/REPO_CLEANUP_002_TEST_INFRASTRUCTURE.md) and scopes eight local output ignores. Workflow files, action pins, artifact uploads and fixtures are unchanged. The quota test now captures its save after arming the fault, then waits for a failed attempt at the target timestamp. The original exact-save and replay assertions remain. The independent final audit follows verified integration.
+
 ## 2026-11-28 — REPO-CLEANUP-002 phase 07 STARTED
 
 Codex continues after [#250](https://github.com/janisp123/idle_game/pull/250) merged at `a2d16f25d0d1a1af5228ecffaa1faeda3ef30e59` and its Pages run 46195287947 deployed. Public play HTML and manager bytes matched the merge, and the retired module URL returned 404. Branch `cleanup/repo-cleanup-002-website`. Scope is lossless landing PNG compaction, an unreferenced landing image, historical fixture CSS, and unused import aliases, with static/browser verification and journal evidence. [PR #251](https://github.com/janisp123/idle_game/pull/251) removes 301,476 tracked site bytes and 40 unused aliases. The [website verification](mechanics/REPO_CLEANUP_002_WEBSITE_VERIFICATION.md) records lossless pixels, identical browser entry requests, cold and warm transfer, and stale-tab behavior at both widths. Full CI and the merged Pages deployment precede infrastructure review.

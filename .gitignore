@@ -30,3 +30,13 @@ coverage/
 *.log
 *.tmp
 *.swp
+
+# Browser smoke and stabilization outputs generated at the repository root.
+/browser-smoke-results/
+/stabilization-baseline.json
+/stabilization-browser.json
+/stabilization-browser-results/
+/stabilization-synthetic-fixtures.json
+/stabilization-save-integrity.json
+/stabilization-save-browser.json
+/stabilization-save-browser-results/
