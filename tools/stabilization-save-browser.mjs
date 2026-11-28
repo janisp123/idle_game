@@ -94,10 +94,24 @@ try{
  const first=await connect(target);
  await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await test("ordinary save write failure preserves last valid state and recovers once",async()=>{
-  await nav("quota");await healthy("quota ready");const before=await snapshot();
-  await evaluate("window.__origSet=Storage.prototype.setItem;window.__failSave=true;Storage.prototype.setItem=function(k,v){if(k==="+JSON.stringify(key)+"&&window.__failSave)throw new DOMException('S01 injected quota','QuotaExceededError');return window.__origSet.call(this,k,v)};");
-  await tick(now+10000);
-  await until(async()=>(await status()).status==="Progress not saved","quota reported");
+  await nav("quota");await healthy("quota ready");
+  // Freeze writes before capturing the persisted baseline. The foreground timer
+  // can otherwise normalize an older save between snapshot and fault setup.
+  await evaluate(`{
+    const originalSet = Storage.prototype.setItem;
+    window.__failSave = true;
+    window.__failedSaveAt = null;
+    Storage.prototype.setItem = function(name, value) {
+      if (name === ${JSON.stringify(key)} && window.__failSave) {
+        window.__failedSaveAt = JSON.parse(value).settledAtMs;
+        throw new DOMException("S01 injected quota", "QuotaExceededError");
+      }
+      return originalSet.call(this, name, value);
+    };
+  }`);
+  const before=await snapshot(),attemptAt=now+10000;
+  await tick(attemptAt);
+  await until(async()=>(await evaluate("window.__failedSaveAt"))===attemptAt&&(await status()).status==="Progress not saved","quota reported at the target boundary");
   assert.equal(await read(),before.raw,"failed write overwrote save");
   await evaluate("window.__failSave=false;");
   await tick(now+10000);

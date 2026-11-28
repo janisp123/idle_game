@@ -2,7 +2,7 @@
 
 ## 2026-11-28 — REPO-CLEANUP-002 phase 08 STARTED
 
-Codex continues after [#251](https://github.com/janisp123/idle_game/pull/251) merged at `13577a78c91d8a037fbe72e10cab54cc9283b476` and deployed in Pages run 46196607212. Public landing, play and PNG bytes match, and four archived URLs returned 404. Branch `cleanup/repo-cleanup-002-infrastructure`. Scope is local generated-file ignores and the workflow and fixture audit evidence. [PR #252](https://github.com/janisp123/idle_game/pull/252) records the [infrastructure audit](mechanics/REPO_CLEANUP_002_TEST_INFRASTRUCTURE.md) and scopes eight local output ignores. Workflow files, action pins, artifact uploads, fixtures and assertions are unchanged. The independent final audit follows verified integration.
+Codex continues after [#251](https://github.com/janisp123/idle_game/pull/251) merged at `13577a78c91d8a037fbe72e10cab54cc9283b476` and deployed in Pages run 46196607212. Public landing, play and PNG bytes match, and four archived URLs returned 404. Branch `cleanup/repo-cleanup-002-infrastructure`. Scope is local generated-file ignores and the workflow and fixture audit evidence. [PR #252](https://github.com/janisp123/idle_game/pull/252) records the [infrastructure audit](mechanics/REPO_CLEANUP_002_TEST_INFRASTRUCTURE.md) and scopes eight local output ignores. Workflow files, action pins, artifact uploads and fixtures are unchanged. The quota test now captures its save after arming the fault, then waits for a failed attempt at the target timestamp. The original exact-save and replay assertions remain. The independent final audit follows verified integration.
 
 ## 2026-11-28 — REPO-CLEANUP-002 phase 07 STARTED
 
