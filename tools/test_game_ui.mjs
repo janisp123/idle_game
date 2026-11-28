@@ -98,7 +98,7 @@ test("compact results use only real event/report values and correct combat side"
 
 test("real browser-app entrypoint renders skill UI and reloads a current saved character", async () => {
   const html = readFileSync(new URL("./fixtures/legacy-play.html", import.meta.url), "utf8");
-  const queueCss = readFileSync(new URL("../site/play/iron-ui.css", import.meta.url), "utf8");
+  const queueCss = readFileSync(new URL("./fixtures/legacy-ui/iron-ui.css", import.meta.url), "utf8");
   const skillPanel = html.match(/<section class="panel skill-focus"[\s\S]*?<\/section>/)?.[0];
   assert.ok(skillPanel?.includes('id="skillXp"') && skillPanel.includes('id="masterStatus"') && !skillPanel.includes('id="visitMaster"'), "Master and skill XP share one panel");
   assert.doesNotMatch(html, /class="panel skill-master"/);
@@ -924,7 +924,7 @@ test("mobile recovery keeps both vital labels and bars aligned at equal widths",
   try {
     const source=fs.readFileSync("tools/fixtures/legacy-play.html","utf8");
     const panel=source.slice(source.indexOf('<div id="combatReadout"'),source.indexOf('<div id="workReadout"')).replace(' hidden','');
-    const css=fs.readFileSync("site/play/iron-ui.css","utf8");
+    const css=fs.readFileSync("tools/fixtures/legacy-ui/iron-ui.css","utf8");
     const page=join(dir,"arena.html");
     fs.writeFileSync(page,`<style>${css}</style>${panel}<script>
       enemyHPText.textContent="Health 129/129 (+129)";

@@ -83,14 +83,14 @@ def check():
     assert "prefers-reduced-motion" in css, "Respect reduced-motion settings"
     assert "<svg " in icon and "</svg>" in icon, "Favicon must be valid-looking SVG"
 
-    # Exact owner-approved arena image, not the previous gate concept.
+    # Exact lossless encoding of the owner-approved arena image.
     hero_path = SITE / "assets" / "gladiator-shield-clash.png"
     assert hero_path.is_file(), "Missing gladiator hero artwork"
     hero_data = hero_path.read_bytes()
     assert hero_data[:8] == b"\x89PNG\r\n\x1a\n", "Hero must be a valid PNG"
     import hashlib
     header = f"blob {len(hero_data)}\0".encode()
-    assert hashlib.sha1(header + hero_data).hexdigest() == "e4aa812be3fb64fe77fc3e27a5b0d3c7eff88d12", "Original hero artwork changed"
+    assert hashlib.sha1(header + hero_data).hexdigest() == "11522d67305f559631570afd17e4baa7d1cb6c88", "Original hero artwork changed"
     assert 'src="./assets/gladiator-shield-clash.png"' in html
     assert "hero-art-painted" in html and "fate-emblem" not in html
     assert "two-handed sword" in html and "shield" in html
@@ -144,15 +144,16 @@ def check():
 
     if play_entry.is_file():
         play_root = SITE / "play"
-        required_game = ("index.html", "engine.mjs", "loot.mjs", "production.mjs", "game.css", "iron-ui.css",
+        required_game = ("index.html", "engine.mjs", "loot.mjs", "production.mjs", "game.css",
                          "assets/hunting.webp", "assets/mining.webp", "armour.mjs", "smith.mjs", "arena-wallet.mjs")
         for name in required_game:
             asset = play_root / name
             assert asset.is_file() and asset.stat().st_size, f"Missing game asset: {name}"
         legacy_root = SITE.parent / "tools" / "fixtures" / "legacy-ui"
-        legacy_modules = ("app.mjs", "character-stats.mjs", "combat-flow.mjs", "login-report-ui.mjs",
-                          "login-report.mjs", "result-readout.mjs", "team-view.mjs")
-        for name in legacy_modules:
+        legacy_assets = ("app.mjs", "character-stats.mjs", "combat-flow.mjs", "login-report-ui.mjs",
+                         "login-report.mjs", "result-readout.mjs", "team-view.mjs",
+                         "iron-ui.css", "login-report.css", "team-ui.css")
+        for name in legacy_assets:
             fixture = legacy_root / name
             assert fixture.is_file() and fixture.stat().st_size, f"Missing legacy UI fixture: {name}"
             assert not (play_root / name).exists(), f"Legacy UI fixture leaked into the published site: {name}"
@@ -223,7 +224,7 @@ def check():
                 for name in retired_art:
                     assert name not in contents, f"Retired art reference in {source}: {name}"
         assert "prefers-reduced-motion" in (play_root / "game.css").read_text(encoding="utf-8")
-        theme = (play_root / "iron-ui.css").read_text(encoding="utf-8")
+        theme = (legacy_root / "iron-ui.css").read_text(encoding="utf-8")
         assert "prefers-reduced-motion" in theme, "Respect reduced-motion users"
         assert theme.count("{") == theme.count("}"), "Mismatched CSS theme braces"
 
