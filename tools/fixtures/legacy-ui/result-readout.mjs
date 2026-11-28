@@ -1,4 +1,4 @@
-import { combatVerdict } from "./combat-verdict.mjs?v=alpha-gear-a5";
+import { combatVerdict } from "../../../site/play/combat-verdict.mjs?v=alpha-gear-a5";
 /**
  * Pure presentation-only result mapping.
  * Never turn an unimplemented event into damage, healing, or failed mining.

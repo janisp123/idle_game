@@ -1,12 +1,13 @@
 // Developer-only real Chrome smoke. No npm dependency, external website,
-// user save, credentials or remote browser control. Serve only the site tree.
+// user save, credentials or remote browser control. Serve the site tree and named historical UI fixtures.
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import {spawn} from "node:child_process";
 import {mkdtemp,readFile,writeFile,mkdir,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
-import {resolve,extname,sep,join} from "node:path";
+import {resolve,extname,join} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
+import {browserFixtureFile} from "./fixtures/browser-fixture-file.mjs";
 
 const root=resolve("site"),output=resolve("stabilization-browser-results");
 const profile=await mkdtemp(join(tmpdir(),"idle-chrome-"));
@@ -16,11 +17,8 @@ const types={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript
 const failures=[];
 const server=createServer(async(req,res)=>{
   try{
-    let pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
-    if(pathname.endsWith("/"))pathname+="index.html";
-    const file=resolve(root,"."+pathname);
-    if(!file.startsWith(root+sep))throw Error("outside site");
-    const bytes=await readFile(pathname==="/play/index.html"&&new URL(req.url,"http://127.0.0.1").searchParams.has("legacy")?resolve("tools/fixtures/legacy-play.html"):file);
+    const file=browserFixtureFile(root,req.url);
+    const bytes=await readFile(file);
     res.writeHead(200,{"Content-Type":types[extname(file)]??"application/octet-stream","Cache-Control":"no-store"});
     res.end(bytes);
   }catch{failures.push(req.url);res.writeHead(404);res.end();}

@@ -112,7 +112,7 @@ test("A8 equal mirrors have no large initiative-side advantage in independent-se
 });
 
 import {physicalBuildStats} from "../site/play/physical-duel.mjs";
-import {characterStats} from "../site/play/character-stats.mjs";
+import {characterStats} from "./fixtures/legacy-ui/character-stats.mjs";
 import {newGame,desiredArenaPlayer,setCombatLoadout,buyEquipment} from "../site/play/engine.mjs";
 test("CHAR-STATS-001 exact shared damage, HP and armour breakdown",()=>{
   let state=newGame(0);

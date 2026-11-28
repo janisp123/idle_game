@@ -144,11 +144,18 @@ def check():
 
     if play_entry.is_file():
         play_root = SITE / "play"
-        required_game = ("index.html", "app.mjs", "engine.mjs", "loot.mjs", "production.mjs", "game.css", "iron-ui.css",
-                         "assets/hunting.webp", "assets/mining.webp", "result-readout.mjs", "armour.mjs", "smith.mjs", "arena-wallet.mjs")
+        required_game = ("index.html", "engine.mjs", "loot.mjs", "production.mjs", "game.css", "iron-ui.css",
+                         "assets/hunting.webp", "assets/mining.webp", "armour.mjs", "smith.mjs", "arena-wallet.mjs")
         for name in required_game:
             asset = play_root / name
             assert asset.is_file() and asset.stat().st_size, f"Missing game asset: {name}"
+        legacy_root = SITE.parent / "tools" / "fixtures" / "legacy-ui"
+        legacy_modules = ("app.mjs", "character-stats.mjs", "combat-flow.mjs", "login-report-ui.mjs",
+                          "login-report.mjs", "result-readout.mjs", "team-view.mjs")
+        for name in legacy_modules:
+            fixture = legacy_root / name
+            assert fixture.is_file() and fixture.stat().st_size, f"Missing legacy UI fixture: {name}"
+            assert not (play_root / name).exists(), f"Legacy UI fixture leaked into the published site: {name}"
         game_html = play_entry.read_text(encoding="utf-8")
         game_parser = SiteParser()
         game_parser.feed(game_html)

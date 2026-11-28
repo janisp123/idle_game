@@ -3,8 +3,8 @@ import {newTeamGame,newGame,teamFromState,readSave,chooseActivity,settle,settleL
 import {startTeamSession,settleTeamSession} from "../site/play/team-timeline.mjs";
 import {awardTeamPractice} from "../site/play/team.mjs";
 import {BOUT_MS} from "../site/play/combat.mjs";
-import {loginReport} from "../site/play/login-report.mjs";
-import {teamBattleView} from "../site/play/team-view.mjs";
+import {loginReport} from "./fixtures/legacy-ui/login-report.mjs";
+import {teamBattleView} from "./fixtures/legacy-ui/team-view.mjs";
 import {teamCombatAtTime} from "../site/play/team-timeline.mjs";
 import {finishAutoFightBout} from "../site/play/auto-fight.mjs";
 const seed=20261126,random=()=>.5,now=seed;

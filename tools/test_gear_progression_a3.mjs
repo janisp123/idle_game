@@ -14,7 +14,7 @@ import * as m12 from "../site/play/loot.mjs";
 import * as m13 from "../site/play/production.mjs";
 import * as m14 from "../site/play/apprentice.mjs";
 import * as m15 from "../site/play/engine.mjs";
-import * as m16 from "../site/play/character-stats.mjs";
+import * as m16 from "./fixtures/legacy-ui/character-stats.mjs";
 const modules={"armour":m0,"difficulty":m1,"combat-skills":m2,"expertise":m3,"arenas":m4,"smith":m5,"physical-duel":m6,"combat-verdict":m7,"combat-art":m8,"combat":m9,"arena-wallet":m10,"attributes":m11,"loot":m12,"production":m13,"apprentice":m14,"engine":m15,"character-stats":m16};
 function run(){
 

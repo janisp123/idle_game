@@ -1,7 +1,7 @@
 import {loginReport} from "./login-report.mjs?v=team-004";
-import {ACTIVITIES,ITEM_LABELS} from "./engine.mjs?v=team-004";
-import {COMBAT_LOADOUTS} from "./combat-skills.mjs?v=gear-a3";
-import {ITEM_GRADES} from "./smith.mjs?v=gear-a3";
+import {ACTIVITIES,ITEM_LABELS} from "../../../site/play/engine.mjs?v=team-004";
+import {COMBAT_LOADOUTS} from "../../../site/play/combat-skills.mjs?v=gear-a3";
+import {ITEM_GRADES} from "../../../site/play/smith.mjs?v=gear-a3";
 const $=id=>document.getElementById(id),num=n=>new Intl.NumberFormat("en-GB",{maximumFractionDigits:2}).format(n);
 const title=s=>s[0].toUpperCase()+s.slice(1);
 const duration=ms=>{const sec=Math.floor(ms/1000);return sec<60?sec+"s":sec<3600?Math.floor(sec/60)+"m "+sec%60+"s":Math.floor(sec/3600)+"h "+Math.floor(sec%3600/60)+"m";};

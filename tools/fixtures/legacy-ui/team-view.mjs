@@ -1,6 +1,6 @@
 // TEAM-003: display only resolved team events, never future damage.
-import {COMBAT_LOADOUTS} from "./combat-skills.mjs?v=glad-002";
-import {teamworkRequiredXP} from "./teamwork.mjs?v=team-002";
+import {COMBAT_LOADOUTS} from "../../../site/play/combat-skills.mjs?v=glad-002";
+import {teamworkRequiredXP} from "../../../site/play/teamwork.mjs?v=team-002";
 const labels={"player:0":"Gladiator 1","player:1":"Gladiator 2","enemy:0":"Opponent 1","enemy:1":"Opponent 2"};
 export function teamBattleView(combat,session){
   const event=combat.event,players=Object.values(session.players),fighters=[...players,...combat.enemies];

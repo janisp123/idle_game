@@ -20,6 +20,12 @@ The public [landing page](../../site/index.html) links to [Play Now](../../site/
 - Keep playable changes and their mechanics documentation in the same PR. [System lab](SYSTEM_LAB.md) and [combat simulator](COMBAT_SIMULATOR.md) are developer references. Their scenarios span multiple historical engine generations. The [simulation evidence inventory](SIMULATION_EVIDENCE_INDEX.md) links raw runs, compact aggregates and executable consumers.
 - Numerical endgame calibration and open functional follow-ups are tracked in the [active backlog](../TD_LIST.md). Treat design plans and prior combat screens as evidence at their recorded revision.
 
+## Historical UI fixtures
+
+The two published HTML entries reach 63 browser modules. The historical app, character stats, combat flow, login report UI and renderer, result readout and team view live in [developer fixtures](../../tools/fixtures/legacy-ui). The localhost smoke servers still serve their historical page and module URLs. The source is recoverable at [the pre-relocation revision](https://github.com/janisp123/idle_game/tree/05c77f549c468c19db283bb1d2b28073b04bf704/site/play).
+
+The current public graph still reaches the legacy work lane and migration paths through the manager. Current personal raids still use rule 5. The fixture relocation leaves both published HTML entries and all reachable modules byte-for-byte intact.
+
 ## Historical specifications and research
 
 The [previous handbook](https://github.com/janisp123/idle_game/blob/8053f7890154e5fcf728f3a242b14355e9fb1132/docs/mechanics/README.md) preserves its candidate notes, links and numerical examples. [Resource and crafting](RESOURCES.md), [queued activities](SCHEDULING.md), [prototype progression](PROGRESSION.md), [old combat](COMBAT.md), [manager redesign](MANAGER_IMPLEMENTATION_PLAN.md) and the [two-fighter plan](TEAM_IMPLEMENTATION_PLAN.md) describe prior implementations and supply fixture context. The [research map](../RESEARCH_MAP.md) leads to optional engineering research.
