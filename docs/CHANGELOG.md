@@ -2,7 +2,7 @@
 
 ## 2026-11-28 — REPO-CLEANUP-002 phase 09 STARTED
 
-Codex continues after [#252](https://github.com/janisp123/idle_game/pull/252) merged at `61ac1550fe1f48f4630dfdb21841e1ca69b0e001` after 28/28 release jobs and standalone protocol passed. Branch `cleanup/repo-cleanup-002-final-audit`. Scope is the independent final audit report, a broken historical evidence link, and the acceptance checkpoint. Next verify exact archived refs and evidence, public module identity, deployed Pages, local save and browser behavior, and final required CI. Owner acceptance follows the evidence.
+Codex continues after [#252](https://github.com/janisp123/idle_game/pull/252) merged at `61ac1550fe1f48f4630dfdb21841e1ca69b0e001` after 28/28 release jobs and standalone protocol passed. Branch `cleanup/repo-cleanup-002-final-audit`. Scope is the independent final audit report, a broken historical evidence link, and the acceptance checkpoint. [PR #253](https://github.com/janisp123/idle_game/pull/253) records the [final audit](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md), including fresh recovery, exact tracked counts, dependency graph and the verified Pages release. The PR records independent review and its final required checks. Owner acceptance follows the verified audit.
 
 ## 2026-11-28 — REPO-CLEANUP-002 phase 08 STARTED
 
