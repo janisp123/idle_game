@@ -13,6 +13,10 @@ The Owner selected [STAFF-001](TD_LIST.md#staff-001--real-two-handed-magical-sta
 
 The Forge status panel spacing follow-up is tracked in [PR #257](https://github.com/janisp123/idle_game/pull/257), which records the layout and publication checks.
 
+## Account-entry preparation
+
+[Draft PR #258](https://github.com/janisp123/idle_game/pull/258), ACCOUNT-ENTRY-001: candidate landing Play link, responsive static account gate, disabled sign-in/registration, existing local game route retained. CI pending; no merge or VPS deployment; real accounts and save API require secure infrastructure and tested backup/recovery. No secrets or data changes.
+
 ## Historical handoffs
 
 The [exact previous checkpoint](https://github.com/janisp123/idle_game/blob/8053f7890154e5fcf728f3a242b14355e9fb1132/docs/WORK_CHECKPOINT.md) preserves the chronological record, branch references, negative results and evidence links. Use the [changelog](CHANGELOG.md) for release receipts.
