@@ -10,9 +10,10 @@ export const EXPERTISE_BALANCE=Object.freeze({
 });
 export const EXPERTISE_IDS=Object.freeze([...Object.keys(COMBAT_LOADOUTS),...ARMOUR_TIERS]);
 const count=n=>Number.isSafeInteger(n)&&n>=0;
-export const blankExpertise=()=>Object.fromEntries(EXPERTISE_IDS.map(id=>[id,0]));
-export const validExpertise=e=>Boolean(e&&typeof e==="object"&&!Array.isArray(e)&&
-  Object.keys(e).length===EXPERTISE_IDS.length&&EXPERTISE_IDS.every(id=>Object.hasOwn(e,id)&&count(e[id])));
+export const blankExpertise=(staff=false)=>Object.fromEntries([...EXPERTISE_IDS,...(staff?["staff"]:[])].map(id=>[id,0]));
+export const validExpertise=(e,staff=false)=>Boolean(e&&typeof e==="object"&&!Array.isArray(e)&&
+  Object.keys(e).length===EXPERTISE_IDS.length+Number(staff)&&(!staff||Object.hasOwn(e,"staff")&&count(e.staff))&&
+  EXPERTISE_IDS.every(id=>Object.hasOwn(e,id)&&count(e[id])));
 export function expertiseHours(units){
   if(!count(units))throw new RangeError("Invalid expertise units");
   return units/EXPERTISE_BALANCE.unitsPerHour;
@@ -35,7 +36,8 @@ export function proficiency(units,grade){
 }
 /** All slots share one armour budget. Four identical slots = one full track. */
 export function awardExpertise(current,loadout,armour,productiveMs){
-  if(!validExpertise(current)||!Object.hasOwn(COMBAT_LOADOUTS,loadout)||
+  const staff=loadout==="staff";
+  if(!validExpertise(current,staff)||!staff&&!Object.hasOwn(COMBAT_LOADOUTS,loadout)||
     !count(productiveMs)||!armour||!ARMOUR_SLOTS.every(({id})=>ARMOUR_TIERS.includes(armour[id])))
     throw new RangeError("Invalid expertise training input");
   const next={...current};
@@ -47,4 +49,4 @@ export function awardExpertise(current,loadout,armour,productiveMs){
   for(const {id} of ARMOUR_SLOTS)add(armour[id],productiveMs);
   return next;
 }
-export const fullExpertise=()=>Object.fromEntries(EXPERTISE_IDS.map(id=>[id,expertiseThreshold(7)]));
+export const fullExpertise=(staff=false)=>Object.fromEntries(Object.keys(blankExpertise(staff)).map(id=>[id,expertiseThreshold(7)]));

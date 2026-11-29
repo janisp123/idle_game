@@ -44,7 +44,12 @@ import {startArenaRaid} from "../site/play/arena-manager.mjs";
 import {RAID_BUFF_MS,raidBonus,raidVictoryBuff} from "../site/play/raid-rules.mjs";
 import {raidResult} from "../site/play/raid-session.mjs";
 import {alphaMaxStats} from "../site/play/alpha-tools.mjs";
-import {upgradeBattleGroup} from "../site/play/battle-group.mjs";
+import {GROUP_IDS,awardGroupPractice,groupSnapshots,initialBattleGroup,selectGroupClass,upgradeBattleGroup} from "../site/play/battle-group.mjs";
+import {GROUP_CLASSES} from "../site/play/battle-group-classes.mjs";
+import {WEAPON_PIECES} from "../site/play/armour.mjs";
+import {fighter} from "../site/play/physical-actions.mjs";
+import {classWeapon} from "../site/play/battle-group-actions.mjs";
+import {startGroupSession} from "../site/play/battle-group-timeline.mjs";
 import {RAID_CATALOG} from "../site/play/raid-rules.mjs";
 test("raid pause, persisted frozen attempt, completion once, and resumed arena",()=>{
  let s=newArenaManager(now);s=alphaMaxStats(s,"none",now,rand).state;s={...s,battleGroup:upgradeBattleGroup(s.battleGroup,100000000,52).group};
@@ -96,3 +101,63 @@ import "./test_clan_progression.mjs";
 import "./test_endless_tower.mjs";
 
 import "./test_recruitment.mjs";
+
+test("magical classes equip one graded two-handed staff while physical classes keep their weapons", () => {
+ const casters=["flameweaver","gravebinder","beastcaller","lifekeeper","runesage","frostweaver","spiritcaller","wellspring","galescourge","shadebinder","bloodsage","hexchief","warcaller"];
+ assert.deepEqual(Object.keys(GROUP_CLASSES).filter(id=>GROUP_CLASSES[id].loadout==="staff"),casters);
+ assert.equal(WEAPON_PIECES.staff.length,1);
+ assert.equal(GROUP_CLASSES.forgecaller.loadout,"hammer");
+ assert.equal(GROUP_CLASSES.longshot.loadout,"bow");
+ const shared={str:1,dex:1,end:1,skill:1,difficulty:0};
+ for(const id of casters){
+  const c=GROUP_CLASSES[id],g=selectGroupClass(initialBattleGroup(),GROUP_IDS[0],c.race,c.mainClass,id);
+  const snapshot=groupSnapshots(g,shared,10).member1;
+  assert.equal(c.weaponLabel,"Two-handed staff");
+  assert.equal(snapshot.condition.weapon.itemId,"staff");
+  assert.equal(snapshot.condition.shield,null);
+  assert.equal(fighter(snapshot,"player").arrows,0);
+  assert.equal(classWeapon(snapshot).type,"magic");
+ }
+});
+
+test("loading and settling an old caster save transfers only that class's earned weapon and practice", () => {
+ const shared={str:1,dex:1,end:1,skill:1,difficulty:0};
+ const state=newArenaManager(now),group=structuredClone(state.battleGroup),p=group.member4.classes.flameweaver;
+ const earned={grade:3,quality:"fine"};
+ p.equipment={bow:earned};
+ delete p.expertise.staff;delete p.expertiseActive.staff;
+ p.expertise.bow=123456;p.expertiseActive.bow=100000;
+ const frozen=startGroupSession(group,shared,1,123,{rules:10,staffEquipment:false});
+ const save={...state,battleGroup:group,combatSession:frozen,coins:9876};
+ const loaded=readArenaManager(JSON.stringify(save));
+ assert.ok(loaded);
+ assert.equal(loaded.coins,9876);
+ assert.deepEqual(loaded.combatSession,frozen);
+ assert.deepEqual(loaded.battleGroup.member3,group.member3);
+ const caster=loaded.battleGroup.member4.classes.flameweaver;
+ assert.deepEqual(caster.equipment,{staff:earned});
+ assert.equal(caster.expertise.staff,123456);
+ assert.equal(caster.expertiseActive.staff,100000);
+ assert.equal(caster.expertise.bow,0);
+ assert.deepEqual(readArenaManager(JSON.stringify(loaded)),loaded);
+ const effort=Object.fromEntries(GROUP_IDS.map(id=>[id,id==="member4"?100:0]));
+ const practiced=awardGroupPractice(loaded.battleGroup,frozen.players,effort);
+ assert.equal(practiced.member4.classes.flameweaver.expertise.staff,123856);
+ assert.equal(practiced.member4.classes.flameweaver.expertiseActive.staff,100000);
+ assert.equal(frozen.players.member4.loadout,"bow");
+ assert.equal(startGroupSession(practiced,shared,1,123,{rules:10}).players.member4.loadout,"staff");
+});
+
+test("a running arena bout retains its original caster gear until the next live bout", () => {
+ const state=newArenaManager(now);
+ const shared={str:1,dex:1,end:1,skill:1,difficulty:0};
+ const frozen={...startGroupSession(state.battleGroup,shared,1,123,{rules:10,staffEquipment:false}),elapsedMs:1000};
+ const loaded=readArenaManager({...state,combatSession:frozen});
+ const beforeBoundary=settleArenaLive(loaded,now+8000,rand,now+8000).state;
+ assert.deepEqual(beforeBoundary.combatSession.players,frozen.players);
+ assert.equal(beforeBoundary.combatSession.staffEquipment,undefined);
+ const afterBoundary=settleArenaLive(beforeBoundary,now+9000,rand,now+9000).state;
+ assert.equal(afterBoundary.combatSession.prizeCursor,1);
+ assert.equal(afterBoundary.combatSession.staffEquipment,true);
+ assert.equal(afterBoundary.combatSession.players.member4.loadout,"staff");
+});

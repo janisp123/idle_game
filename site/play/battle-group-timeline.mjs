@@ -1,6 +1,6 @@
 // Versioned seven-member timeline; not yet integrated into manager saves.
 // Owner-approved 10-second cadence, 1-second recovery and fractional payout.
-import {ARENA_SCHEDULE_BOUTS,BOUT_MS,seededCombatRandom,validCombatSession} from "./combat.mjs?v=gear-a3";
+import {ARENA_SCHEDULE_BOUTS,BOUT_MS,seededCombatRandom,validGroupCombatFighter} from "./combat.mjs?v=gear-a3";
 import {chooseArena,groupArenaPool} from "./arenas.mjs?v=bal-002";
 import {validArenaFavorites,choosePreferredGroupArena} from "./arena-preferences.mjs";
 import {validClanSnapshot} from "./alpha-clan.mjs";
@@ -24,19 +24,20 @@ const count=n=>Number.isSafeInteger(n)&&n>=0;
 const exact=(o,keys)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 import {validCombatAttributes} from "./stat-combat.mjs";
 const sharedKeys=["str","dex","end","skill","difficulty"];
-function validPlayers(p,rules){
+function validPlayers(p,rules,staffEquipment){
  const ids=p&&Object.keys(p);return ids&&ids.length>=1&&ids.length<=7&&ids.every((id,i)=>id===GROUP_IDS[i])&&ids.every(id=>{
-  const s=p[id];return validGroupSnapshot(s)&&validTactic(s.tactic)&&validTacticSnapshot(s)&&s.trainingKit&&validCombatSession({elapsedMs:0,seed:0,player:s})&&([4,5,6,7,8,9,10].includes(rules)?validCombatAttributes(s.attributes)&&s.str===s.attributes.STR&&s.dex===s.attributes.DEX&&s.end===s.attributes.CON&&s.skill===s.classLevel&&s.difficulty===p[GROUP_IDS[0]].difficulty:sharedKeys.every(k=>s[k]===p[GROUP_IDS[0]][k]&&Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e6))&&Number.isInteger(s.difficulty)&&s.difficulty<=7&&s.skill>=1;
+  const s=p[id];return validGroupSnapshot(s,staffEquipment)&&validTactic(s.tactic)&&validTacticSnapshot(s)&&s.trainingKit&&validGroupCombatFighter(s)&&([4,5,6,7,8,9,10].includes(rules)?validCombatAttributes(s.attributes)&&s.str===s.attributes.STR&&s.dex===s.attributes.DEX&&s.end===s.attributes.CON&&s.skill===s.classLevel&&s.difficulty===p[GROUP_IDS[0]].difficulty:sharedKeys.every(k=>s[k]===p[GROUP_IDS[0]][k]&&Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e6))&&Number.isInteger(s.difficulty)&&s.difficulty<=7&&s.skill>=1;
  });
 }
 export function validGroupSession(s){
  return Boolean(s?.timelineVersion===GROUP_TIMELINE_VERSION&&count(s.seed)&&s.seed<=0xffffffff&&count(s.elapsedMs)&&s.prizeCursor===Math.floor(s.elapsedMs/duration)&&
-  (s.arenaFavorites===undefined||(groupArenaPool(s.groupCombatRules??1).length===8&&validArenaFavorites(s.arenaFavorites)))&&(s.clanSnapshot===undefined||s.groupCombatRules===10&&validClanSnapshot(s.clanSnapshot))&&count(s.coinRemainder)&&s.coinRemainder<groupCoinRatio(s)&&count(s.teamworkRemainder)&&s.teamworkRemainder<ratio&&validTeamwork({level:s.teamworkLevel,xp:0})&&validPlayers(s.players,s.groupCombatRules??1)&&(s.recruitment===true||s.recruitment===undefined&&Object.keys(s.players).length===7)&&(s.raidBonus===undefined||[4,5,6,7,8,9,10].includes(s.groupCombatRules)&&validRaidCombatBonus(s.raidBonus))&&(s.stanceGate===undefined||s.stanceGate===1&&s.recruitment===true&&Object.values(s.players).every(p=>Number.isInteger(p.recruitLevel)&&(p.recruitLevel>=STANCE_UNLOCK_LEVEL||p.tactic==="balanced")))&&validGroupRank(s.rank)&&(s.groupCombatRules===undefined||SUPPORTED_GROUP_COMBAT_RULES.includes(s.groupCombatRules)));
+  (s.arenaFavorites===undefined||(groupArenaPool(s.groupCombatRules??1).length===8&&validArenaFavorites(s.arenaFavorites)))&&(s.clanSnapshot===undefined||s.groupCombatRules===10&&validClanSnapshot(s.clanSnapshot))&&count(s.coinRemainder)&&s.coinRemainder<groupCoinRatio(s)&&count(s.teamworkRemainder)&&s.teamworkRemainder<ratio&&validTeamwork({level:s.teamworkLevel,xp:0})&&(s.staffEquipment===undefined||s.staffEquipment===true)&&validPlayers(s.players,s.groupCombatRules??1,s.staffEquipment===true)&&(s.recruitment===true||s.recruitment===undefined&&Object.keys(s.players).length===7)&&(s.raidBonus===undefined||[4,5,6,7,8,9,10].includes(s.groupCombatRules)&&validRaidCombatBonus(s.raidBonus))&&(s.stanceGate===undefined||s.stanceGate===1&&s.recruitment===true&&Object.values(s.players).every(p=>Number.isInteger(p.recruitLevel)&&(p.recruitLevel>=STANCE_UNLOCK_LEVEL||p.tactic==="balanced")))&&validGroupRank(s.rank)&&(s.groupCombatRules===undefined||SUPPORTED_GROUP_COMBAT_RULES.includes(s.groupCombatRules)));
 }
 export function startGroupSession(group,shared,teamworkLevel,seed,carry={}){
- const s={timelineVersion:GROUP_TIMELINE_VERSION,groupCombatRules:carry.rules??GROUP_COMBAT_RULES_VERSION,seed,elapsedMs:0,prizeCursor:0,teamworkLevel,
+ const staffEquipment=carry.staffEquipment!==false;
+ const s={...(staffEquipment?{staffEquipment:true}:{}),timelineVersion:GROUP_TIMELINE_VERSION,groupCombatRules:carry.rules??GROUP_COMBAT_RULES_VERSION,seed,elapsedMs:0,prizeCursor:0,teamworkLevel,
   coinRemainder:carry.coinRemainder??0,teamworkRemainder:carry.teamworkRemainder??0,
-  players:groupSnapshots(group,shared,carry.rules??GROUP_COMBAT_RULES_VERSION),...(recruitmentEnabled(group)?{recruitment:true,stanceGate:1}:{}),...(carry.arenaFavorites!==undefined?{arenaFavorites:[...carry.arenaFavorites]}:{}),...(carry.bonus?{raidBonus:carry.bonus}:{}),...(carry.clanSnapshot?{clanSnapshot:carry.clanSnapshot}:{}),rank:carry.rank??initialGroupRank(cloneRewardGrade(shared.skill))};
+  players:groupSnapshots(group,shared,carry.rules??GROUP_COMBAT_RULES_VERSION,staffEquipment),...(recruitmentEnabled(group)?{recruitment:true,stanceGate:1}:{}),...(carry.arenaFavorites!==undefined?{arenaFavorites:[...carry.arenaFavorites]}:{}),...(carry.bonus?{raidBonus:carry.bonus}:{}),...(carry.clanSnapshot?{clanSnapshot:carry.clanSnapshot}:{}),rank:carry.rank??initialGroupRank(cloneRewardGrade(shared.skill))};
  if(!validGroupSession(s))throw new RangeError("Invalid frozen group session");
  return structuredClone(s);
 }
@@ -44,7 +45,7 @@ export const groupPrizeGrade=s=>s.rank.grade;
 export const groupWinPrize=s=>Math.floor((groupRewardUnits(s)+s.coinRemainder)/groupCoinRatio(s));
 function bout(s,index){
  const scheduled=index%ARENA_SCHEDULE_BOUTS,seed=Math.imul(s.seed^scheduled,2654435761)>>>0;
- const bracket=rankProfile(s.rank.grade),players=Object.values(s.players),enemies=buildGroupCloneTeam(bracket.envelope,bracket.shared,seed,s.groupCombatRules??1,s.recruitment?players.length:undefined,s.recruitment&&players.every(p=>p.recruitLevel!==undefined)?players.map(p=>p.recruitLevel):undefined,s.stanceGate===1);
+ const bracket=rankProfile(s.rank.grade),players=Object.values(s.players),enemies=buildGroupCloneTeam(bracket.envelope,bracket.shared,seed,s.groupCombatRules??1,s.recruitment?players.length:undefined,s.recruitment&&players.every(p=>p.recruitLevel!==undefined)?players.map(p=>p.recruitLevel):undefined,s.stanceGate===1,s.staffEquipment===true);
  const roll=seededCombatRandom((seed^0x749ae237)>>>0);
  const positioning=s.arenaFavorites===undefined?chooseArena(players[Math.floor(roll()*players.length)],enemies[Math.floor(roll()*enemies.length)],roll,groupArenaPool(s.groupCombatRules??1)):{arena:choosePreferredGroupArena(s.arenaFavorites,roll)};
  const terrain=positioning.arena;

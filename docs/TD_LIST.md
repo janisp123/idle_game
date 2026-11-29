@@ -192,10 +192,10 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 ## STAFF-001 — Real two-handed magical staff
 
 - **Goal / acceptance:** Owner-approved candidate #226; rebuild against current equipment/class/raid model after stabilization. No loss of earned gear; preserve class identity and tested frozen sessions. Do not merge stale candidate.
-- **Status:** TODO — archived unfinished; deferred until stabilization permits.
+- **Status:** IN_REVIEW — Owner selected this first after the cleanup. [PR #256](https://github.com/janisp123/idle_game/pull/256) tracks the current-main rebuild and its release evidence.
 - **Added by:** chat.
 - **Requested by:** Owner.
-- **Implemented by:** Not yet.
+- **Implemented by:** Codex in PR #256.
 
 ## TACTIC-INFO-001 — Read-only stance information
 

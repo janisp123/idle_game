@@ -40,7 +40,14 @@ const rows=[
  ["scrapbreaker","Scrapbreaker","dwarf","Scavenger","melee","hammer","plate","Hammer","break_guard",4],
  ["forgecaller","Forgecaller","dwarf","Artisan","summoner","hammer","plate","Hammer","construct",5]
 ];
-export const GROUP_CLASSES=Object.freeze(Object.fromEntries(rows.map(([id,name,race,mainClass,role,loadout,armour,weaponLabel,effect,cooldown])=>[id,Object.freeze({id,name,race,mainClass,role,loadout,armour,weaponLabel,ability:Object.freeze({effect,cooldown})})])));
+export const STAFF_LABEL="Two-handed staff";
+const magicRoles=["mage","healer","summoner","support"];
+export const GROUP_CLASSES=Object.freeze(Object.fromEntries(rows.map(([id,name,race,mainClass,role,loadout,armour,weaponLabel,effect,cooldown])=>{
+ const usesStaff=loadout==="bow"&&magicRoles.includes(role);
+ return [id,Object.freeze({id,name,race,mainClass,role,loadout:usesStaff?"staff":loadout,armour,
+  weaponLabel:usesStaff?STAFF_LABEL:weaponLabel,...(usesStaff?{spellProfile:weaponLabel}:{}),ability:Object.freeze({effect,cooldown})})];
+})));
+export const classLoadout=(c,staffEquipment=true)=>!staffEquipment&&c.loadout==="staff"?"bow":c.loadout;
 export const GROUP_CLASS_IDS=Object.freeze(Object.keys(GROUP_CLASSES));
 export const isGroupClass=id=>typeof id==="string"&&Object.hasOwn(GROUP_CLASSES,id);
 export function groupMainClasses(race){

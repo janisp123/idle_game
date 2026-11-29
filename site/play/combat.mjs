@@ -62,9 +62,9 @@ function validCondition(condition) {
       Number.isFinite(piece.protection) && piece.protection >= 0 && piece.protection <= 50));
 }
 
-function validateFighter(f) {
+function validateFighter(f,staff=false) {
   if (!f || typeof f !== "object" || typeof f.name !== "string" || !f.name ||
-    f.name.length > 40 || !validCombatLoadout(f.loadout) ||
+    f.name.length > 40 || !(validCombatLoadout(f.loadout)||staff&&f.loadout==="staff") ||
     !["str","dex","end","skill"].every(k => validStat(f[k])) ||
     (f.difficulty!==undefined && !validTier(f.difficulty)) ||
     (f.defenseSkill !== undefined && f.defenseSkill !== null &&
@@ -93,6 +93,9 @@ export function makeOpponent(bout,tier=0,random=seededCombatRandom(bout)) {
     condition:equippedCondition(pieces,loadout,equipment),
     gear:{...armourStats(pieces,loadout),gearDefense:bonus.defense}};
 
+}
+export function validGroupCombatFighter(snapshot) {
+  try {validateFighter(snapshot,true);return true;} catch {return false;}
 }
 export function validCombatSession(session) {
   return session === null || Boolean(session && typeof session === "object" &&

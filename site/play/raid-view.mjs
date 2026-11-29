@@ -12,8 +12,9 @@ const blessingTime=ms=>{const minutes=Math.max(0,Math.ceil(ms/60000));return Mat
 const rewards=d=>"+10% Fighting XP"+(d.bonus.damage?" · +"+pct(d.bonus.damage)+" damage":"")+(d.bonus.defence?" · +"+pct(d.bonus.defence)+" defence":"");
 function card(p,v,boss=false,monster=false){
  const c=GROUP_CLASSES[p.classId],el=node("div");el.className="battle-fighter raid-fighter"+(boss?" raid-boss":"");
- const label=node("strong",monster?p.name:c.name),weapon=node("span",c.weaponLabel);weapon.className="raid-weapon";
- weapon.prepend(weaponIcon(p.loadout,c.weaponLabel));
+ const weaponLabel=p.loadout==="bow"?c.spellProfile??c.weaponLabel:c.weaponLabel;
+ const label=node("strong",monster?p.name:c.name),weapon=node("span",weaponLabel);weapon.className="raid-weapon";
+ weapon.prepend(weaponIcon(p.loadout,weaponLabel));
  const hp=node("progress");hp.max=v.maxHP;hp.value=v.hp;hp.setAttribute("aria-label",label.textContent+" health");
  el.append(label,weapon,hp,node("small",v.hp+" / "+v.maxHP+" HP"));if(!v.hp)el.classList.add("raid-dead");return el;
 }

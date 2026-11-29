@@ -216,7 +216,7 @@ export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,spe
   }
   // A clean reach thrust disrupts a closing opponent, but cannot push
   // them back forever and does not interrupt an already ranged attacker.
-  if(attack.move==="thrust"&&distance===1&&!parry&&WEAPONS[target.loadout].range===0){
+  if(attack.move==="thrust"&&distance===1&&!parry&&target.loadout!=="staff"&&WEAPONS[target.loadout].range===0){
     interruptApproach(target);
     target.recovery=Math.max(target.recovery,TACTICS.reachInterruptTurns);
   }

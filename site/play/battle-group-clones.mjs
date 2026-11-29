@@ -1,6 +1,6 @@
 // Equal-progression synthetic seven-character opponents. Frozen, independent
 // choices. Candidate uses each member's selected investment (not inactive kits).
-import {GROUP_CLASSES,GROUP_CLASS_IDS,GROUP_ROLES} from "./battle-group-classes.mjs?v=group-001";
+import {GROUP_CLASSES,GROUP_CLASS_IDS,GROUP_ROLES,classLoadout} from "./battle-group-classes.mjs?v=group-001";
 import {GROUP_IDS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,STANCE_UNLOCK_LEVEL,effectiveGroupStance,basicRace,basicClass,initialBattleGroup,validBattleGroup,selectGroupClass,selectGroupStance,groupSnapshots} from "./battle-group.mjs?v=group-001";
 import {ARMOUR_SLOTS} from "./armour.mjs?v=bal-002";
 import {expertiseThreshold,blankExpertise} from "./expertise.mjs?v=alpha-gear-a3";
@@ -20,7 +20,7 @@ export function captureGroupCloneEnvelope(group){
  return {version:1,roster:GROUP_IDS.map(id=>{
   const m=group[id],c=GROUP_CLASSES[m.selected],p=m.classes[m.selected];
   return {budget:Object.entries(p.equipment).reduce((n,[k,v])=>n+equipmentPrice(v)+(k.includes(":")?SMITH_BALANCE.firstArmourCost:0),0),
-   weaponXP:Math.min(cap,p.expertiseActive[c.loadout]),armourXP:Math.min(cap,p.expertiseActive[c.armour]),
+   weaponXP:Math.min(cap,p.expertiseActive[c.loadout]??p.expertiseActive[classLoadout(c,false)]),armourXP:Math.min(cap,p.expertiseActive[c.armour]),
    classLevel:p.mastery.level,tacticLevel:m.stances[effectiveGroupStance(m)].level};
  })};
 }
@@ -57,7 +57,7 @@ function allocate(c,budget,skill){
  }
  return equipment;
 }
-export function buildGroupCloneTeam(envelope,shared,seed,rules=3,recruitCount,recruitLevels,enforceStanceGate=true){
+export function buildGroupCloneTeam(envelope,shared,seed,rules=3,recruitCount,recruitLevels,enforceStanceGate=true,staffEquipment=true){
  if(!validGroupCloneEnvelope(envelope))throw new RangeError("Invalid group clone envelope");
  const choices=groupCloneChoices(shared.skill,seed);
  let group=initialBattleGroup();
@@ -67,10 +67,10 @@ export function buildGroupCloneTeam(envelope,shared,seed,rules=3,recruitCount,re
   group=selectGroupClass(group,id,c.race,c.mainClass,c.id);group=selectGroupStance(group,id,stance);
   const m=group[id],p=m.classes[c.id];
   p.equipment=allocate(c,b.budget,shared.skill);p.mastery={level:b.classLevel,xp:0};
-  p.expertise=blankExpertise();p.expertise[c.loadout]=b.weaponXP;p.expertise[c.armour]=b.armourXP;p.expertiseActive={...p.expertise};
+  p.expertise=blankExpertise(c.loadout==="staff");p.expertise[c.loadout]=b.weaponXP;p.expertise[c.armour]=b.armourXP;p.expertiseActive={...p.expertise};
   if([4,5,6,7,8,9,10].includes(rules)){p.attributeEffort=awardCharacterEffort(blankCharacterEffort(),c.id,Math.floor(b.weaponXP/4));p.attributeEffortActive={...p.attributeEffort};}
   m.stances[stance]={level:b.tacticLevel,xp:0};
  }
- const snapshots=groupSnapshots(group,shared,rules);
+ const snapshots=groupSnapshots(group,shared,rules,staffEquipment);
  return GROUP_IDS.slice(0,recruitCount??7).map((id,i)=>({...snapshots[id],...(recruitLevels?.[i]!==undefined?{recruitLevel:recruitLevels[i],...(recruitLevels[i]<SPECIALIZATION_LEVEL?{novice:true}:{})}:recruitCount!==undefined&&envelope.roster[i].classLevel<20?{novice:true}:{}),name:"Rival "+(i+1)}));
 }
