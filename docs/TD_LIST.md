@@ -8,6 +8,14 @@ Only explicitly owner-approved tasks are included below. Discussion and brainsto
 
 For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PARTIAL/BLOCKED/IN_REVIEW/DONE), dependencies, **Added by: chat/cw/codex/Owner**, and **Implemented by: Not yet** until verified. Preserve task attribution when another agent edits it. Completed work belongs in `docs/CHANGELOG.md`, not indefinitely here.
 
+## ACCOUNT-PERSISTENCE-001 — Persistent accounts and saves
+
+- **Goal / acceptance:** Authenticated account-specific saves surviving browser closure, logout, device changes, backend restart and recovery. No need for continuous simulation. Preserve current game rules, portable isolated database and credentials; reject stale writes.
+- **Status:** IN_REVIEW — [draft PR #259](https://github.com/janisp123/idle_game/pull/259) contains disposable Django/PostgreSQL lab and synthetic test workflow. Tests pending. Dependency/security review, account recovery, real concurrent writes, browser save adapter, secure deployment, backups/restore and infrastructure acceptance remain required. No real player registration or client-authored competitive/shared progression.
+- **Added by:** chat.
+- **Requested by:** Owner.
+- **Implemented by:** Not yet verified.
+
 ## RELEASE-NOTIFY-001 — Published game completion notice
 
 - **Goal / acceptance:** Exactly one event-driven GitHub owner mention per merged playable revision after successful Pages deployment. Include exact SHA, cache-busting play link and deployment run. No intermediate CI spam, direct push or ambiguous PR notices; deduplicate reruns. No external mail secrets or global notification changes. GitHub email/push delivery depends on owner mention settings and must be verified.

@@ -13,6 +13,10 @@ The Owner selected [STAFF-001](TD_LIST.md#staff-001--real-two-handed-magical-sta
 
 The Forge status panel spacing follow-up is tracked in [PR #257](https://github.com/janisp123/idle_game/pull/257), which records the layout and publication checks.
 
+## Account persistence lab
+
+[Draft PR #259](https://github.com/janisp123/idle_game/pull/259) ACCOUNT-PERSISTENCE-001: candidate backend and synthetic PostgreSQL CI; no actual account infrastructure, no client changes or real user data. Verify lab and reconcile documentation with #258 after its integration; do not merge overlapping or security-sensitive candidates automatically. See backend/README.md for blockers.
+
 ## Historical handoffs
 
 The [exact previous checkpoint](https://github.com/janisp123/idle_game/blob/8053f7890154e5fcf728f3a242b14355e9fb1132/docs/WORK_CHECKPOINT.md) preserves the chronological record, branch references, negative results and evidence links. Use the [changelog](CHANGELOG.md) for release receipts.

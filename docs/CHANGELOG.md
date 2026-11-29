@@ -2,7 +2,7 @@
 
 ## 2026-11-29 — ACCOUNT-PERSISTENCE-001 STARTED (chat)
 
-Owner approved isolated account and save preparation. Baseline db04236ffe3626332c9968215f29ed4224ac533d; branch `feature/account-persistence-lab`. Proposed Django LTS authentication/session and PostgreSQL storage; no real accounts, emails, credentials, public registration, or VPS deployment. Existing account entry PR #258 remains untouched. Tests NOT RUN. Next: implement isolated synthetic persistence lab, record security and release prerequisites.
+Owner approved isolated account and save preparation. Baseline db04236ffe3626332c9968215f29ed4224ac533d; branch `feature/account-persistence-lab`. Proposed Django LTS authentication/session and PostgreSQL storage; no real accounts, emails, credentials, public registration, or VPS deployment. Existing account entry PR #258 remains untouched. Candidate implemented under backend/ with Django built-in auth/CSRF/sessions, PostgreSQL per-account save, revision conflict rejection, bounded envelope, lab-only settings and disabled-by-default registration. Synthetic tests include cross-browser restore, ownership, conflict, CSRF and hashing; separate read-only-token PostgreSQL CI workflow. Tests pending. Draft PR #259; no deployment or auto-merge. Next: verify lab CI, reconcile with #258, finish security/backup prerequisites.
 
 
 ## 2026-11-29 — LANDING-ALIGNMENT-001 Forge status panel STARTED
