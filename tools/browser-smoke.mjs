@@ -98,7 +98,7 @@ try{
         artWidth:art.naturalWidth,artHeight:art.naturalHeight,artSrc:art.getAttribute("src"),artFits:art.getBoundingClientRect().width<=innerWidth&&Math.abs(art.getBoundingClientRect().width/art.getBoundingClientRect().height-1672/941)<.02,featureFirst:!!(document.getElementById("vision").compareDocumentPosition(document.getElementById("hobby"))&Node.DOCUMENT_POSITION_FOLLOWING),overflow:document.documentElement.scrollWidth-innerWidth};})()`);
     assert.match(landing.title,/The Long Vigil/);assert.match(landing.heading,/The world is cruel/);
     assert.match(landing.copy,/Coins and combat experience/);assert.match(landing.copy,/may be reset/);
-    assert.equal(landing.href,"./play/");assert.ok(landing.width>0&&landing.height>=40&&landing.visible,"Play Now must be visible above the fold");
+    assert.equal(landing.href,"./account/");assert.ok(landing.width>0&&landing.height>=40&&landing.visible,"Play Now must be visible above the fold");
     assert.equal(landing.artWidth,1672);assert.equal(landing.artHeight,941);assert.equal(landing.artSrc,"./assets/gladiator-shield-clash.png");assert.ok(landing.artFits&&landing.featureFirst&&landing.overflow<=2,"landing artwork sizing, order or overflow");
     await shot("landing-"+width);
     const hobby=await evaluate(`(()=>{const section=document.getElementById("hobby");section.scrollIntoView({block:"start",behavior:"instant"});const box=section.querySelector("h2").getBoundingClientRect();return {copy:section.innerText,items:section.querySelectorAll("li").length,heading:box.top>=0&&box.bottom<=innerHeight,overflow:document.documentElement.scrollWidth-innerWidth};})()`);
@@ -107,6 +107,13 @@ try{
     assert.match(hobby.copy,/reliable servers/);
     assert.equal(hobby.items,0);assert.ok(hobby.heading,"hobby heading in viewport: "+JSON.stringify(hobby));assert.ok(hobby.overflow<=2,"hobby horizontal overflow: "+hobby.overflow);
     await shot("hobby-"+width);
+    await evaluate(`document.querySelector(".button-play").click()`);
+    await until(()=>evaluate(`location.pathname==="/account/"&&document.readyState==="complete"`),"account gate "+width);
+    const account=await evaluate(`(()=>{const guest=document.querySelector(".guest"),box=guest.getBoundingClientRect();return {heading:document.querySelector("h1").textContent,disabled:[...document.querySelectorAll("button")].every(b=>b.disabled),buttons:document.querySelectorAll("button").length,fields:document.querySelectorAll("form,input").length,href:guest.getAttribute("href"),height:box.height,overflow:document.documentElement.scrollWidth-innerWidth};})()`);
+    assert.match(account.heading,/Enter the Vigil/);assert.equal(account.buttons,2);assert.ok(account.disabled);assert.equal(account.fields,0);assert.equal(account.href,"../play/");assert.ok(account.height>=44&&account.overflow<=2,"account gate touch target and layout");
+    await shot("account-"+width);
+    await evaluate(`document.querySelector(".guest").click()`);
+    await until(()=>evaluate(`location.pathname==="/play/"&&document.readyState==="complete"`),"local alpha entry "+width);
     await navigate("clean-"+width,{[saveKey]:null,[clockKey]:null});
     const fresh=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(saveKey)}));return {activity:s.activity,route:s.wagons,transition:s.transition,difficulty:s.difficulties.fighting??0,coins:s.coins,level:s.skills.fighting.level,second:s.teamSecond?.combatLoadout,teamwork:s.teamwork,combat:!document.getElementById("teamBattleReadout").hidden};})()`);
     assert.equal(fresh.activity,"fighting");assert.deepEqual(fresh.route,[{activity:"fighting",plannedMs:null}]);assert.equal(fresh.transition,null);assert.equal(fresh.difficulty,0);assert.equal(fresh.level,1);assert.equal(fresh.coins,0);assert.equal(fresh.second,"bow");assert.deepEqual(fresh.teamwork,{level:1,xp:0});// Fixed clock does not create a combat session until positive time elapses.
