@@ -8,6 +8,15 @@ Only explicitly owner-approved tasks are included below. Discussion and brainsto
 
 For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PARTIAL/BLOCKED/IN_REVIEW/DONE), dependencies, **Added by: chat/cw/codex/Owner**, and **Implemented by: Not yet** until verified. Preserve task attribution when another agent edits it. Completed work belongs in `docs/CHANGELOG.md`, not indefinitely here.
 
+## ACCOUNT-ENTRY-001 — Landing and persistent-account preparation
+
+- **Goal / acceptance:** Reuse existing The Long Vigil landing page; Play leads to account entry, clear local-alpha option until real authentication is available. Mobile and desktop navigation, no credential collection in preview, preserve gameplay and existing saves.
+- **Status:** IN_REVIEW — draft [PR #258](https://github.com/janisp123/idle_game/pull/258); candidate static page and navigation checks; no live deployment. Infrastructure acceptance and secure database/recovery prerequisites remain.
+- **Follow-up (not implemented):** Isolated app backend and database, authenticated account creation/login/logout and recovery, versioned saves with ownership checks, conflict-safe autosave, cross-device retrieval, tested encrypted backups/restore, and private alpha testing before real user enrollment. Client-side gameplay may remain for initial private alpha; do not trust client saves for competitive/shared systems. No continuous simulation required. Existing offline rules unchanged.
+- **Added by:** chat.
+- **Requested by:** Owner.
+- **Implemented by:** Not yet verified.
+
 ## RELEASE-NOTIFY-001 — Published game completion notice
 
 - **Goal / acceptance:** Exactly one event-driven GitHub owner mention per merged playable revision after successful Pages deployment. Include exact SHA, cache-busting play link and deployment run. No intermediate CI spam, direct push or ambiguous PR notices; deduplicate reruns. No external mail secrets or global notification changes. GitHub email/push delivery depends on owner mention settings and must be verified.

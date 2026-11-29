@@ -72,7 +72,7 @@ def check():
     if play_entry.is_file():
         assert play_entry.stat().st_size > 0, "Playable entrypoint is empty"
         assert play_tag == "a", "When playable, Play Now must be a real link"
-        assert play_attrs.get("href") == "./play/", "Play Now must point to the deployed local game route"
+        assert play_attrs.get("href") == "./account/", "Play Now must point to the local account gate"
         assert "disabled" not in play_attrs, "A playable link must be enabled"
         assert "No playable build yet" not in html, "Remove the not-yet-playable message when game ships"
     else:
@@ -141,6 +141,19 @@ def check():
 
     verify_links(parser, SITE)
     checked_links = len(parser.links)
+    if play_entry.is_file():
+        account_root = SITE / "account"
+        account_html = (account_root / "index.html").read_text(encoding="utf-8")
+        account_parser = SiteParser()
+        account_parser.feed(account_html)
+        account_parser.close()
+        assert account_parser.lang == "en" and account_parser.stylesheet and account_parser.favicon
+        assert not {"form", "input", "script"} & account_parser.tags, "Preview must not collect credentials"
+        assert len(re.findall(r"<button[^>]*\bdisabled\b", account_html)) == 2
+        assert 'href="../play/"' in account_html and "Continue local alpha" in account_html
+        assert "No account information is collected" in account_html
+        verify_links(account_parser, account_root)
+        checked_links += len(account_parser.links)
 
     if play_entry.is_file():
         play_root = SITE / "play"
