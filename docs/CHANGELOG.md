@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-11-29 — LANDING-ALIGNMENT-001 STARTED
+
+Owner approved aligning the About and Archives backgrounds and moving the Archives numbers and arrows in from the card edges before cleanup acceptance. Branch `cleanup/landing-alignment-final-review` starts at audited main `59597498409d9dc6059b1c0d0559eacd032e5981`. Scope is landing presentation and verification, including refresh of the cleanup acceptance record. Next reproduce and verify the two visual issues in Chromium.
+
 ## 2026-11-28 — REPO-CLEANUP-002 phase 09 STARTED
 
 Codex continues after [#252](https://github.com/janisp123/idle_game/pull/252) merged at `61ac1550fe1f48f4630dfdb21841e1ca69b0e001` after 28/28 release jobs and standalone protocol passed. Branch `cleanup/repo-cleanup-002-final-audit`. Scope is the independent final audit report, a broken historical evidence link, and the acceptance checkpoint. [PR #253](https://github.com/janisp123/idle_game/pull/253) records the [final audit](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md), including fresh recovery, exact tracked counts, dependency graph and the verified Pages release. The PR records independent review and its final required checks. Owner acceptance follows the verified audit.
