@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-11-29 — LANDING-ALIGNMENT-001 Forge status panel STARTED
+
+The Owner reported crowding in the Forge panel on mobile. Branch `fix/landing-forge-spacing` starts at the latest verified Pages revision `6cc593815c3b915993d095be36c238d1809f1b78`. This is the status-strip spacing item from archived PR #220. Next reproduce the edge spacing and test a responsive panel inset and text layout.
+
 ## 2026-11-29 — STAFF-001 STARTED
 
 Owner selected the two-handed magical staff as the first task after cleanup. Branch `feature/staff-001-current` starts at protected main `dbfef99695d02ad1fef9096bce9bc3df05b988b9`. Last verified playable release was Pages run 46230701852. Reuse the approved design and evidence in archived PR #226. [PR #256](https://github.com/janisp123/idle_game/pull/256) gives 13 magical classes one two-handed staff and transfers their earned caster gear and class expertise. Archers retain bows and Forgecaller retains its hammer. Synthetic pre-update saves replayed byte-for-byte against current main for one arena bout, Tower floor, personal raid and clan raid. Targeted regressions cover all caster assignments, gear migration, the first live arena boundary, and the manager save version guard for stale tabs. Version 4 saves upgrade in place, including physical-only rosters. The PR records full release and Pages verification.
