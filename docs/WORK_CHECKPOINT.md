@@ -11,6 +11,8 @@ The Owner selected [STAFF-001](TD_LIST.md#staff-001--real-two-handed-magical-sta
 - [Pages run 46230701852](https://github.com/janisp123/idle_game/actions/runs/46230701852) published PR #254 at `c3a67d3e`. Live landing HTML, theme CSS and play HTML matched the merged source. Chromium verified the matching About and Archives backgrounds, card spacing and Play Now at four viewport widths. [Live verification](https://github.com/janisp123/idle_game/pull/254#issuecomment-7251538659) · [The Long Vigil](https://janisp123.github.io/idle_game/play/)
 - [Current mechanics and test map](mechanics/README.md) leads to executable sources. [S00 baseline measurements](mechanics/STABILIZATION_BASELINE_RESULTS.md) and the [stabilization audit](mechanics/STABILIZATION_AUDIT_20261128.md) record the test evidence and open diagnostics. Numerical calibration stays in the active backlog.
 
+The Forge status panel spacing follow-up is tracked in [PR #257](https://github.com/janisp123/idle_game/pull/257), which records the layout and publication checks.
+
 ## Historical handoffs
 
 The [exact previous checkpoint](https://github.com/janisp123/idle_game/blob/8053f7890154e5fcf728f3a242b14355e9fb1132/docs/WORK_CHECKPOINT.md) preserves the chronological record, branch references, negative results and evidence links. Use the [changelog](CHANGELOG.md) for release receipts.

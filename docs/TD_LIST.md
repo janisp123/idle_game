@@ -208,7 +208,7 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 ## LANDING-ALIGNMENT-001 — Responsive landing alignment
 
 - **Goal / acceptance:** Reassess #220 on current mobile/desktop; preserve artwork, navigation and game behavior.
-- **Status:** PARTIAL — The About and Archives visual correction merged and was verified on Pages. The other responsive items in #220 remain open for reassessment. [Verification](https://github.com/janisp123/idle_game/pull/254#issuecomment-7251538659)
+- **Status:** PARTIAL — The About and Archives visual correction merged and was verified on Pages. The Forge status panel spacing is covered by [PR #257](https://github.com/janisp123/idle_game/pull/257). The other responsive items in #220 remain open for reassessment. [Verification](https://github.com/janisp123/idle_game/pull/254#issuecomment-7251538659)
 - **Added by:** chat.
 - **Requested by:** Owner.
 - **Implemented by:** Codex in PR #254.
