@@ -41,3 +41,7 @@ Branch counts use the original inventory and the remote readback immediately aft
 ## Retained exceptions and acceptance
 
 The branch manifest identifies the 22 retained exact heads and why each remains available. Shared engine paths and active or historical fixture media retain test or runtime dependencies. The byte-identical live and retired art pair has separate verified contracts. The infrastructure record preserves the failed Chromium startup attempt and the reproduced quota-test timing failure, with their passing follow-up checks. Existing gameplay, balance and feature follow-ups remain in the active backlog. Owner acceptance of the completed audit ends the feature freeze.
+
+## Landing page follow-up
+
+After the audit merged, the Owner approved matching the About section to the Archives color and insetting the Archives row numbers and arrows. The audit tables still describe their original measured revision. [PR #254](https://github.com/janisp123/idle_game/pull/254) records the landing-only delta, tests and refreshed Pages verification for final acceptance.
