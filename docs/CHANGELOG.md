@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-11-29 — STAFF-001 STARTED
+
+Owner selected the two-handed magical staff as the first task after cleanup. Branch `feature/staff-001-current` starts at protected main `dbfef99695d02ad1fef9096bce9bc3df05b988b9`. Last verified playable release was Pages run 46230701852. Reuse the approved design and evidence in archived PR #226. Next trace current class assignment, gear progression, and frozen arena, tower and raid settlement, then add regressions before implementing.
+
 ## 2026-11-29 — REPO-CLEANUP-002 DONE
 
 Requested by the Owner, added by chat and implemented by Codex. The Owner accepted all nine cleanup phases on 2026-11-29 after the independent final audit and live landing-page verification. The acceptance completes REPO-CLEANUP-002 and ends its feature freeze. [Closeout PR #255](https://github.com/janisp123/idle_game/pull/255) · [Final audit](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md) · [Original execution instructions](https://github.com/janisp123/idle_game/blob/c3a67d3e08377a411bcb26437907141dcd60b93c/docs/TD_LIST.md#repo-cleanup-002--codex-execution-priority-finish-repository-hygiene-before-features)
