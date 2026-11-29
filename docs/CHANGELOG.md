@@ -1,5 +1,15 @@
 # Changelog and task handoffs
 
+## 2026-11-29 — REPO-CLEANUP-002 DONE
+
+Requested by the Owner, added by chat and implemented by Codex. The Owner accepted all nine cleanup phases on 2026-11-29 after the independent final audit and live landing-page verification. The acceptance completes REPO-CLEANUP-002 and ends its feature freeze. [Closeout PR #255](https://github.com/janisp123/idle_game/pull/255) · [Final audit](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md) · [Original execution instructions](https://github.com/janisp123/idle_game/blob/c3a67d3e08377a411bcb26437907141dcd60b93c/docs/TD_LIST.md#repo-cleanup-002--codex-execution-priority-finish-repository-hygiene-before-features)
+
+The audit measured 6,764,900 fewer tracked bytes and verified recovery of 194 archived branch tips and all 62 original simulation files. It records the 22 retained branch exceptions. The landing follow-up merged at `c3a67d3e08377a411bcb26437907141dcd60b93c`, passed all 28 release jobs and standalone protocol, and was verified live at 320, 390, 430 and 1440 px. [Pages run](https://github.com/janisp123/idle_game/actions/runs/46230701852) · [Live verification](https://github.com/janisp123/idle_game/pull/254#issuecomment-7251538659)
+
+## 2026-11-29 — REPO-CLEANUP-002 closeout STARTED
+
+The Owner accepted the independent cleanup audit after verification of the live landing-page fixes. Branch `cleanup/record-owner-acceptance` starts at `c3a67d3e08377a411bcb26437907141dcd60b93c`. Scope is recording acceptance, archiving the completed task and updating the checkpoint and records that reference the temporary freeze.
+
 ## 2026-11-29 — LANDING-ALIGNMENT-001 STARTED
 
 Owner approved aligning the About and Archives backgrounds and moving the Archives numbers and arrows in from the card edges before cleanup acceptance. Branch `cleanup/landing-alignment-final-review` starts at audited main `59597498409d9dc6059b1c0d0559eacd032e5981`. Scope is landing presentation and verification, including refresh of the cleanup acceptance record. [PR #254](https://github.com/janisp123/idle_game/pull/254) removes the About background override and adds responsive side padding to the four Archives rows. Chromium confirmed both issues on the baseline. The candidate uses a new stylesheet cache key. See the [audit addendum](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md#landing-page-follow-up) for verification.
