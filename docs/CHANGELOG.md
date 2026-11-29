@@ -1,5 +1,10 @@
 # Changelog and task handoffs
 
+## 2026-11-29 — ACCOUNT-PERSISTENCE-001 STARTED (chat)
+
+Owner approved isolated account and save preparation. Baseline db04236ffe3626332c9968215f29ed4224ac533d; branch `feature/account-persistence-lab`. Proposed Django LTS authentication/session and PostgreSQL storage; no real accounts, emails, credentials, public registration, or VPS deployment. Existing account entry PR #258 remains untouched. Tests NOT RUN. Next: implement isolated synthetic persistence lab, record security and release prerequisites.
+
+
 ## 2026-11-29 — LANDING-ALIGNMENT-001 Forge status panel STARTED
 
 The Owner reported crowding in the Forge panel on mobile. Branch `fix/landing-forge-spacing` starts at the latest verified Pages revision `6cc593815c3b915993d095be36c238d1809f1b78`. This is the status-strip spacing item from archived PR #220. Chromium confirmed zero inset before the fix. [PR #257](https://github.com/janisp123/idle_game/pull/257) adds a padded panel border, preserves a round status dot, and puts the status detail below the heading on phones. Six widths from 320 to 1440 px passed locally. The PR records the exact Pages verification.
