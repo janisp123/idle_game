@@ -1,0 +1,3 @@
+# Direct lab pins; transitive lock, provenance and vulnerability review required before release.
+Django==5.2.19
+psycopg==3.3.9
