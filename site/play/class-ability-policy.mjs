@@ -42,7 +42,7 @@ const pactChoices=(a,actors,ability)=>alliesIn(a,actors,ability.range).filter(x=
   if(effect==="dispel")return choices.filter(x=>x.classBuff||x.classGuard||x.kitTempoUntil||x.kitFocusUntil||x.kitPactUntil||x.kitBraceUntil).sort((x,y)=>Number(y===b)-Number(x===b)||dist(a,x)-dist(a,y));
   choices=choices.filter(x=>controlEligible(x,effect,round));
   if(effect==="root"||effect==="slow")choices=choices.filter(x=>["melee","tank"].includes(x.role)&&!actors.some(y=>y.side===a.side&&alive(y)&&dist(x,y)===0));
-  if(effect==="silence")choices=choices.filter(x=>["mage","healer","summoner","support"].includes(x.role)&&x.loadout==="bow");
+  if(effect==="silence")choices=choices.filter(x=>["mage","healer","summoner","support"].includes(x.role)&&["bow","staff"].includes(x.loadout));
   if(effect==="gloom"||effect==="antiheal")choices=choices.filter(x=>x===b);
   return choices.sort((x,y)=>effect==="silence"?Number(y.role==="healer")-Number(x.role==="healer")||dist(a,x)-dist(a,y):["root","slow","stun","paralysis","sleep"].includes(effect)?Number(y.role==="melee")-Number(x.role==="melee")||Number(y.role==="mage")-Number(x.role==="mage")||dist(a,x)-dist(a,y):dist(a,x)-dist(a,y));
  }

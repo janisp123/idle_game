@@ -1,6 +1,6 @@
 // Shared cooldown-only class action policy. Same actions for both sides.
 // Candidate coefficients: deliberately central, awaiting max-only balance.
-import {GROUP_CLASSES,isGroupClass} from "./battle-group-classes.mjs?v=group-001";
+import {GROUP_CLASSES,isGroupClass,classLoadout} from "./battle-group-classes.mjs?v=group-001";
 import {WEAPONS,resolveStrike,wound,attackComponents,protection,intactArmourSum,flatGuard} from "./physical-actions.mjs?v=kits-001";
 import {COUNTERS,tacticalActor} from "./group-counter-rules.mjs";
 import {kitControlAllowed,kitControlDuration} from "./class-effects.mjs";
@@ -15,12 +15,22 @@ const profiles=Object.freeze({
  "Scepter":spec("light_bolt","magic",2,6),"Mace":spec("hex_bolt","magic",2,7),
  "Sword":spec("sword","slashing",0,8)
 });
-const magicRoles=["mage","healer","summoner","support"];
-export const validGroupSnapshot=s=>(s?.recruitLevel===undefined||Number.isInteger(s.recruitLevel)&&s.recruitLevel>=1&&s.recruitLevel<=50&&Boolean(s.novice)===(s.recruitLevel<30))&&(s?.novice===undefined||s.novice===true)&&isGroupClass(s?.classId)&&s.race===GROUP_CLASSES[s.classId].race&&s.role===GROUP_CLASSES[s.classId].role&&s.loadout===GROUP_CLASSES[s.classId].loadout&&Number.isInteger(s.classLevel)&&s.classLevel>=1&&s.classLevel<=50;
+export function validGroupSnapshot(s,staffEquipment){
+ if(!isGroupClass(s?.classId))return false;
+ const c=GROUP_CLASSES[s.classId];
+ const allowedLoadout=staffEquipment===undefined
+  ?s.loadout===c.loadout||s.loadout===classLoadout(c,false)
+  :s.loadout===classLoadout(c,staffEquipment);
+ const recruit=s.recruitLevel;
+ return allowedLoadout&&s.race===c.race&&s.role===c.role&&
+  Number.isInteger(s.classLevel)&&s.classLevel>=1&&s.classLevel<=50&&
+  (s.novice===undefined||s.novice===true)&&
+  (recruit===undefined||Number.isInteger(recruit)&&recruit>=1&&recruit<=50&&Boolean(s.novice)===(recruit<30));
+}
 export function classWeapon(a){
  const c=GROUP_CLASSES[a.classId];
  if(!c)return null;
- return profiles[c.weaponLabel]??WEAPONS[c.loadout];
+ return profiles[c.spellProfile??c.weaponLabel]??WEAPONS[c.loadout];
 }
 export function prepareClassActor(a){
  if(!a.classId)return a;

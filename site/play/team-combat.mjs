@@ -22,7 +22,7 @@ const allies=(actors,a)=>actors.filter(b=>b.side===a.side&&b!==a&&alive(b));
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const startDistance=(terrain,rules)=>[RANGED_GEOMETRY_RULES_VERSION,7,8,9,10].includes(rules)?(engagementGeometry(terrain,rules)?.startDistance??clamp(terrain.startDistance??2,0,2)):clamp(terrain.startDistance??2,0,2);
 export const teamArenaWidth=(terrain,rules=GROUP_COMBAT_RULES_VERSION)=>2*TEAM_COMBAT_BALANCE.rearSpace+startDistance(terrain,rules)+2;
-const validRoster=r=>Array.isArray(r)&&r.length>0&&r.length<=TEAM_COMBAT_BALANCE.maxRoster&&r.every(a=>a&&Object.hasOwn(WEAPONS,a.loadout)&&a.loadout!=="dagger"&&(!a.classId||validGroupSnapshot(a))&&validTacticSnapshot(a)&&["str","dex","end","skill"].every(k=>Number.isFinite(a[k])&&a[k]>=0&&a[k]<=1e6));
+const validRoster=r=>Array.isArray(r)&&r.length>0&&r.length<=TEAM_COMBAT_BALANCE.maxRoster&&r.every(a=>a&&(a.classId?validGroupSnapshot(a):Object.hasOwn(WEAPONS,a.loadout)&&a.loadout!=="dagger")&&validTacticSnapshot(a)&&["str","dex","end","skill"].every(k=>Number.isFinite(a[k])&&a[k]>=0&&a[k]<=1e6));
 function makeActors(roster,side,terrain,rules){
   const start=startDistance(terrain,rules)+1;
   const tactical=[2,3,4,5,6,7,8,9,10].includes(rules)&&roster.every(x=>x.classId);
@@ -31,7 +31,8 @@ function makeActors(roster,side,terrain,rules){
   const lanes=Array.from({length:roster.length},(_,i)=>i).sort((a,b)=>Math.abs(a-(roster.length-1)/2)-Math.abs(b-(roster.length-1)/2)||a-b);
   return roster.map((snapshot,i)=>{
     // Front-line melee, rear-line ranged. Symmetric coordinates, no class lock.
-    const rear=tactical?Number(frontline.length>0&&backline.some(x=>x.i===i)):snapshot.loadout==="bow"&&roster.some(x=>x.loadout!=="bow")?1:0;
+    const rear=tactical?Number(frontline.length>0&&backline.some(x=>x.i===i)):
+      Number(["bow","staff"].includes(snapshot.loadout)&&roster.some(x=>!["bow","staff"].includes(x.loadout)));
     const front=TEAM_COMBAT_BALANCE.rearSpace;
     let x=side==="player"?front-rear:front+start+rear;
     let y=tactical?lanes[(rear?backline:frontline.length?frontline:backline).findIndex(x=>x.i===i)]:i;

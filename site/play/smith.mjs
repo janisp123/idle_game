@@ -60,7 +60,9 @@ function effectiveMultiplier(item,effort) {
   return 1+cumulative(item.grade,effort,t=>factor**t)+factor**item.grade*
     (GEAR_BALANCE.qualityFactors[item.quality]-1)*proficiency(effort,item.grade);
 }
-function weaponEffects(style,item,effort) {
+function weaponEffects(loadout,item,effort) {
+  // The staff starts with the caster adapter's existing coefficients.
+  const style=loadout==="staff"?"bow":loadout;
   const g=item.grade,C=v=>cumulative(g,effort,v);
   return {proficiency:proficiency(effort,g),flatAttack:Math.round(effectiveFlat(item,effort)),
     damageMultiplier:effectiveMultiplier(item,effort),
@@ -119,8 +121,8 @@ export function equipmentBonuses(state) {
 }
 
 // Omitted expertise means a fully trained synthetic/NPC build, not a player default.
-export function equippedCondition(armour, loadout, equipment, expertise=fullExpertise()) {
-  if(!validExpertise(expertise))throw new RangeError("Invalid equipment expertise");
+export function equippedCondition(armour, loadout, equipment, expertise=fullExpertise(loadout==="staff")) {
+  if(!validExpertise(expertise,loadout==="staff"))throw new RangeError("Invalid equipment expertise");
   const weapon = equipment[loadout] ?? STARTER_ITEM;
   const pieces = Object.fromEntries(ARMOUR_SLOTS.filter(slot => armour[slot.id] !== "none").map(slot => {
     const family = armour[slot.id];

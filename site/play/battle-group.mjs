@@ -1,6 +1,6 @@
 // Pure seven-slot foundation. Not yet wired to public manager saves.
 // Retain sparse per-class progression; only the frozen used class gains practice.
-import {GROUP_CLASSES,DEFAULT_GROUP_CLASSES,isGroupClass,resolveGroupClass} from "./battle-group-classes.mjs?v=group-001";
+import {GROUP_CLASSES,DEFAULT_GROUP_CLASSES,isGroupClass,resolveGroupClass,classLoadout} from "./battle-group-classes.mjs?v=group-001";
 import {ARMOUR_SLOTS,armourStats} from "./armour.mjs?v=bal-002";
 import {blankExpertise,validExpertise,awardExpertise} from "./expertise.mjs?v=alpha-gear-a3";
 import {STARTER_ITEM,isEquipmentItem,trainingKit,trainingEffects,smithQuote,nextEquipmentUpgrade,itemPower,ITEM_GRADES,ITEM_QUALITIES} from "./smith.mjs?v=gear-a3";
@@ -42,14 +42,17 @@ export function maxRecruitment(g){if(!recruitmentEnabled(g))return g;return Obje
 const armourIds=c=>ARMOUR_SLOTS.map(s=>s.id+":"+c.armour);
 function freshProgress(id){
  const c=GROUP_CLASSES[id];
- return {equipment:{[c.loadout]:{...STARTER_ITEM}},expertise:blankExpertise(),expertiseActive:blankExpertise(),mastery:skill(),attributeEffort:blankCharacterEffort(),attributeEffortActive:blankCharacterEffort()};
+ const staff=c.loadout==="staff";
+ return {equipment:{[c.loadout]:{...STARTER_ITEM}},expertise:blankExpertise(staff),expertiseActive:blankExpertise(staff),mastery:skill(),attributeEffort:blankCharacterEffort(),attributeEffortActive:blankCharacterEffort()};
 }
 function validProgress(p,id){
- if(!record(p)||!isGroupClass(id)||!record(p.equipment)||!validExpertise(p.expertise)||!validExpertise(p.expertiseActive)||!levelValid(p.mastery))return false;
+ if(!record(p)||!isGroupClass(id)||!record(p.equipment)||!levelValid(p.mastery))return false;
+ const c=GROUP_CLASSES[id],staff=c.loadout==="staff"&&Object.hasOwn(p.equipment,"staff");
+ if(!validExpertise(p.expertise,staff)||!validExpertise(p.expertiseActive,staff))return false;
  if((p.attributeEffort!==undefined||p.attributeEffortActive!==undefined)&&(!validCharacterEffort(p.attributeEffort)||!validCharacterEffort(p.attributeEffortActive)||Object.keys(p.attributeEffort).some(k=>p.attributeEffortActive[k]>p.attributeEffort[k])))return false;
- const c=GROUP_CLASSES[id],keys=[c.loadout,...armourIds(c)],owned=Object.keys(p.equipment);
- return Object.hasOwn(p.equipment,c.loadout)&&owned.every(k=>keys.includes(k)&&isEquipmentItem(p.equipment[k]))&&
- Object.keys(p.expertise).every(k=>p.expertiseActive[k]<=p.expertise[k]&&([c.loadout,c.armour,"none"].includes(k)||p.expertise[k]===0));
+ const loadout=classLoadout(c,staff),keys=[loadout,...armourIds(c)];
+ return Object.hasOwn(p.equipment,loadout)&&Object.keys(p.equipment).every(k=>keys.includes(k)&&isEquipmentItem(p.equipment[k]))&&
+ Object.keys(p.expertise).every(k=>p.expertiseActive[k]<=p.expertise[k]&&([loadout,c.armour,"none"].includes(k)||p.expertise[k]===0));
 }
 function validMember(m){
  return record(m)&&(m.recruitment===undefined||typeof m.recruitment.active==="boolean"&&levelValid(m.recruitment)&&(!m.recruitment.active?m.recruitment.level===1&&m.recruitment.xp===0:true))&&isGroupClass(m.selected)&&validTactic(m.stance)&&exact(m.stances,TACTIC_IDS)&&TACTIC_IDS.every(t=>levelValid(m.stances[t]))&&
@@ -61,13 +64,20 @@ function requireGroup(g){if(!validBattleGroup(g))throw new RangeError("Invalid B
 // Recover it once; retain the old account ledger for historical combat only.
 // Never duplicate general account training into every newly selected class.
 function migrateProgress(p,id){
- if(p.attributeEffort!==undefined)return p;
  const c=GROUP_CLASSES[id];
+ if(c.loadout==="staff"&&Object.hasOwn(p.equipment,"bow")){
+  const {bow,...equipment}=p.equipment;
+  p={...p,equipment:{...equipment,staff:bow},
+   expertise:{...p.expertise,bow:0,staff:p.expertise.bow},
+   expertiseActive:{...p.expertiseActive,bow:0,staff:p.expertiseActive.bow}};
+ }
+ if(p.attributeEffort!==undefined)return p;
  return {...p,attributeEffort:awardCharacterEffort(blankCharacterEffort(),id,Math.floor(p.expertise[c.loadout]/4)),attributeEffortActive:awardCharacterEffort(blankCharacterEffort(),id,Math.floor(p.expertiseActive[c.loadout]/4))};
 }
 export function migrateGroupAttributes(group){
  requireGroup(group);
- if(GROUP_IDS.every(id=>Object.values(group[id].classes).every(p=>p.attributeEffort!==undefined)))return group;
+ if(GROUP_IDS.every(id=>Object.entries(group[id].classes).every(([classId,p])=>
+  p.attributeEffort!==undefined&&Object.hasOwn(p.equipment,GROUP_CLASSES[classId].loadout))))return group;
  return Object.fromEntries(GROUP_IDS.map(id=>{const m=group[id];return [id,{...m,classes:Object.fromEntries(Object.entries(m.classes).map(([classId,p])=>[classId,migrateProgress(p,classId)]))}];}));
 }
 function requireMember(id){if(!GROUP_IDS.includes(id))throw new RangeError("Unknown member");}
@@ -75,7 +85,7 @@ export function initialBattleGroup(){
  return Object.fromEntries(GROUP_IDS.map((id,i)=>{const selected=DEFAULT_GROUP_CLASSES[i];return [id,{selected,stance:"balanced",stances:Object.fromEntries(TACTIC_IDS.map(t=>[t,skill()])),classes:{[selected]:freshProgress(selected)}}];}));
 }
 export function selectGroupClass(group,member,race,mainClass,classId){
- requireGroup(group);requireMember(member);resolveGroupClass(race,mainClass,classId);
+ group=migrateGroupAttributes(group);requireMember(member);resolveGroupClass(race,mainClass,classId);
  const m=group[member];if(m.recruitment?.active===false||!mainClassUnlocked(m)&&basicRace(race).id!==classId||!specializationUnlocked(m)&&basicClass(race,mainClass).id!==classId)throw new RangeError("Character or specialization locked");
  return {...group,[member]:{...m,selected:classId,classes:{...m.classes,[classId]:m.classes[classId]??freshProgress(classId)}}};
 }
@@ -86,15 +96,23 @@ export function selectGroupStance(group,member,stance){
 function equippedArmour(c,p){
  return Object.fromEntries(ARMOUR_SLOTS.map(({id})=>[id,Object.hasOwn(p.equipment,id+":"+c.armour)?c.armour:"none"]));
 }
-export function groupSnapshots(group,shared,rules=3){
+export function groupSnapshots(group,shared,rules=3,staffEquipment=true){
  requireGroup(group);
  if(!record(shared)||!["str","dex","end","skill"].every(k=>Number.isFinite(shared[k])&&shared[k]>=0&&shared[k]<=1e6)||!count(shared.difficulty)||shared.difficulty>=ITEM_GRADES.length)throw new RangeError("Invalid shared combat inputs");
  return Object.fromEntries(activeGroupIds(group).map((id,i)=>{
-  const m=group[id],c=GROUP_CLASSES[m.selected],p=m.classes[m.selected],armour=equippedArmour(c,p),kit=trainingKit(armour,c.loadout,p.equipment),effects=trainingEffects(kit,c.loadout,p.expertiseActive);
-  const stance=effectiveGroupStance(m),attrs=[4,5,6,7,8,9,10].includes(rules)?characterAttributes(c.id,migrateProgress(p,c.id).attributeEffortActive):null;
+  const m=group[id],c=GROUP_CLASSES[m.selected],p=migrateProgress(m.classes[m.selected],c.id);
+  const armour=equippedArmour(c,p),loadout=classLoadout(c,staffEquipment);
+  let equipment=p.equipment,expertise=p.expertiseActive;
+  if(loadout!==c.loadout){
+   const {staff,...legacy}=expertise;
+   equipment={...equipment,bow:equipment.staff};
+   expertise={...legacy,bow:staff};
+  }
+  const kit=trainingKit(armour,loadout,equipment),effects=trainingEffects(kit,loadout,expertise);
+  const stance=effectiveGroupStance(m),attrs=[4,5,6,7,8,9,10].includes(rules)?characterAttributes(c.id,p.attributeEffortActive):null;
   return [id,{name:"Member "+(i+1),...(!specializationUnlocked(m)?{novice:true}:{}),...(m.recruitment?{recruitLevel:m.recruitment.level}:{}),classId:c.id,race:c.race,role:c.role,classLevel:p.mastery.level,tactic:stance,tacticLevel:m.stances[stance].level,
-   difficulty:shared.difficulty,...(attrs?{attributes:attrs,str:attrs.STR,dex:attrs.DEX,end:attrs.CON,skill:p.mastery.level}:{str:shared.str,dex:shared.dex,end:shared.end,skill:shared.skill}),loadout:c.loadout,trainingKit:kit,
-   gear:{...armourStats(armour,c.loadout),gearDefense:effects.gearDefense},gearAttack:effects.gearAttack,condition:effects.condition}];
+   difficulty:shared.difficulty,...(attrs?{attributes:attrs,str:attrs.STR,dex:attrs.DEX,end:attrs.CON,skill:p.mastery.level}:{str:shared.str,dex:shared.dex,end:shared.end,skill:shared.skill}),loadout,trainingKit:kit,
+   gear:{...armourStats(armour,loadout),gearDefense:effects.gearDefense},gearAttack:effects.gearAttack,condition:effects.condition}];
  }));
 }
 function awardSkill(s,ms){const limit=tacticRequiredXP(s.level);return {...s,xp:s.xp+Math.min(ms,limit-s.xp)};}
@@ -103,10 +121,10 @@ export function awardGroupPractice(group,snapshots,productiveMs){
  requireGroup(group);if(!snapshots||!Object.keys(snapshots).length||!Object.keys(snapshots).every((id,i)=>id===GROUP_IDS[i])||!exact(productiveMs,GROUP_IDS))throw new RangeError("Invalid frozen practice");
  return Object.fromEntries(GROUP_IDS.map(id=>{
   const m=group[id],s=snapshots[id],ms=productiveMs[id];if(!s){if(ms!==0)throw new RangeError("Locked member practice");return [id,m];}const c=GROUP_CLASSES[s?.classId],p=m.classes[s?.classId];
-  if(!c||!p||!count(ms)||!validTactic(s.tactic)||s.loadout!==c.loadout||!record(s.trainingKit?.armour)||!ARMOUR_SLOTS.every(({id})=>["none",c.armour].includes(s.trainingKit.armour[id])))throw new RangeError("Invalid frozen class");
+  if(!c||!p||!count(ms)||!validTactic(s.tactic)||s.loadout!==c.loadout&&s.loadout!==classLoadout(c,false)||!record(s.trainingKit?.armour)||!ARMOUR_SLOTS.every(({id})=>["none",c.armour].includes(s.trainingKit.armour[id])))throw new RangeError("Invalid frozen class");
   if(!ms)return [id,m];
   const trained=migrateProgress(p,c.id);
-  return [id,{...m,...(m.recruitment?{recruitment:awardSkill(m.recruitment,ms)}:{}),stances:{...m.stances,[s.tactic]:awardSkill(m.stances[s.tactic],ms)},classes:{...m.classes,[c.id]:{...trained,mastery:awardSkill(p.mastery,ms),expertise:awardExpertise(p.expertise,c.loadout,s.trainingKit.armour,ms),attributeEffort:awardCharacterEffort(trained.attributeEffort,c.id,ms)}}}];
+  return [id,{...m,...(m.recruitment?{recruitment:awardSkill(m.recruitment,ms)}:{}),stances:{...m.stances,[s.tactic]:awardSkill(m.stances[s.tactic],ms)},classes:{...m.classes,[c.id]:{...trained,mastery:awardSkill(p.mastery,ms),expertise:awardExpertise(trained.expertise,c.loadout,s.trainingKit.armour,ms),attributeEffort:awardCharacterEffort(trained.attributeEffort,c.id,ms)}}}];
  }));
 }
 // Activate only the selected class and stance, at existing Master/login boundary.
@@ -120,7 +138,7 @@ export function activateGroupPractice(group){
 // New class receives only its starter weapon; armour is automatically bought
 // at the real smith price. No player-managed kit selection and no inactive buys.
 export function previewGroupUpgrade(group,coins,fightingLevel){
- requireGroup(group);if(!count(coins)||!count(fightingLevel)||fightingLevel<1)throw new RangeError("Invalid group treasury");
+ group=migrateGroupAttributes(group);if(!count(coins)||!count(fightingLevel)||fightingLevel<1)throw new RangeError("Invalid group treasury");
  const candidates=activeGroupIds(group).flatMap((id,i)=>{
   const m=group[id],c=GROUP_CLASSES[m.selected],p=m.classes[m.selected];
   return [c.loadout,...armourIds(c)].flatMap((itemId,j)=>{
@@ -135,7 +153,7 @@ export function previewGroupUpgrade(group,coins,fightingLevel){
 }
 export const MAX_GROUP_UPGRADES=GROUP_SIZE*(1+ARMOUR_SLOTS.length)*ITEM_GRADES.length*ITEM_QUALITIES.length;
 export function upgradeBattleGroup(group,coins,fightingLevel){
- let next=group,balance=coins;const upgrades=[];
+ let next=migrateGroupAttributes(group),balance=coins;const upgrades=[];
  for(let i=0;i<MAX_GROUP_UPGRADES;i++){
   const choice=previewGroupUpgrade(next,balance,fightingLevel);
   if(!choice?.quote.available)break;

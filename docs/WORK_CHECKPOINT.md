@@ -4,6 +4,8 @@
 
 REPO-CLEANUP-002 is complete. The Owner accepted the independent audit on 2026-11-29 and the cleanup feature freeze ended. The [final audit](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md) preserves the nine phase records, recovery evidence and retained exceptions. Use the [active backlog](TD_LIST.md) and [approved decisions](DECISIONS.md) for current work. [Closeout record](CHANGELOG.md#2026-11-29--repo-cleanup-002-done)
 
+The Owner selected [STAFF-001](TD_LIST.md#staff-001--real-two-handed-magical-staff) first after cleanup. Follow [PR #256](https://github.com/janisp123/idle_game/pull/256) for the implementation and the exact merge and Pages record.
+
 ## Verified game and checks
 
 - [Pages run 46230701852](https://github.com/janisp123/idle_game/actions/runs/46230701852) published PR #254 at `c3a67d3e`. Live landing HTML, theme CSS and play HTML matched the merged source. Chromium verified the matching About and Archives backgrounds, card spacing and Play Now at four viewport widths. [Live verification](https://github.com/janisp123/idle_game/pull/254#issuecomment-7251538659) · [The Long Vigil](https://janisp123.github.io/idle_game/play/)

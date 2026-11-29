@@ -29,7 +29,7 @@ const preferences = {
 };
 
 export function preferredArenas(fighter,pool=ARENAS) {
-  const scores = pool.map(preferences[fighter.loadout]);
+  const scores = pool.map(preferences[fighter.loadout==="staff"?"bow":fighter.loadout]);
   const best = Math.max(...scores);
   return pool.filter((arena, index) => scores[index] === best);
 }

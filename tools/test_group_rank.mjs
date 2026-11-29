@@ -17,7 +17,7 @@ test("new class cannot buy advanced grade even with veteran treasury; old kit re
  assert.equal(old.equipment.bow.grade,7);
  g=selectGroupClass(g,"member3","human","Wizard","flameweaver");
  g=upgradeBattleGroup(g,30000000,52).group;
- assert.equal(g.member3.classes.flameweaver.equipment.bow.grade,0);
+ assert.equal(g.member3.classes.flameweaver.equipment.staff.grade,0);
  assert.deepEqual(g.member3.classes.longshot,old);
  const row=groupProgressRows(g)[2];assert.equal(row.level,1);assert.equal(row.weaponItem.grade,0);assert.equal(row.nextGrade.level,5);
 });
