@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-11-29 — REPO-CLEANUP-002 closeout STARTED
+
+The Owner accepted the independent cleanup audit after verification of the live landing-page fixes. Branch `cleanup/record-owner-acceptance` starts at `c3a67d3e08377a411bcb26437907141dcd60b93c`. Scope is recording acceptance, archiving the completed task and updating the checkpoint and records that reference the temporary freeze.
+
 ## 2026-11-29 — LANDING-ALIGNMENT-001 STARTED
 
 Owner approved aligning the About and Archives backgrounds and moving the Archives numbers and arrows in from the card edges before cleanup acceptance. Branch `cleanup/landing-alignment-final-review` starts at audited main `59597498409d9dc6059b1c0d0559eacd032e5981`. Scope is landing presentation and verification, including refresh of the cleanup acceptance record. [PR #254](https://github.com/janisp123/idle_game/pull/254) removes the About background override and adds responsive side padding to the four Archives rows. Chromium confirmed both issues on the baseline. The candidate uses a new stylesheet cache key. See the [audit addendum](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md#landing-page-follow-up) for verification.
