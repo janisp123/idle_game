@@ -2,7 +2,7 @@
 
 ## 2026-11-29 — LANDING-ALIGNMENT-001 Forge status panel STARTED
 
-The Owner reported crowding in the Forge panel on mobile. Branch `fix/landing-forge-spacing` starts at the latest verified Pages revision `6cc593815c3b915993d095be36c238d1809f1b78`. This is the status-strip spacing item from archived PR #220. Next reproduce the edge spacing and test a responsive panel inset and text layout.
+The Owner reported crowding in the Forge panel on mobile. Branch `fix/landing-forge-spacing` starts at the latest verified Pages revision `6cc593815c3b915993d095be36c238d1809f1b78`. This is the status-strip spacing item from archived PR #220. Chromium confirmed zero inset before the fix. [PR #257](https://github.com/janisp123/idle_game/pull/257) adds a padded panel border, preserves a round status dot, and puts the status detail below the heading on phones. Six widths from 320 to 1440 px passed locally. The PR records the exact Pages verification.
 
 ## 2026-11-29 — STAFF-001 STARTED
 
