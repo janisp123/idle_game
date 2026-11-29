@@ -2,7 +2,7 @@
 
 ## 2026-11-29 — ACCOUNT-ENTRY-001 STARTED (chat)
 
-Owner approved landing-to-sign-in preparation for future persistent accounts. Branch `feature/account-entry-preview`, baseline db04236ffe3626332c9968215f29ed4224ac533d. Preserve existing artwork and game; prepare a credential-free account preview with explicit local alpha access. No real account API, database, credentials, save changes or live server deployment. Infrastructure acceptance and secure persistence remain prerequisites. Tests NOT RUN. Next: implement preview and test responsive navigation.
+Owner approved landing-to-sign-in preparation for future persistent accounts. Branch `feature/account-entry-preview`, baseline db04236ffe3626332c9968215f29ed4224ac533d. Preserve existing artwork and game; prepare a credential-free account preview with explicit local alpha access. No real account API, database, credentials, save changes or live server deployment. Infrastructure acceptance and secure persistence remain prerequisites. Candidate pushed: site/account/index.html and account.css, landing Play and closing links, static validation and real Chromium mobile/desktop flow checks. No inputs, scripts, data collection or changes to game save logic. Draft PR #258; CI pending, no merge/deployment. Next: inspect final checks and resolve infrastructure release prerequisites.
 
 
 ## 2026-11-29 — LANDING-ALIGNMENT-001 Forge status panel STARTED
