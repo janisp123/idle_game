@@ -19,7 +19,9 @@ import {blankTactics,validTactics,chooseTactic,validTacticSnapshot,activateTacti
 import {validRaidBuff} from "./raid-rules.mjs";
 import {validArenaPreferences} from "./arena-preferences.mjs";
 import {validAlphaClan,migrateAlphaClan} from "./alpha-clan.mjs";
-export const MANAGER_LANES_VERSION=4;
+// Older open tabs must reject a new save even when the roster has no staff.
+export const MANAGER_LANES_VERSION=5;
+const PRE_STAFF_MANAGER_VERSION=4;
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const validWork=id=>WORK_ROTATION.includes(id);
 const blankWork=id=>({activity:id,progressMs:0,travelMs:0});
@@ -43,6 +45,7 @@ export function newManagerGame(now=Date.now(),firstWork="hunting"){
 export function readManagerGame(value){
   try{
     let raw=typeof value==="string"?JSON.parse(value):value;
+    if(raw?.managerVersion===PRE_STAFF_MANAGER_VERSION)raw={...raw,managerVersion:MANAGER_LANES_VERSION};
     if(raw?.alphaClan?.version===1)raw={...raw,alphaClan:migrateAlphaClan(raw.alphaClan)};
     // Phase 2 prototype only accepts its own current timing profile; never
     // silently convert a legacy route or discard a paid combat cursor.

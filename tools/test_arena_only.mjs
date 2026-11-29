@@ -148,6 +148,22 @@ test("loading and settling an old caster save transfers only that class's earned
  assert.equal(startGroupSession(practiced,shared,1,123,{rules:10}).players.member4.loadout,"staff");
 });
 
+test("staff-era saves use a new manager version even if the roster has no magical caster", () => {
+ const previous=newArenaManager(now,true);
+ previous.managerVersion=4;
+ delete previous.combatSession.staffEquipment;
+ const loaded=readArenaManager(previous);
+ assert.ok(loaded);
+ assert.equal(loaded.managerVersion,5);
+ assert.deepEqual(loaded.combatSession,previous.combatSession);
+ const next=settleArenaLive(loaded,now+1000,rand,now+1000).state;
+ assert.equal(next.managerVersion,5);
+ assert.equal(next.combatSession.staffEquipment,true);
+ assert.equal(next.combatSession.players.member1.loadout,"sword_shield");
+ const readBack=readArenaManager(JSON.stringify(next));
+ assert.deepEqual(readBack,next);
+});
+
 test("a running arena bout retains its original caster gear until the next live bout", () => {
  const state=newArenaManager(now);
  const shared={str:1,dex:1,end:1,skill:1,difficulty:0};
