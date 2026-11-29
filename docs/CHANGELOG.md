@@ -1,5 +1,11 @@
 # Changelog and task handoffs
 
+## 2026-11-29 — REPO-CLEANUP-002 DONE
+
+Requested by the Owner, added by chat and implemented by Codex. The Owner accepted all nine cleanup phases on 2026-11-29 after the independent final audit and live landing-page verification. The acceptance completes REPO-CLEANUP-002 and ends its feature freeze. [Closeout PR #255](https://github.com/janisp123/idle_game/pull/255) · [Final audit](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md) · [Original execution instructions](https://github.com/janisp123/idle_game/blob/c3a67d3e08377a411bcb26437907141dcd60b93c/docs/TD_LIST.md#repo-cleanup-002--codex-execution-priority-finish-repository-hygiene-before-features)
+
+The audit measured 6,764,900 fewer tracked bytes and verified recovery of 194 archived branch tips and all 62 original simulation files. It records the 22 retained branch exceptions. The landing follow-up merged at `c3a67d3e08377a411bcb26437907141dcd60b93c`, passed all 28 release jobs and standalone protocol, and was verified live at 320, 390, 430 and 1440 px. [Pages run](https://github.com/janisp123/idle_game/actions/runs/46230701852) · [Live verification](https://github.com/janisp123/idle_game/pull/254#issuecomment-7251538659)
+
 ## 2026-11-29 — REPO-CLEANUP-002 closeout STARTED
 
 The Owner accepted the independent cleanup audit after verification of the live landing-page fixes. Branch `cleanup/record-owner-acceptance` starts at `c3a67d3e08377a411bcb26437907141dcd60b93c`. Scope is recording acceptance, archiving the completed task and updating the checkpoint and records that reference the temporary freeze.

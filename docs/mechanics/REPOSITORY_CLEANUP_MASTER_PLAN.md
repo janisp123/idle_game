@@ -1,5 +1,7 @@
 # REPO-CLEANUP-002 — repository hygiene master plan
 
+This plan was completed and accepted by the Owner on 2026-11-29. [Closeout record](../CHANGELOG.md#2026-11-29--repo-cleanup-002-done)
+
 Owner approved 2026-11-28. Freeze new gameplay features, balance retuning and unrelated development until cleanup completion and independent final review. Stabilization correctness fixes necessary for cleanup may be separately scoped. Preserve useful engineering research even if the game never uses it. Current baseline main ea49cec28939ba0dcd75e6a2b6f150f6801b79cc: 410 tracked files, 19,119,016 bytes; docs 12,249,618 bytes, including 62 mechanics JSON files totaling 10,659,473 bytes; public site 5,137,221 bytes. Prior #242 removed 757,994 bytes from site (archived assets); full 28/28 gates and Pages 46166609963 success. These are tracked bytes, not browser transfer or compressed Git history.
 
 ## Ordered phases and acceptance
@@ -29,4 +31,4 @@ Phase 01 ref actions were applied through authenticated Git. The [verified manif
 
 ## Codex handoff (#244)
 
-Follow the detailed REPO-CLEANUP-002 block in [TD_LIST](../TD_LIST.md). #243 merged 153962ef, both 28/28 gates and protocol passed. [Ancestry manifest](https://github.com/janisp123/idle_game/pull/243#issuecomment-7242566717) verifies 213 merge commits, 19 direct heads, 194 nonancestor heads; [instruction audit](https://github.com/janisp123/idle_game/pull/243#issuecomment-7242585835) identifies nine conflict groups. Reuse findings; verify changed facts and execute. Codex uses authenticated local Git for guarded ref actions unavailable to Chat. Chat stops overlapping implementation. Feature freeze until independent audit and Owner acceptance.
+The handoff used the [archived REPO-CLEANUP-002 task instructions](https://github.com/janisp123/idle_game/blob/c3a67d3e08377a411bcb26437907141dcd60b93c/docs/TD_LIST.md#repo-cleanup-002--codex-execution-priority-finish-repository-hygiene-before-features). #243 merged 153962ef, both 28/28 gates and protocol passed. [Ancestry manifest](https://github.com/janisp123/idle_game/pull/243#issuecomment-7242566717) verifies 213 merge commits, 19 direct heads, 194 nonancestor heads; [instruction audit](https://github.com/janisp123/idle_game/pull/243#issuecomment-7242585835) identifies nine conflict groups. Reuse findings; verify changed facts and execute. Codex uses authenticated local Git for guarded ref actions unavailable to Chat. Chat stops overlapping implementation. Feature freeze until independent audit and Owner acceptance.
