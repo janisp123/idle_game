@@ -2,7 +2,7 @@
 
 ## 2026-11-29 — LANDING-ALIGNMENT-001 STARTED
 
-Owner approved aligning the About and Archives backgrounds and moving the Archives numbers and arrows in from the card edges before cleanup acceptance. Branch `cleanup/landing-alignment-final-review` starts at audited main `59597498409d9dc6059b1c0d0559eacd032e5981`. Scope is landing presentation and verification, including refresh of the cleanup acceptance record. Next reproduce and verify the two visual issues in Chromium.
+Owner approved aligning the About and Archives backgrounds and moving the Archives numbers and arrows in from the card edges before cleanup acceptance. Branch `cleanup/landing-alignment-final-review` starts at audited main `59597498409d9dc6059b1c0d0559eacd032e5981`. Scope is landing presentation and verification, including refresh of the cleanup acceptance record. [PR #254](https://github.com/janisp123/idle_game/pull/254) removes the About background override and adds responsive side padding to the four Archives rows. Chromium confirmed both issues on the baseline. The candidate uses a new stylesheet cache key. See the [audit addendum](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md#landing-page-follow-up) for verification.
 
 ## 2026-11-28 — REPO-CLEANUP-002 phase 09 STARTED
 

@@ -236,10 +236,10 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 ## LANDING-ALIGNMENT-001 — Responsive landing alignment
 
 - **Goal / acceptance:** Reassess #220 on current mobile/desktop; preserve artwork, navigation and game behavior.
-- **Status:** TODO — archived unfinished; S08 UI audit.
+- **Status:** IN_REVIEW — Owner approved the About and Archives visual correction in [PR #254](https://github.com/janisp123/idle_game/pull/254) before cleanup acceptance. Verify Pages after the protected merge.
 - **Added by:** chat.
 - **Requested by:** Owner.
-- **Implemented by:** Not yet.
+- **Implemented by:** Codex in PR #254.
 
 ## FORGECALLER-SIEGE-001 — Future siege design
 
