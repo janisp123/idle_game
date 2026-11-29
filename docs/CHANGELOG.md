@@ -1,5 +1,10 @@
 # Changelog and task handoffs
 
+## 2026-11-29 — ACCOUNT-ENTRY-001 STARTED (chat)
+
+Owner approved landing-to-sign-in preparation for future persistent accounts. Branch `feature/account-entry-preview`, baseline db04236ffe3626332c9968215f29ed4224ac533d. Preserve existing artwork and game; prepare a credential-free account preview with explicit local alpha access. No real account API, database, credentials, save changes or live server deployment. Infrastructure acceptance and secure persistence remain prerequisites. Tests NOT RUN. Next: implement preview and test responsive navigation.
+
+
 ## 2026-11-29 — LANDING-ALIGNMENT-001 Forge status panel STARTED
 
 The Owner reported crowding in the Forge panel on mobile. Branch `fix/landing-forge-spacing` starts at the latest verified Pages revision `6cc593815c3b915993d095be36c238d1809f1b78`. This is the status-strip spacing item from archived PR #220. Chromium confirmed zero inset before the fix. [PR #257](https://github.com/janisp123/idle_game/pull/257) adds a padded panel border, preserves a round status dot, and puts the status detail below the heading on phones. Six widths from 320 to 1440 px passed locally. The PR records the exact Pages verification.
