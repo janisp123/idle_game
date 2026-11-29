@@ -1257,3 +1257,9 @@ MAIN-CLASS-SKILLS-001 — Owner approved 2026-11-28: each main class has one aut
 
 
 STABILIZATION-001 STARTED (Owner 2026-11-28): #231 merged 9624c14; final head 25f8f7f seven workflows PASS, 223 tests and mobile/desktop Chromium. Live page HTTP 200 still shows previous level-20 gate at observation; deployment pending. [Initial source audit](mechanics/STABILIZATION_AUDIT_20261128.md) records ten findings and whole-system matrix; no gameplay edits or new simulation/profiling claims. Next: full repo dependency/asset inventory, performance baseline and P0 finite progression and stage-skill correctness checks.
+
+## 2026-11-29 — ACCOUNT-PERSISTENCE-001 browser recovery trial STARTED (cw)
+
+Synthetic account, game save, separate browser and clean PostgreSQL restore. Baseline #259 b42561b.
+
+Local synthetic evidence on 2026-11-29: Django checks and five PostgreSQL tests passed. Chromium saved from the real game, logged out, confirmed a second account had an empty save, then reopened in a fresh profile after encrypted dump/restore into an empty cluster with the original backend and database stopped. Final server revision and full snapshot matched. A preliminary coin equality assertion failed after legitimate offline settlement; the final check compares the server snapshot before settlement. No independent host, offsite destination or live account tested.

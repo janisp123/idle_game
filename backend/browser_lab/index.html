@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Vigil account lab</title>
+<h1>Account save trial</h1>
+<form id="login">
+<label>Synthetic username <input name="username" required autocomplete="username"></label>
+<label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+<button>Sign in and play</button>
+</form>
+<p id="status" role="status"></p>
+<button id="save" hidden>Save progress</button>
+<button id="logout" hidden>Sign out</button>
+<iframe title="Game" id="game" data-session-save hidden style="width:100%;height:75vh"></iframe>
+<script type="module" src="./client.mjs"></script>
+</html>

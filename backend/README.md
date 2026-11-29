@@ -16,3 +16,9 @@ API: GET /api/csrf/ obtains a masked CSRF token; POST /api/account/login/ accept
 - Do not enable shared progression or trusted economy on client-authored saves. Server authority separately required.
 
 Reference: https://docs.djangoproject.com/en/5.2/topics/auth/default/ and https://docs.djangoproject.com/en/5.2/ref/csrf/. Direct dependency versions checked on PyPI 2026-11-29; complete release provenance and security review not yet performed.
+
+### Browser recovery drill
+
+On a disposable loopback HTTPS instance with migrations applied, provision two synthetic users named `trial-a` and `trial-b` with a shared randomly generated test password and empty saves. Provide that password through `VIGIL_SYNTHETIC_PASSWORD`. With Python Playwright and Chromium installed on the test driver, run `python backend/browser_recovery_check.py write /tmp/synthetic-evidence.json --url https://localhost:18444/account-lab/`. Set `VIGIL_CHROMIUM` only if using a system Chromium executable. The account page uses the real game, checkpoints every 15 seconds and waits for an acknowledged save before logout. Its iframe keeps the current game in tab storage. Only an acknowledged revision is guaranteed after an abrupt close.
+
+Take a consistent custom-format pg_dump, encrypt the synthetic dump, stop the original database and application, restore into an empty PostgreSQL cluster, and start the lab against the restored database. Run the same browser command with `read` in place of `write` and the same evidence file. The driver launches a fresh browser, checks the entire acknowledged snapshot and revision before offline settlement, and checks a different account on the same browser. Keep test credentials, captures and dumps outside Git. The isolated browser entry is served by the lab backend only. Public onboarding, conflict recovery after a tab closes, off-host backups and production enrollment still need separate work.

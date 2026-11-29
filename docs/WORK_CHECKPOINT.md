@@ -20,3 +20,5 @@ The Forge status panel spacing follow-up is tracked in [PR #257](https://github.
 ## Historical handoffs
 
 The [exact previous checkpoint](https://github.com/janisp123/idle_game/blob/8053f7890154e5fcf728f3a242b14355e9fb1132/docs/WORK_CHECKPOINT.md) preserves the chronological record, branch references, negative results and evidence links. Use the [changelog](CHANGELOG.md) for release receipts.
+
+**Browser recovery lab (cw, 2026-11-29).** Based on draft #259 at b42561b. The disposable game-to-account Chromium test and encrypted restore into a separate empty PostgreSQL cluster passed locally. See backend/README.md for the repeatable drill. Next reconcile the parent with main and independently verify the same recovery on a separate staging host before real accounts.
