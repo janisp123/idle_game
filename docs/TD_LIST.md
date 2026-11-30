@@ -1,5 +1,12 @@
 # Active project tasks
 
+## Current index — 2026-11-30
+
+- Source: `janisp123/idle_game`, canonical `main`; The Long Vigil Pages: https://janisp123.github.io/idle_game/ and /play/. Verify actual deployed bytes separately.
+- STAFF-001 #256, landing alignment #257 and ACCOUNT-ENTRY-001 #258 are merged; do not redo source work based on older pending descriptions. Account persistence lab #259 and its dependent draft #260 remain unmerged. Real account service/save deployment is not authorized by these candidates.
+- MEMORY-001 (Owner approved, added by chat; implementation pending checked merge): compact current checkpoint, exact identity and revisions; [memory protocol](MEMORY_PROTOCOL.md). Read [current checkpoint](WORK_CHECKPOINT.md) before selecting any task. Preserve approved mechanics and release gates.
+
+
 Current work is identified by the task ID and changelog entry on its remote branch or draft PR. Use the checkpoint for verified releases.
 
 **Canonical location:** `docs/TD_LIST.md` on remote `main`.
