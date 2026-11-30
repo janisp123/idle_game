@@ -1,5 +1,10 @@
 # Agent instructions — Idle Game and public research library
 
+## MEMORY-001 — shared durable project memory
+
+Identity: `janisp123/idle_game`; canonical backlog on remote `main`; The Long Vigil source and GitHub Pages routes. Verify deployed revision separately. Read [docs/MEMORY_PROTOCOL.md](docs/MEMORY_PROTOCOL.md); use the compact TD index and current checkpoint, verify actual active branch/PR/head before acting, retrieve relevant evidence only, and save verified progress during work. This supersedes older exhaustive-reading instructions only; all safety, review, authorization, pause, deployment and project-specific gates remain binding.
+
+
 ## Project protocol v1.0
 
 Follow the [shared project protocol](docs/AGENT_PROTOCOL.md) for remote TD preflight, attribution (Owner, chat, cw and codex), HANDOFF-001, changes and closeout. Use the current remote version of docs/TD_LIST.md and read the [checkpoint](docs/WORK_CHECKPOINT.md) and [approved decisions](docs/DECISIONS.md). Verify the deployed game separately through GitHub Pages.

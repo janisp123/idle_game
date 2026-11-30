@@ -1257,3 +1257,7 @@ MAIN-CLASS-SKILLS-001 — Owner approved 2026-11-28: each main class has one aut
 
 
 STABILIZATION-001 STARTED (Owner 2026-11-28): #231 merged 9624c14; final head 25f8f7f seven workflows PASS, 223 tests and mobile/desktop Chromium. Live page HTTP 200 still shows previous level-20 gate at observation; deployment pending. [Initial source audit](mechanics/STABILIZATION_AUDIT_20261128.md) records ten findings and whole-system matrix; no gameplay edits or new simulation/profiling claims. Next: full repo dependency/asset inventory, performance baseline and P0 finite progression and stage-skill correctness checks.
+
+## 2026-11-30 — MEMORY-001 STARTED (chat)
+
+Owner approved shared memory upgrade; baseline c28ec9531aa26d978d0ce02d2f76e8ebea6ec201. Documentation-only candidate; corrected current PR pointers using GitHub metadata, previous checkpoint retained at exact revision. No game code, data or release changes. Tests NOT RUN at start.

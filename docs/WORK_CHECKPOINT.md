@@ -1,22 +1,9 @@
 # Current working checkpoint
 
-## Current status
+## Current state (replace, do not append)
 
-REPO-CLEANUP-002 is complete. The Owner accepted the independent audit on 2026-11-29 and the cleanup feature freeze ended. The [final audit](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md) preserves the nine phase records, recovery evidence and retained exceptions. Use the [active backlog](TD_LIST.md) and [approved decisions](DECISIONS.md) for current work. [Closeout record](CHANGELOG.md#2026-11-29--repo-cleanup-002-done)
-
-The Owner selected [STAFF-001](TD_LIST.md#staff-001--real-two-handed-magical-staff) first after cleanup. Follow [PR #256](https://github.com/janisp123/idle_game/pull/256) for the implementation and the exact merge and Pages record.
-
-## Verified game and checks
-
-- [Pages run 46230701852](https://github.com/janisp123/idle_game/actions/runs/46230701852) published PR #254 at `c3a67d3e`. Live landing HTML, theme CSS and play HTML matched the merged source. Chromium verified the matching About and Archives backgrounds, card spacing and Play Now at four viewport widths. [Live verification](https://github.com/janisp123/idle_game/pull/254#issuecomment-7251538659) · [The Long Vigil](https://janisp123.github.io/idle_game/play/)
-- [Current mechanics and test map](mechanics/README.md) leads to executable sources. [S00 baseline measurements](mechanics/STABILIZATION_BASELINE_RESULTS.md) and the [stabilization audit](mechanics/STABILIZATION_AUDIT_20261128.md) record the test evidence and open diagnostics. Numerical calibration stays in the active backlog.
-
-The Forge status panel spacing follow-up is tracked in [PR #257](https://github.com/janisp123/idle_game/pull/257), which records the layout and publication checks.
-
-## Account-entry preparation
-
-[Draft PR #258](https://github.com/janisp123/idle_game/pull/258), ACCOUNT-ENTRY-001: candidate landing Play link, responsive static account gate, disabled sign-in/registration, existing local game route retained. CI pending; no merge or VPS deployment; real accounts and save API require secure infrastructure and tested backup/recovery. No secrets or data changes.
-
-## Historical handoffs
-
-The [exact previous checkpoint](https://github.com/janisp123/idle_game/blob/8053f7890154e5fcf728f3a242b14355e9fb1132/docs/WORK_CHECKPOINT.md) preserves the chronological record, branch references, negative results and evidence links. Use the [changelog](CHANGELOG.md) for release receipts.
+- Repository: `janisp123/idle_game`; canonical `main:docs/TD_LIST.md`; base read `c28ec9531aa26d978d0ce02d2f76e8ebea6ec201`. Website source mapping: https://janisp123.github.io/idle_game/ and https://janisp123.github.io/idle_game/play/; current hosting bytes not independently rechecked in this docs migration.
+- Verified source integration from PR metadata: STAFF-001 [#256](https://github.com/janisp123/idle_game/pull/256), merge `6cc593815c3b915993d095be36c238d1809f1b78`; Forge spacing [#257](https://github.com/janisp123/idle_game/pull/257), `db04236ffe3626332c9968215f29ed4224ac533d`; static account entry [#258](https://github.com/janisp123/idle_game/pull/258), `c28ec9531aa26d978d0ce02d2f76e8ebea6ec201`. REPO-CLEANUP-002 accepted; [final audit](mechanics/REPO_CLEANUP_002_FINAL_AUDIT.md). Do not repeat integrated slices.
+- Active candidates: ACCOUNT-PERSISTENCE-001 draft [#259](https://github.com/janisp123/idle_game/pull/259), branch `feature/account-persistence-lab`, observed head `b42561b2b95663340d6b62eea4ef6514862be8c5`; dependent Work draft [#260](https://github.com/janisp123/idle_game/pull/260), branch `cw/account-browser-recovery-lab`, head `18ebccdc996ee48f5332d9b0e9820137726cd5bc`, base feature/account-persistence-lab. Both unmerged. Read branch checkpoints, complete discussion and checks; do not start parallel replacements. No real user data, account deployment or new live permissions.
+- MEMORY-001: Owner-approved docs migration; chat; pending checked integration and fresh-agent recovery acceptance. Next: verify current PR and protocol checks; resume product work only within approved scope. Existing functional, numerical balance, save, privacy, security and release gates unchanged.
+- Evidence: [exact previous checkpoint](https://github.com/janisp123/idle_game/blob/c28ec9531aa26d978d0ce02d2f76e8ebea6ec201/docs/WORK_CHECKPOINT.md), [TD list](TD_LIST.md), [changelog](CHANGELOG.md), [decisions](DECISIONS.md), [mechanics map](mechanics/README.md). Historical evidence preserved; no new tests or live checks claimed.
