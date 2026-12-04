@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Long Vigil account lab</title>
+<h1>The Long Vigil</h1>
+<p>Synthetic account lab. Do not enter real credentials.</p>
+<p id="accountStatus" role="status">Loading account save…</p>
+<button id="saveAccount" type="button" disabled>Sync save</button>
+<form id="logout" method="post" action="{% url 'account_logout' %}">{% csrf_token %}
+<button type="submit">Log out</button>
+</form>
+<iframe id="game" title="The Long Vigil game" hidden style="width: 100%; height: 80vh"></iframe>
+<script type="module" src="/account-lab/client.mjs"></script>
+</html>

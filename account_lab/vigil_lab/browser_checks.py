@@ -1,0 +1,58 @@
+"""Synthetic browser journey. Run explicitly with Chromium installed."""
+import os
+
+from django.test import LiveServerTestCase
+from playwright.sync_api import sync_playwright, expect
+
+from .tests import PASSWORD, account
+
+
+class AccountBrowserCheck(LiveServerTestCase):
+    def test_mobile_browser_resumes_real_game_save(self):
+        account("mobile-a@example.test")
+        account("mobile-b@example.test")
+        with sync_playwright() as runtime:
+            kwargs = {"headless": True}
+            if os.environ.get("CHROMIUM_PATH"):
+                kwargs["executable_path"] = os.environ["CHROMIUM_PATH"]
+            browser = runtime.chromium.launch(**kwargs)
+            first = browser.new_context(viewport={"width": 1200, "height": 900})
+            second = browser.new_context(**runtime.devices["Pixel 7"])
+
+            def login(context, email):
+                page = context.new_page()
+                page.goto(self.live_server_url + "/accounts/login/")
+                page.locator('input[name="login"]').fill(email)
+                page.locator('input[name="password"]').fill(PASSWORD)
+                page.locator('button[type="submit"]').click()
+                page.wait_for_url("**/account-lab/")
+                frame = page.frame_locator("#game")
+                expect(frame.locator("[data-game-ready=true]")).to_be_visible(timeout=20000)
+                return page, frame
+
+            desktop, frame = login(first, "mobile-a@example.test")
+            expect(frame.locator("#alphaTools")).not_to_be_visible()
+            # A real user action changes the existing game snapshot.
+            if frame.locator("#loginReport[open]").count():
+                frame.locator("#loginReportDismiss").click()
+            choice = frame.locator('#raceChoice button:not([aria-pressed="true"])').first
+            expect(choice).to_be_enabled()
+            choice_text = choice.inner_text()
+            choice.click()
+            expect(choice).to_have_attribute("aria-pressed", "true")
+            with desktop.expect_response(lambda r: "/api/save/" in r.url and r.request.method == "PUT" and r.ok):
+                desktop.locator("#saveAccount").click()
+            stored = desktop.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")
+            self.assertGreater(stored["revision"], 0)
+            self.assertIsNone(stored["snapshot"]["managerClock"])
+            self.assertIsNone(desktop.evaluate("localStorage.getItem('idle-game-manager-v2')"))
+            desktop.get_by_role("button", name="Log out").click()
+            desktop.wait_for_url("**/accounts/login/")
+            self.assertEqual(desktop.evaluate("fetch('/api/save/').then(r=>r.status)"), 401)
+
+            phone, frame = login(second, "mobile-a@example.test")
+            recovered = phone.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")
+            self.assertGreaterEqual(recovered["revision"], stored["revision"])
+            self.assertEqual(recovered["snapshot"]["managerVersion"], stored["snapshot"]["managerVersion"])
+            expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
+            browser.close()
