@@ -50,7 +50,12 @@ class AccountBrowserCheck(LiveServerTestCase):
             # A real user action changes the existing game snapshot.
             if frame.locator("#loginReport[open]").count():
                 frame.locator("#loginReportDismiss").click()
-            choice = frame.locator('#raceChoice button:not([aria-pressed="true"])').first
+            frame.locator("#battleGroupHeading").click()
+            alternate = frame.locator('#raceChoice button:not([aria-pressed="true"])').first
+            race_id = alternate.get_attribute("data-choice")
+            self.assertRegex(race_id, r"^[a-z0-9-]+$")
+            choice = frame.locator(f'#raceChoice button[data-choice="{race_id}"]')
+            expect(choice).to_be_visible()
             expect(choice).to_be_enabled()
             choice_text = choice.inner_text()
             choice.click()
@@ -69,5 +74,8 @@ class AccountBrowserCheck(LiveServerTestCase):
             recovered = phone.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")
             self.assertGreaterEqual(recovered["revision"], stored["revision"])
             self.assertEqual(recovered["snapshot"]["managerVersion"], stored["snapshot"]["managerVersion"])
+            if frame.locator("#loginReport[open]").count():
+                frame.locator("#loginReportDismiss").click()
+            frame.locator("#battleGroupHeading").click()
             expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
             browser.close()
