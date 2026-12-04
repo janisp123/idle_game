@@ -93,5 +93,16 @@ def play(request):
 def game_file(request, path):
     if path == "index.html" or path.endswith((".mjs", ".css", ".svg", ".png", ".jpg",
                                                ".webp", ".woff2", ".mp3", ".ogg")):
-        return serve(request, path, document_root=BASE / "site" / "play")
+        response = serve(request, path, document_root=BASE / "site" / "play")
+        if path.endswith(".mjs"):
+            response.headers["Content-Type"] = "text/javascript; charset=utf-8"
+        return response
     raise Http404
+
+
+@require_GET
+@verified_email_required
+def lab_client(request):
+    response = serve(request, "client.mjs", document_root=BASE / "account_lab" / "vigil_lab")
+    response.headers["Content-Type"] = "text/javascript; charset=utf-8"
+    return response

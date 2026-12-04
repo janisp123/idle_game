@@ -21,6 +21,9 @@ class AccountBrowserCheck(LiveServerTestCase):
 
             def login(context, email):
                 page = context.new_page()
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)[:250]))
+                page.on("console", lambda message: errors.append(message.text[:250]) if message.type == "error" else None)
                 response = page.goto(self.live_server_url + "/accounts/login/")
                 self.assertEqual(response.status, 200)
                 page.locator('input[name="login"]').fill(email)
@@ -28,7 +31,10 @@ class AccountBrowserCheck(LiveServerTestCase):
                 page.locator('button[type="submit"]').click()
                 page.wait_for_url("**/account-lab/")
                 frame = page.frame_locator("#game")
-                expect(frame.locator("[data-game-ready=true]")).to_be_visible(timeout=20000)
+                try:
+                    expect(frame.locator("[data-game-ready=true]")).to_be_visible(timeout=20000)
+                except AssertionError as error:
+                    self.fail(f"{error}\nSynthetic browser errors: {errors[:12]}")
                 return page, frame
 
             desktop, frame = login(first, "mobile-a@example.test")

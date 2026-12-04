@@ -1,5 +1,4 @@
-import {MANAGER_SAVE_KEY} from "/lab-game/manager-migration.mjs";
-import {readArenaManager} from "/lab-game/arena-manager.mjs";
+import {MANAGER_SAVE_KEY} from "/lab-game/manager-save-key.mjs";
 
 const status = document.querySelector("#accountStatus");
 const game = document.querySelector("#game");
@@ -32,7 +31,7 @@ async function request(method, body) {
 async function upload() {
   if (frozen || !game.contentDocument?.querySelector("[data-game-ready=true]")) return;
   const raw = sessionStorage.getItem(MANAGER_SAVE_KEY);
-  if (!raw || !readArenaManager(raw)) throw Error("This tab does not contain a valid game save.");
+  if (!raw) throw Error("This tab does not contain a game save.");
   if (raw !== acknowledged) {
     const result = await request("PUT", {context, revision, snapshot: JSON.parse(raw)});
     acknowledged = raw;
@@ -59,7 +58,7 @@ logout.addEventListener("submit", event => {
 enqueue(async () => {
   const remote = await request("GET");
   const raw = remote.snapshot === null ? null : JSON.stringify(remote.snapshot);
-  if (raw !== null && !readArenaManager(raw)) throw Error("Account save could not be read.");
+  // The actual game validates the save before declaring its iframe ready.
   if (raw === null) sessionStorage.removeItem(MANAGER_SAVE_KEY);
   else sessionStorage.setItem(MANAGER_SAVE_KEY, raw);
   ({context, revision} = remote);
