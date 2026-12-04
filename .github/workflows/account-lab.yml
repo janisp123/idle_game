@@ -50,3 +50,23 @@ jobs:
         with:
           persist-credentials: false
       - run: bash account_lab/run_pilot_ci.sh
+      - name: Package the exact image that passed pilot smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/vigil-pilot-release"
+          mkdir -m 700 "$out"
+          image_id=$(docker image inspect paegle-vigil-pilot-app --format '{{.Id}}')
+          docker image save paegle-vigil-pilot-app -o "$out/app-image.tar"
+          cp account_lab/compose.pilot.yml account_lab/pilot_db_init.sh "$out/"
+          git rev-parse HEAD > "$out/tested-commit.txt"
+          git rev-parse HEAD^{tree} > "$out/tested-tree.txt"
+          printf '%s\n' "$image_id" > "$out/app-image-id.txt"
+          (cd "$out" && sha256sum app-image.tar compose.pilot.yml pilot_db_init.sh tested-commit.txt tested-tree.txt app-image-id.txt > SHA256SUMS)
+      - name: Upload the checked pilot package, not credentials
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vigil-checked-pilot
+          path: ${{ runner.temp }}/vigil-pilot-release/
+          if-no-files-found: error
+          retention-days: 7

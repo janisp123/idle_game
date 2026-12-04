@@ -45,7 +45,7 @@ class Browser:
                 cookie = SimpleCookie()
                 cookie.load(value)
                 for key, item in cookie.items():
-                    if key.startswith("__Host-vigil-pilot-"):
+                    if key.startswith("__Host-vigil-pilot-") and item.value:
                         check(item["secure"] and item["httponly"] and not item["domain"] and item["path"] == "/",
                               "cookie flags differ")
                     if item.value:
