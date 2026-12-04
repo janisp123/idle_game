@@ -2,6 +2,7 @@
 name: paegle-vigil-pilot
 services:
   db:
+    networks: [data]
     image: postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
     env_file: ${VIGIL_PILOT_CONFIG_DIR:?Use a private configuration directory}/database.env
     environment:
@@ -19,6 +20,7 @@ services:
     mem_limit: 512m
     cpus: 1.0
   app:
+    networks: [edge, data]
     build:
       context: ..
       dockerfile: account_lab/Dockerfile.pilot
@@ -42,5 +44,7 @@ services:
 volumes:
   vigil-pilot-db:
 networks:
-  default:
+  # Only the app has a route to the host loopback publisher.
+  edge: {}
+  data:
     internal: true

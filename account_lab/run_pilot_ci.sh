@@ -27,4 +27,18 @@ for attempt in $(seq 1 12); do
 done
 [[ "$migrated" == 1 ]]
 printf '%s\n' "$owner_password" | compose exec -T app python -m django seed_pilot_owner
+ready=0
+for attempt in $(seq 1 12); do
+  if curl --silent --fail --max-time 2 -H 'Host: idlegame.paegle.dev' \
+        -H 'X-Forwarded-Proto: https' http://127.0.0.1:18085/health/ >/dev/null; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [[ "$ready" != 1 ]]; then
+  compose ps
+  compose logs --tail 35 app
+  exit 1
+fi
 printf '%s\n' "$owner_password" | python account_lab/pilot_http_check.py
