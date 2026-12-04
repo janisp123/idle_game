@@ -21,7 +21,8 @@ class AccountBrowserCheck(LiveServerTestCase):
 
             def login(context, email):
                 page = context.new_page()
-                page.goto(self.live_server_url + "/accounts/login/")
+                response = page.goto(self.live_server_url + "/accounts/login/")
+                self.assertEqual(response.status, 200)
                 page.locator('input[name="login"]').fill(email)
                 page.locator('input[name="password"]').fill(PASSWORD)
                 page.locator('button[type="submit"]').click()

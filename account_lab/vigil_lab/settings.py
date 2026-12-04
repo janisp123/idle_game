@@ -13,6 +13,9 @@ SECRET_KEY = get_random_secret_key()
 DEBUG = False
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
 ROOT_URLCONF = "vigil_lab.urls"
+# LiveServerTestCase's static and media handlers require URL strings.
+STATIC_URL = "/static/"
+MEDIA_URL = "/media/"
 INSTALLED_APPS = [
     "django.contrib.auth", "django.contrib.contenttypes", "django.contrib.sessions",
     "django.contrib.messages", "allauth", "allauth.account", "vigil_lab",
