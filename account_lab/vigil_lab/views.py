@@ -87,12 +87,20 @@ def play(request):
     return render(request, "vigil_lab/play.html")
 
 
+@verified_email_required
+def private_game_entry(request):
+    return serve(request, "index.html", document_root=BASE / "site" / "play")
+
+
 @never_cache
 @require_GET
-@verified_email_required
 def game_file(request, path):
-    if path == "index.html" or path.endswith((".mjs", ".css", ".svg", ".png", ".jpg",
-                                               ".webp", ".woff2", ".mp3", ".ogg")):
+    if path == "index.html":
+        return private_game_entry(request)
+    # This is public game source, not a save. Static asset requests do not
+    # depend on database-backed sessions or launch an account flow.
+    if path.endswith((".mjs", ".css", ".svg", ".png", ".jpg",
+                      ".webp", ".woff2", ".mp3", ".ogg")):
         response = serve(request, path, document_root=BASE / "site" / "play")
         if path.endswith(".mjs"):
             response.headers["Content-Type"] = "text/javascript; charset=utf-8"

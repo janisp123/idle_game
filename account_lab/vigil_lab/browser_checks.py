@@ -1,5 +1,6 @@
 """Synthetic browser journey. Run explicitly with Chromium installed."""
 import os
+from urllib.parse import urlsplit
 
 from django.test import LiveServerTestCase
 from playwright.sync_api import sync_playwright, expect
@@ -21,7 +22,14 @@ class AccountBrowserCheck(LiveServerTestCase):
 
             def login(context, email):
                 page = context.new_page()
-                errors = []
+                errors, assets = [], []
+                def log_response(response):
+                    path = urlsplit(response.url).path
+                    if response.request.resource_type == "script":
+                        media = response.headers.get("content-type", "").split(";")[0]
+                        if response.status >= 300 or media not in ("text/javascript", "application/javascript"):
+                            assets.append((path, response.status, media))
+                page.on("response", log_response)
                 page.on("pageerror", lambda error: errors.append(str(error)[:250]))
                 page.on("console", lambda message: errors.append(message.text[:250]) if message.type == "error" else None)
                 response = page.goto(self.live_server_url + "/accounts/login/")
@@ -34,7 +42,7 @@ class AccountBrowserCheck(LiveServerTestCase):
                 try:
                     expect(frame.locator("[data-game-ready=true]")).to_be_visible(timeout=20000)
                 except AssertionError as error:
-                    self.fail(f"{error}\nSynthetic browser errors: {errors[:12]}")
+                    self.fail(f"{error}\nSynthetic browser errors: {errors[:8]}\nScript responses: {assets[:16]}")
                 return page, frame
 
             desktop, frame = login(first, "mobile-a@example.test")
