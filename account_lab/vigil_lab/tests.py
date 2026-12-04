@@ -91,6 +91,42 @@ class AccountLabTests(TestCase):
         self.assertEqual(conflict.status_code, 409)
         self.assertEqual(conflict.json(), {"error": "revision_conflict", "revision": 1})
 
+    def test_password_reset_revokes_old_login_and_preserves_save(self):
+        email = "vigil-recovery@example.test"
+        user = account(email)
+        session = Client()
+        login(session, email)
+        self.assertEqual(save(session, self.read(session)).status_code, 200)
+
+        request = Client()
+        known = request.post("/accounts/password/reset/", {"email": email})
+        self.assertEqual(known.status_code, 302)
+        link = re.search(r"https?://testserver(/accounts/password/reset/key/\S+)", mail.outbox[-1].body)
+        self.assertIsNotNone(link)
+        reset_link = link.group(1)
+        unknown = Client().post("/accounts/password/reset/", {"email": "vigil-missing@example.test"})
+        self.assertEqual((unknown.status_code, unknown.url), (known.status_code, known.url))
+
+        page = request.get(reset_link, follow=True)
+        self.assertContains(page, 'name="password1"')
+        path = page.request["PATH_INFO"]
+        new_password = "Different synthetic recovery phrase 8759"
+        result = request.post(path, {"password1": new_password, "password2": new_password}, follow=True)
+        self.assertEqual(result.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(new_password))
+        self.assertEqual(session.get("/api/save/").status_code, 401)
+
+        replay = Client().get(reset_link, follow=True)
+        self.assertNotContains(replay, 'name="password1"')
+        invalid = Client()
+        invalid.post("/accounts/login/", {"login": email, "password": PASSWORD})
+        self.assertEqual(invalid.get("/api/save/").status_code, 401)
+        fresh = Client()
+        fresh.post("/accounts/login/", {"login": email, "password": new_password})
+        restored = self.read(fresh)
+        self.assertEqual((restored["revision"], restored["snapshot"]["coins"]), (1, 42))
+
     def test_csrf_required_for_mutation(self):
         user = account("vigil-a@example.test")
         browser = Client(enforce_csrf_checks=True)

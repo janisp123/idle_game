@@ -5,8 +5,9 @@ from django.test import Client
 from .tests import account, login, save
 
 
-def verified_fixture():
-    if connection.vendor != "postgresql" or connection.settings_dict["NAME"] != "vigil_synthetic":
+def verified_fixture(*, restored=False):
+    name = "vigil_restored" if restored else "vigil_synthetic"
+    if connection.vendor != "postgresql" or connection.settings_dict["NAME"] != name:
         raise RuntimeError("Only the disposable PostgreSQL fixture is supported.")
 
 
@@ -26,8 +27,8 @@ def acknowledge():
     print("SYNTHETIC_SAVE_ACK revision=1")
 
 
-def recover():
-    verified_fixture()
+def recover(*, restored=False):
+    verified_fixture(restored=restored)
     browser = Client()
     login(browser, "restart-a@example.test")
     result = browser.get("/api/save/")
@@ -35,4 +36,5 @@ def recover():
                 "managerClock": None, "coins": 42}
     if result.status_code != 200 or result.json()["revision"] != 1 or result.json()["snapshot"] != expected:
         raise AssertionError("The fresh session did not read the full acknowledged save.")
-    print("SYNTHETIC_SAVE_RESTORED_AFTER_POSTGRES_RESTART revision=1")
+    proof = "SYNTHETIC_FRESH_DATABASE_RESTORE" if restored else "SYNTHETIC_SAVE_RESTORED_AFTER_POSTGRES_RESTART"
+    print(f"{proof} revision=1")

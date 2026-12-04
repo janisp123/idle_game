@@ -22,3 +22,18 @@ python -m django migrate --noinput
 python -m django shell -c 'from vigil_lab.restart_check import acknowledge; acknowledge()'
 "$bin/pg_ctl" -D "$data" -l "$VIGIL_CI_PG_SOCKET/server.log" -o "$opts" -m fast -w -t 25 restart
 python -m django shell -c 'from vigil_lab.restart_check import recover; recover()'
+
+# No plaintext dump or key is uploaded. All input here is synthetic.
+command -v gpg >/dev/null
+command -v openssl >/dev/null
+export GNUPGHOME="$VIGIL_CI_PG_SOCKET/gpg"
+mkdir -m 700 "$GNUPGHOME"
+key="$VIGIL_CI_PG_SOCKET/disposable-passphrase"
+archive="$VIGIL_CI_PG_SOCKET/synthetic.pgdump.gpg"
+openssl rand -hex 32 >"$key"
+"$bin/pg_dump" -h "$VIGIL_CI_PG_SOCKET" -p 54019 -Fc --no-owner --no-acl vigil_synthetic |
+  gpg --batch --pinentry-mode loopback --passphrase-file "$key" --symmetric --cipher-algo AES256 --output "$archive"
+"$bin/createdb" -h "$VIGIL_CI_PG_SOCKET" -p 54019 vigil_restored
+gpg --batch --pinentry-mode loopback --passphrase-file "$key" --decrypt "$archive" |
+  "$bin/pg_restore" -h "$VIGIL_CI_PG_SOCKET" -p 54019 --exit-on-error --single-transaction --no-owner --no-acl -d vigil_restored
+VIGIL_CI_PG_RESTORED=1 python -m django shell -c 'from vigil_lab.restart_check import recover; recover(restored=True)'

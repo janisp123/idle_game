@@ -90,6 +90,7 @@ if socket_dir := os.environ.get("VIGIL_CI_PG_SOCKET"):
         raise RuntimeError("Only the runner-owned private fixture socket is supported.")
     DATABASES["default"] = {
         "ENGINE": "django.db.backends.postgresql", "HOST": str(path), "PORT": "54019",
-        "NAME": "vigil_synthetic", "USER": pwd.getpwuid(os.getuid()).pw_name,
+        "NAME": ("vigil_restored" if os.environ.get("VIGIL_CI_PG_RESTORED") == "1"
+                 else "vigil_synthetic"), "USER": pwd.getpwuid(os.getuid()).pw_name,
         "OPTIONS": {"connect_timeout": 4},
     }
