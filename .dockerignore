@@ -1,0 +1,12 @@
+.git
+.github
+docs
+tools
+node_modules
+**/__pycache__
+**/*.pyc
+**/.env
+**/*.env
+**/*.key
+**/*.pem
+**/*.sqlite3

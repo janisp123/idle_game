@@ -1,0 +1,46 @@
+# App-only pilot stack. No public database port and no enrollment on startup.
+name: paegle-vigil-pilot
+services:
+  db:
+    image: postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+    env_file: ${VIGIL_PILOT_CONFIG_DIR:?Use a private configuration directory}/database.env
+    environment:
+      POSTGRES_DB: vigil_pilot
+      POSTGRES_USER: vigil_admin
+    volumes:
+      - vigil-pilot-db:/var/lib/postgresql/data
+      - ./pilot_db_init.sh:/docker-entrypoint-initdb.d/10-vigil-app.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "vigil_admin", "-d", "vigil_pilot"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+  app:
+    build:
+      context: ..
+      dockerfile: account_lab/Dockerfile.pilot
+    env_file: ${VIGIL_PILOT_CONFIG_DIR:?Use a private configuration directory}/app.env
+    environment:
+      VIGIL_OWNER_PILOT: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18085:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 96
+volumes:
+  vigil-pilot-db:
+networks:
+  default:
+    internal: true

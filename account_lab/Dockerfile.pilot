@@ -1,0 +1,10 @@
+FROM python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/account_lab DJANGO_SETTINGS_MODULE=vigil_lab.pilot_settings
+WORKDIR /app
+COPY account_lab/requirements-lab.txt account_lab/requirements-pilot.txt /app/account_lab/
+RUN pip install --no-cache-dir -r /app/account_lab/requirements-pilot.txt
+COPY account_lab/vigil_lab/ /app/account_lab/vigil_lab/
+COPY site/play/ /app/site/play/
+USER 65532:65532
+EXPOSE 8000
+CMD ["gunicorn", "vigil_lab.pilot_wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", "--timeout", "30"]

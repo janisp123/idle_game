@@ -8,3 +8,8 @@ class SyntheticAccountAdapter(DefaultAccountAdapter):
         if email.rsplit("@", 1)[-1].lower() != "example.test":
             raise ValidationError("This lab accepts synthetic example.test addresses only.")
         return email
+
+
+class ClosedPilotAdapter(SyntheticAccountAdapter):
+    def is_open_for_signup(self, request):
+        return False

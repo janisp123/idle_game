@@ -42,3 +42,11 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r account_lab/requirements-lab.txt psycopg==3.3.9
       - run: bash account_lab/run_postgres_ci.sh
+  owner-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: bash account_lab/run_pilot_ci.sh

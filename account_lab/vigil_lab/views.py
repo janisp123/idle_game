@@ -1,6 +1,8 @@
 import json
+from pathlib import Path
 
 from allauth.account.decorators import verified_email_required
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import RequestDataTooBig
 from django.db import transaction
@@ -12,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from django.views.static import serve
 
 from .models import PlayerSave
-from .settings import BASE, DATA_UPLOAD_MAX_MEMORY_SIZE
+BASE = Path(__file__).resolve().parents[2]
 
 
 def failure(error, status, **more):
@@ -48,7 +50,7 @@ def save(request):
         def reject_non_finite(value):
             raise ValueError("non-finite number")
 
-        if request.content_type != "application/json" or not 0 < len(request.body) <= DATA_UPLOAD_MAX_MEMORY_SIZE:
+        if request.content_type != "application/json" or not 0 < len(request.body) <= settings.DATA_UPLOAD_MAX_MEMORY_SIZE:
             raise ValueError("unsupported payload")
         data = json.loads(request.body, parse_constant=reject_non_finite)
         if not isinstance(data, dict) or set(data) != {"context", "revision", "snapshot"}:
@@ -84,7 +86,7 @@ def save(request):
 @require_GET
 @verified_email_required
 def play(request):
-    return render(request, "vigil_lab/play.html")
+    return render(request, "vigil_lab/play.html", {"owner_pilot": settings.ROOT_URLCONF == "vigil_lab.pilot_urls"})
 
 
 @verified_email_required
