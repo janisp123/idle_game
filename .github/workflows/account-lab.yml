@@ -26,3 +26,19 @@ jobs:
       - run: python -m django test vigil_lab
       - run: python -m playwright install --with-deps chromium --only-shell
       - run: python -m django test vigil_lab.browser_checks
+  postgres-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VIGIL_DISPOSABLE_ACCOUNTS: '1'
+      PYTHONPATH: account_lab
+      DJANGO_SETTINGS_MODULE: vigil_lab.settings
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r account_lab/requirements-lab.txt psycopg==3.3.9
+      - run: bash account_lab/run_postgres_ci.sh

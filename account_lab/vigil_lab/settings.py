@@ -71,3 +71,25 @@ DATABASES = {"default": {
     "ENGINE": "django.db.backends.sqlite3",
     "NAME": os.environ.get("VIGIL_LAB_DB", str(Path(tempfile.gettempdir()) / "vigil-lab.sqlite3")),
 }}
+
+# PostgreSQL is selected only by the disposable CI runner and only through
+# a private Unix socket that it owns. No URL, host or password is accepted.
+if socket_dir := os.environ.get("VIGIL_CI_PG_SOCKET"):
+    import pwd
+    import stat
+
+    if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        raise RuntimeError("The PostgreSQL fixture is hosted-CI only.")
+    root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    directory = Path(socket_dir)
+    path = directory.resolve(strict=True)
+    info = path.stat()
+    if (path != directory or path.parent != root or not path.name.startswith("vigil-pg.")
+            or not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+            or stat.S_IMODE(info.st_mode) != 0o700):
+        raise RuntimeError("Only the runner-owned private fixture socket is supported.")
+    DATABASES["default"] = {
+        "ENGINE": "django.db.backends.postgresql", "HOST": str(path), "PORT": "54019",
+        "NAME": "vigil_synthetic", "USER": pwd.getpwuid(os.getuid()).pw_name,
+        "OPTIONS": {"connect_timeout": 4},
+    }
