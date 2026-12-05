@@ -16,6 +16,7 @@ import {GROUP_ARENAS} from "./arenas.mjs?v=bal-002";
 import {preferenceUnlockAt} from "./arena-preferences.mjs";
 import {ALPHA_CLAN,CLAN_BUILDINGS,CLAN_CONSTRUCTION,CLAN_STATS,clanBonuses,buildingCost,buildingDuration,clanWeek,clanWeekEnd} from "./alpha-clan.mjs";
 const accountLab=window.parent!==window&&location.pathname==="/lab-game/index.html";
+if(accountLab) document.querySelector(".manager-top").hidden=true;
 const managerStorage=accountLab?sessionStorage:localStorage;
 const guestPlay=accountLab&&new URLSearchParams(location.search).get("mode")==="guest";
 const saveKey=guestPlay?GUEST_SAVE_KEY:MANAGER_SAVE_KEY;

@@ -8,9 +8,38 @@ const csrf = logout.elements.csrfmiddlewaretoken.value;
 const guestChoice = document.querySelector("#guestSaveChoice");
 let context, revision, acknowledged, timer, adoptedGuest, frozen = false;
 let queue = Promise.resolve();
+const alert = document.querySelector("#accountAlert");
+const nameForm = document.querySelector("#playerNameForm");
+const nameInput = document.querySelector("#playerName");
+const nameStatus = document.querySelector("#playerNameStatus");
+const nameButton = nameForm.querySelector("button");
+nameForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  nameButton.disabled = true;
+  try {
+    const response = await fetch(window.location.pathname, {
+      method: "POST", credentials: "same-origin", cache: "no-store",
+      body: new URLSearchParams(new FormData(nameForm)),
+    });
+    if (!response.ok || response.redirected) throw Error("Could not save your player name.");
+    const {player_name: name} = await response.json();
+    if (typeof name !== "string") throw Error("Could not save your player name.");
+    nameInput.value = name;
+    document.querySelector("#accountName").textContent = name || "My account";
+    nameStatus.textContent = "Player name saved.";
+  } catch {
+    nameStatus.textContent = "Could not save your player name. Use up to 32 characters.";
+  } finally {
+    nameButton.disabled = false;
+  }
+});
 
 function enqueue(fn) {
-  queue = queue.then(fn).catch(error => { status.textContent = error.message; });
+  queue = queue.then(fn).catch(error => {
+    status.textContent = error.message;
+    alert.textContent = error.message;
+    alert.hidden = false;
+  });
 }
 async function request(method, body) {
   const options = {method, credentials: "same-origin", cache: "no-store"};
@@ -43,6 +72,7 @@ async function upload() {
     }
   }
   status.textContent = "Saved to account · revision " + revision;
+  alert.hidden = true;
 }
 save.addEventListener("click", () => enqueue(upload));
 logout.addEventListener("submit", event => {

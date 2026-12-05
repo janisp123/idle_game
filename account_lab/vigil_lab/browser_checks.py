@@ -55,6 +55,8 @@ class AccountBrowserCheck(LiveServerTestCase):
             frame = desktop.frame_locator("#game")
             expect(frame.locator("[data-game-ready=true]")).to_be_visible(timeout=20000)
             expect(frame.locator("#alphaTools")).not_to_be_visible()
+            expect(frame.locator(".manager-top")).not_to_be_visible()
+            expect(desktop.locator(".vigil-bar")).to_be_visible()
             # A real user action changes the existing game snapshot.
             if frame.locator("#loginReport[open]").count():
                 frame.locator("#loginReportDismiss").click()
@@ -76,6 +78,13 @@ class AccountBrowserCheck(LiveServerTestCase):
                 frame.locator("#loginReportDismiss").click()
             frame.locator("#battleGroupHeading").click()
             expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
+            expect(desktop.locator("#accountEmail")).not_to_be_visible()
+            desktop.locator("#accountPanel summary").click()
+            expect(desktop.locator("#accountEmail")).to_have_text("mobile-a@example.test")
+            desktop.locator("#playerName").fill("Gold Warden")
+            desktop.get_by_role("button", name="Save name").click()
+            expect(desktop.locator("#accountName")).to_have_text("Gold Warden")
+            expect(frame.locator("[data-game-ready=true]")).to_be_visible()
             with desktop.expect_response(lambda r: "/api/save/" in r.url and r.request.method == "PUT" and r.ok):
                 desktop.locator("#saveAccount").click()
             stored = desktop.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")
@@ -87,6 +96,11 @@ class AccountBrowserCheck(LiveServerTestCase):
             self.assertEqual(desktop.evaluate("fetch('/api/save/').then(r=>r.status)"), 401)
 
             phone, frame = login(second, "mobile-a@example.test")
+            expect(phone.locator("#accountName")).to_have_text("Gold Warden")
+            expect(phone.locator("#accountEmail")).not_to_be_visible()
+            phone.locator("#accountPanel summary").click()
+            self.assertTrue(phone.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+            phone.locator("#accountPanel summary").click()
             recovered = phone.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")
             self.assertGreaterEqual(recovered["revision"], stored["revision"])
             self.assertEqual(recovered["snapshot"]["managerVersion"], stored["snapshot"]["managerVersion"])

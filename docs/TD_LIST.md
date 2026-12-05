@@ -1,6 +1,6 @@
 # Active project tasks
 
-2026-12-05 — VIGIL-UI-001 STARTED (dot): compact private account panel, navy shell continuity, and game favicon/share card; no live deployment authorized. Reuse email login, sandbox tests and the existing user record. No gameplay or save format changes.
+2026-12-05 — VIGIL-UI-001 STARTED (dot): compact private account panel, navy shell continuity, and game favicon/share card; no live deployment authorized. Reuse email login, sandbox tests and the existing user record. No gameplay or save format changes. The authenticated page keeps the existing email login and saves; display name is optional, private, uses the existing first-name field, and does not change sign-in. Direct SVG favicon and 1200×630 share image live in the approved game asset directory. Candidate checks pending; the account template requires a separate checked VPS application release, not an ordinary game-asset publish.
 
 ## Current index — 2026-11-30
 
