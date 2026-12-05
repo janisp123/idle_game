@@ -3,7 +3,7 @@ import re
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 
 PASSWORD = "Synthetic-only lab phrase 4089"
@@ -143,3 +143,34 @@ class AccountLabTests(TestCase):
         state = self.read(browser)
         self.assertEqual(save(browser, state).status_code, 403)
         self.assertEqual(self.read(browser)["revision"], 0)
+
+
+@override_settings(ROOT_URLCONF="vigil_lab.public_urls",
+                   ACCOUNT_ADAPTER="allauth.account.adapter.DefaultAccountAdapter",
+                   EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class PublicEntryTests(TestCase):
+    def test_public_signup_requires_verified_email_before_save_access(self):
+        client = Client()
+        guest = client.get("/")
+        self.assertContains(guest, "Log in to save progress")
+        self.assertNotContains(guest, "Use a synthetic account only")
+        self.assertContains(guest, "/accounts/signup/")
+        self.assertEqual(client.get("/health/").status_code, 200)
+        self.assertEqual(client.get("/lab-game/index.html?mode=guest").status_code, 200)
+        self.assertEqual(client.get("/lab-game/index.html").status_code, 302)
+        self.assertEqual(client.get("/api/save/").status_code, 401)
+        address = "public-fixture@example.net"
+        response = client.post("/accounts/signup/", {
+            "email": address, "password1": PASSWORD, "password2": PASSWORD,
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(get_user_model().objects.filter(email=address).exists())
+        self.assertEqual(mail.outbox[-1].to, [address])
+        self.assertEqual(client.get("/api/save/").status_code, 401)
+        link = re.search(r"https?://testserver(/accounts/confirm-email/\S+)", mail.outbox[-1].body)
+        self.assertIsNotNone(link)
+        self.assertEqual(client.post(link.group(1)).status_code, 302)
+        login(client, address)
+        self.assertEqual(client.get("/api/save/").status_code, 200)
+        self.assertContains(client.get("/account-lab/"), address)
+        self.assertEqual(client.get("/").url, "/account-lab/")

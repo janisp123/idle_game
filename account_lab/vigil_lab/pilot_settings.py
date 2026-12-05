@@ -1,12 +1,11 @@
-"""Closed signup, HTTPS-only settings for the owner pilot."""
+"""HTTPS-only game settings. Public registration is disabled by default."""
 import os
-from pathlib import Path
 
 from .common_settings import *  # noqa: F403
 
 HOST = "idlegame.paegle.dev"
 if os.environ.get("VIGIL_OWNER_PILOT") != "1":
-    raise RuntimeError("The closed owner pilot must be explicitly enabled.")
+    raise RuntimeError("The dedicated game service must be explicitly enabled.")
 SECRET_KEY = os.environ["VIGIL_PILOT_SECRET"]
 DB_PASSWORD = os.environ["VIGIL_DB_PASSWORD"]
 if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 12 or len(DB_PASSWORD) < 24:
@@ -31,3 +30,37 @@ DATABASES = {"default": {
     "HOST": "db", "PORT": "5432", "USER": "vigil_app", "PASSWORD": DB_PASSWORD,
     "OPTIONS": {"connect_timeout": 4},
 }}
+
+# Closed stays the default. Do not start a broken public registration flow.
+VIGIL_PUBLIC_SIGNUP = os.environ.get("VIGIL_PUBLIC_SIGNUP", "0") == "1"
+if VIGIL_PUBLIC_SIGNUP:
+    ROOT_URLCONF = "vigil_lab.public_urls"
+    ACCOUNT_ADAPTER = "allauth.account.adapter.DefaultAccountAdapter"
+    LOGOUT_REDIRECT_URL = "/"
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.environ["VIGIL_SMTP_HOST"].strip()
+    EMAIL_HOST_USER = os.environ["VIGIL_SMTP_USER"].strip()
+    EMAIL_HOST_PASSWORD = os.environ["VIGIL_SMTP_PASSWORD"]
+    DEFAULT_FROM_EMAIL = os.environ["VIGIL_SMTP_FROM"].strip()
+    from django.core.validators import validate_email
+
+    validate_email(DEFAULT_FROM_EMAIL)
+    if not all((EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD)):
+        raise RuntimeError("Public registration requires a working authenticated mail relay.")
+    EMAIL_PORT = int(os.environ.get("VIGIL_SMTP_PORT", "587"))
+    if EMAIL_PORT not in (465, 587):
+        raise RuntimeError("Use authenticated TLS submission (465 or 587).")
+    EMAIL_USE_SSL = EMAIL_PORT == 465
+    EMAIL_USE_TLS = EMAIL_PORT == 587
+    EMAIL_TIMEOUT = 8
+
+    # Only the existing single HTTPS reverse proxy may reach this origin.
+    # Activation must verify its trusted forwarding and private app listener.
+    ALLAUTH_TRUSTED_PROXY_COUNT = 1
+    ACCOUNT_RATE_LIMITS = {"signup": "5/m/ip", "reset_password": "8/m/ip,2/m/key"}
+    # A private per-container tmpfs shared by both Gunicorn workers.
+    CACHES = {"default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": "/tmp/vigil-auth-cache",
+        "OPTIONS": {"MAX_ENTRIES": 4096},
+    }}

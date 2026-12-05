@@ -86,7 +86,10 @@ def save(request):
 @require_GET
 @verified_email_required
 def play(request):
-    return render(request, "vigil_lab/play.html", {"owner_pilot": settings.ROOT_URLCONF == "vigil_lab.pilot_urls"})
+    return render(request, "vigil_lab/play.html", {
+        "owner_pilot": settings.ROOT_URLCONF == "vigil_lab.pilot_urls",
+        "public_signup": settings.ROOT_URLCONF == "vigil_lab.public_urls",
+    })
 
 
 @verified_email_required
@@ -98,7 +101,8 @@ def private_game_entry(request):
 @require_GET
 def game_file(request, path):
     if path == "index.html":
-        if settings.ROOT_URLCONF == "vigil_lab.urls" and request.GET.get("mode") == "guest":
+        if (settings.ROOT_URLCONF in {"vigil_lab.urls", "vigil_lab.public_urls"}
+                and request.GET.get("mode") == "guest"):
             return serve(request, "index.html", document_root=BASE / "site" / "play")
         return private_game_entry(request)
     # This is public game source, not a save. Static asset requests do not
@@ -125,4 +129,6 @@ def lab_client(request):
 def guest_play(request):
     if verified(request):
         return redirect("/account-lab/")
-    return render(request, "vigil_lab/guest.html")
+    return render(request, "vigil_lab/guest.html", {
+        "public_signup": settings.ROOT_URLCONF == "vigil_lab.public_urls",
+    })

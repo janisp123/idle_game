@@ -17,7 +17,11 @@
     <details>
       <summary>Log in to save progress</summary>
       <p>Guest progress stays in this tab. Verify your email to save it to an account.</p>
+      {% if public_signup %}
+      <p>Your email is used to sign in, verify your account and reset your password.</p>
+      {% else %}
       <p>Test environment. Use a synthetic account only.</p>
+      {% endif %}
       <a href="{% url 'account_login' %}">Log in</a>
       <a href="{% url 'account_signup' %}">Create an account</a>
     </details>
