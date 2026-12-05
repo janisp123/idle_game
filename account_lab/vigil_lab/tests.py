@@ -232,3 +232,67 @@ class ProtectedSignupTests(TestCase):
         self.assertTrue(get_user_model().objects.filter(email=self.address).exists())
         self.assertEqual(mail.outbox[-1].to, [self.address])
         self.assertEqual(self.client.get("/api/save/").status_code, 401)
+
+
+@override_settings(ROOT_URLCONF="vigil_lab.public_urls")
+class AccountHeaderTests(TestCase):
+    def test_guest_branding_is_public_without_account_data(self):
+        client = Client()
+        guest = client.get("/")
+        self.assertContains(guest, "Log in to save progress")
+        self.assertContains(guest, 'rel="icon" href="/lab-game/vigil-crest.svg"')
+        self.assertContains(guest, 'property="og:image" content="http://testserver/lab-game/vigil-share.jpg"')
+        self.assertNotContains(guest, 'id="accountEmail"')
+        for path, mime in (("vigil-crest.svg", "image/svg+xml"), ("vigil-share.jpg", "image/jpeg")):
+            response = client.get("/lab-game/" + path)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["Content-Type"], mime)
+            # Exhaust the test client's wrapped stream so it keeps the
+            # test transaction's PostgreSQL connection open on close.
+            data = b"".join(response.streaming_content)
+            self.assertTrue(data.startswith(b"\xff\xd8") if path.endswith(".jpg") else b"<svg" in data)
+
+    def test_panel_only_shows_current_account_and_is_not_cacheable(self):
+        a = account("display-a@example.test")
+        b = account("display-b@example.test")
+        a.first_name = "Gold Warden"
+        a.save(update_fields=["first_name"])
+        client = Client()
+        login(client, a.email)
+        page = client.get("/account-lab/")
+        self.assertContains(page, a.email)
+        self.assertContains(page, "Gold Warden")
+        self.assertNotContains(page, b.email)
+        self.assertIn("no-store", page.headers["Cache-Control"])
+        other = Client()
+        login(other, b.email)
+        other_page = other.get("/account-lab/")
+        self.assertContains(other_page, "My account")
+        self.assertNotContains(other_page, a.email)
+        self.assertNotContains(other_page, "Gold Warden")
+
+    def test_name_is_csrf_and_session_bound_and_does_not_change_sign_in(self):
+        first = account("name-a@example.test")
+        second = account("name-b@example.test")
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(first)
+        page = client.get("/account-lab/")
+        data = {"player_name": "Zelta Sargs",
+                "profile_context": page.context["profile_context"]}
+        self.assertEqual(client.post("/account-lab/", data).status_code, 403)
+        token = re.search(rb'name="csrfmiddlewaretoken" value="([^"]+)"', page.content)[1].decode()
+        data["csrfmiddlewaretoken"] = token
+        def submit(fields):
+            from urllib.parse import urlencode
+            return client.post("/account-lab/", urlencode(fields),
+                               content_type="application/x-www-form-urlencoded")
+        self.assertEqual(submit(data).json(), {"player_name": "Zelta Sargs"})
+        self.assertEqual(submit({**data, "player_name": "x" * 33}).status_code, 400)
+        self.assertEqual(submit({**data, "player_name": "ab\u202ecd"}).status_code, 400)
+        self.assertEqual(submit({**data, "user_id": second.pk}).status_code, 400)
+        self.assertEqual(submit({**data, "profile_context": "old"}).status_code, 409)
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(first.first_name, "Zelta Sargs")
+        self.assertEqual(first.email, "name-a@example.test")
+        self.assertEqual(second.first_name, "")

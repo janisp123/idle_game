@@ -1,21 +1,49 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Long Vigil account lab</title>
-<h1>The Long Vigil</h1>
-<p>{% if owner_pilot %}Private test. Sign in with the test account only.{% elif public_signup %}Signed in as {{ request.user.email }}.{% else %}Synthetic account lab. Do not enter real credentials.{% endif %}</p>
-<p id="accountStatus" role="status">Loading account save…</p>
-{% if not owner_pilot %}
-<div id="guestSaveChoice" hidden>
-  <button type="button" data-guest-choice="keep">Keep this run</button>
-  <button type="button" data-guest-choice="fresh">Start fresh</button>
-</div>
-{% endif %}
-<button id="saveAccount" type="button" disabled>Sync save</button>
-<form id="logout" method="post" action="{% url 'account_logout' %}">{% csrf_token %}
-<button type="submit">Log out</button>
-</form>
-<iframe id="game" title="The Long Vigil game" hidden style="width: 100%; height: 80vh"></iframe>
-<script type="module" src="/account-lab/client.mjs"></script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b28">
+  <title>The Long Vigil — Play</title>
+  <link rel="icon" href="/lab-game/vigil-crest.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/lab-game/account-shell.css">
+</head>
+<body class="vigil-shell">
+  <header class="vigil-bar">
+    <h1 class="vigil-brand"><img src="/lab-game/vigil-crest.svg" alt="" width="24" height="24">The Long Vigil</h1>
+    <details class="vigil-account" id="accountPanel">
+      <summary><span id="accountName">{{ request.user.first_name|default:"My account" }}</span></summary>
+      <div class="vigil-panel">
+        {% if not public_signup %}<p>Private test. Do not enter real credentials.</p>{% endif %}
+        <p><strong>Sign-in email</strong><br><span id="accountEmail">{{ request.user.email }}</span><br>Only visible to you.</p>
+        <form id="playerNameForm" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="profile_context" value="{{ profile_context }}">
+          <label for="playerName">Player name</label>
+          <div class="vigil-name-editor">
+            <input id="playerName" name="player_name" maxlength="32" autocomplete="nickname" value="{{ request.user.first_name }}">
+            <button type="submit">Save name</button>
+          </div>
+          <p id="playerNameStatus" role="status"></p>
+        </form>
+        <p id="accountStatus" role="status">Loading account save…</p>
+        <div class="vigil-row">
+          <button id="saveAccount" type="button" disabled>Sync save</button>
+          <form id="logout" method="post" action="{% url 'account_logout' %}">{% csrf_token %}
+            <button type="submit">Log out</button>
+          </form>
+        </div>
+      </div>
+    </details>
+  </header>
+  <p id="accountAlert" class="vigil-save-alert" role="alert" hidden></p>
+  {% if not owner_pilot %}
+  <div id="guestSaveChoice" hidden>
+    <button type="button" data-guest-choice="keep">Keep this run</button>
+    <button type="button" data-guest-choice="fresh">Start fresh</button>
+  </div>
+  {% endif %}
+  <iframe id="game" title="The Long Vigil game" hidden></iframe>
+  <script type="module" src="/account-lab/client.mjs"></script>
+</body>
 </html>

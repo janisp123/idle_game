@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from unicodedata import normalize
 
 from allauth.account.decorators import verified_email_required
 from django.conf import settings
@@ -83,10 +84,29 @@ def save(request):
 
 
 @never_cache
-@require_GET
+@require_http_methods(["GET", "POST"])
 @verified_email_required
 def play(request):
+    if request.method == "POST":
+        if not verified(request):
+            return failure("sign_in_with_verified_email", 401)
+        # A player name is a private display label, never a login credential.
+        # The signed-in identity, not a submitted ID, selects the account.
+        if (request.content_type != "application/x-www-form-urlencoded"
+                or set(request.POST) != {"player_name", "csrfmiddlewaretoken", "profile_context"}
+                or len(request.POST.getlist("player_name")) != 1
+                or len(request.POST.getlist("profile_context")) != 1):
+            return failure("invalid_player_name", 400)
+        if not constant_time_compare(request.POST["profile_context"], session_context(request)):
+            return failure("account_session_changed", 409)
+        name = normalize("NFC", request.POST["player_name"].strip())
+        if len(name) > 32 or any(not char.isprintable() for char in name):
+            return failure("invalid_player_name", 400)
+        request.user.first_name = name
+        request.user.save(update_fields=["first_name"])
+        return JsonResponse({"player_name": name})
     return render(request, "vigil_lab/play.html", {
+        "profile_context": session_context(request),
         "owner_pilot": settings.ROOT_URLCONF == "vigil_lab.pilot_urls",
         "public_signup": settings.ROOT_URLCONF == "vigil_lab.public_urls",
     })
@@ -131,4 +151,6 @@ def guest_play(request):
         return redirect("/account-lab/")
     return render(request, "vigil_lab/guest.html", {
         "public_signup": settings.ROOT_URLCONF == "vigil_lab.public_urls",
+        "share_url": request.build_absolute_uri("/"),
+        "share_image": request.build_absolute_uri("/lab-game/vigil-share.jpg"),
     })
