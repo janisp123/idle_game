@@ -1,0 +1,5 @@
+{% extends "account/login.html" %}
+{% block extra_head %}
+  {{ block.super }}
+  {% include "vigil_lab/password_visibility.html" %}
+{% endblock %}
