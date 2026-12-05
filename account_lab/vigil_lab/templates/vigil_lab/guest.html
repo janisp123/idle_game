@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Long Vigil</title>
+  <style>
+    body{margin:0;background:#0c0807;color:#f4e4ca;font:1rem system-ui,sans-serif}
+    header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem;padding:.6rem 1rem}
+    h1{font-size:1.15rem;margin:0}summary{cursor:pointer;min-height:44px;padding:.6rem 0;box-sizing:border-box}
+    a{color:inherit;display:inline-block;padding:.65rem .5rem .65rem 0}iframe{display:block;width:100%;height:85dvh;border:0}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>The Long Vigil</h1>
+    <details>
+      <summary>Log in to save progress</summary>
+      <p>Guest progress stays in this tab. Verify your email to save it to an account.</p>
+      <p>Test environment. Use a synthetic account only.</p>
+      <a href="{% url 'account_login' %}">Log in</a>
+      <a href="{% url 'account_signup' %}">Create an account</a>
+    </details>
+  </header>
+  <iframe id="game" title="The Long Vigil game" src="/lab-game/index.html?mode=guest"></iframe>
+</body>
+</html>

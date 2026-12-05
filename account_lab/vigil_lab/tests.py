@@ -59,6 +59,15 @@ class AccountLabTests(TestCase):
         self.assertEqual(restored["snapshot"]["coins"], 42)
         self.assertNotEqual(restored["context"], before["context"])
 
+    def test_guest_route_plays_without_save_access(self):
+        client = Client()
+        response = client.get("/")
+        self.assertContains(response, "Log in to save progress")
+        self.assertContains(response, "Create an account")
+        self.assertEqual(client.get("/lab-game/index.html?mode=guest").status_code, 200)
+        self.assertEqual(client.get("/lab-game/index.html").status_code, 302)
+        self.assertEqual(client.get("/api/save/").status_code, 401)
+
     def test_real_email_not_collected_by_lab(self):
         Client().post("/accounts/signup/", {"email": "not-a-lab@example.com",
                       "password1": PASSWORD, "password2": PASSWORD})

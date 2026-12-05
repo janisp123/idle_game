@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import RequestDataTooBig
 from django.db import transaction
 from django.http import Http404, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
@@ -98,6 +98,8 @@ def private_game_entry(request):
 @require_GET
 def game_file(request, path):
     if path == "index.html":
+        if settings.ROOT_URLCONF == "vigil_lab.urls" and request.GET.get("mode") == "guest":
+            return serve(request, "index.html", document_root=BASE / "site" / "play")
         return private_game_entry(request)
     # This is public game source, not a save. Static asset requests do not
     # depend on database-backed sessions or launch an account flow.
@@ -116,3 +118,11 @@ def lab_client(request):
     response = serve(request, "client.mjs", document_root=BASE / "account_lab" / "vigil_lab")
     response.headers["Content-Type"] = "text/javascript; charset=utf-8"
     return response
+
+
+@never_cache
+@require_GET
+def guest_play(request):
+    if verified(request):
+        return redirect("/account-lab/")
+    return render(request, "vigil_lab/guest.html")

@@ -1,11 +1,12 @@
-import {MANAGER_SAVE_KEY} from "/lab-game/manager-save-key.mjs";
+import {GUEST_SAVE_KEY, MANAGER_SAVE_KEY} from "/lab-game/manager-save-key.mjs";
 
 const status = document.querySelector("#accountStatus");
 const game = document.querySelector("#game");
 const save = document.querySelector("#saveAccount");
 const logout = document.querySelector("#logout");
 const csrf = logout.elements.csrfmiddlewaretoken.value;
-let context, revision, acknowledged, timer, frozen = false;
+const guestChoice = document.querySelector("#guestSaveChoice");
+let context, revision, acknowledged, timer, adoptedGuest, frozen = false;
 let queue = Promise.resolve();
 
 function enqueue(fn) {
@@ -36,6 +37,10 @@ async function upload() {
     const result = await request("PUT", {context, revision, snapshot: JSON.parse(raw)});
     acknowledged = raw;
     revision = result.revision;
+    if (adoptedGuest && sessionStorage.getItem(GUEST_SAVE_KEY) === adoptedGuest) {
+      sessionStorage.removeItem(GUEST_SAVE_KEY);
+      adoptedGuest = null;
+    }
   }
   status.textContent = "Saved to account · revision " + revision;
 }
@@ -55,17 +60,36 @@ logout.addEventListener("submit", event => {
     }
   });
 });
-enqueue(async () => {
-  const remote = await request("GET");
-  const raw = remote.snapshot === null ? null : JSON.stringify(remote.snapshot);
-  // The actual game validates the save before declaring its iframe ready.
+function startGame(raw, remoteSnapshot) {
   if (raw === null) sessionStorage.removeItem(MANAGER_SAVE_KEY);
   else sessionStorage.setItem(MANAGER_SAVE_KEY, raw);
-  ({context, revision} = remote);
-  acknowledged = raw;
+  acknowledged = remoteSnapshot;
   game.src = "/lab-game/index.html";
   game.hidden = false;
   save.disabled = false;
   status.textContent = "Loaded account · revision " + revision;
   timer = setInterval(() => enqueue(upload), 15000);
+}
+
+enqueue(async () => {
+  const remote = await request("GET");
+  const raw = remote.snapshot === null ? null : JSON.stringify(remote.snapshot);
+  ({context, revision} = remote);
+  // Only an empty account may adopt a guest run, and only by explicit choice.
+  // Concurrent writes are still protected by the server's revision check.
+  const guest = guestChoice && revision === 0 && raw === null && sessionStorage.getItem(GUEST_SAVE_KEY);
+  if (!guest) {
+    startGame(raw, raw);
+    return;
+  }
+  status.textContent = "Choose whether to keep the guest run in this account.";
+  guestChoice.hidden = false;
+  guestChoice.addEventListener("click", event => {
+    const choice = event.target.closest("button[data-guest-choice]")?.dataset.guestChoice;
+    if (guestChoice.hidden || !choice) return;
+    guestChoice.hidden = true;
+    if (choice === "keep") adoptedGuest = guest;
+    else sessionStorage.removeItem(GUEST_SAVE_KEY);
+    startGame(adoptedGuest ?? null, raw);
+  });
 });
