@@ -20,8 +20,17 @@ class AccountBrowserCheck(LiveServerTestCase):
             first = browser.new_context(viewport={"width": 1200, "height": 900})
             second = browser.new_context(**runtime.devices["Pixel 7"])
 
+            def check_account_theme(page):
+                expect(page.locator("main.vigil-auth")).to_have_css("background-color", "rgb(24, 38, 56)")
+                expect(page.locator("body")).to_have_css("font-size", "18px")
+                expect(page.locator('link[rel="icon"]')).to_have_attribute("href", "/lab-game/vigil-crest.svg")
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                button = page.get_by_role("button", name="Show password", exact=True)
+                expect(button).to_have_css("min-height", "48px")
+
             signup_page = second.new_page()
             self.assertEqual(signup_page.goto(self.live_server_url + "/accounts/signup/").status, 200)
+            check_account_theme(signup_page)
             primary = signup_page.locator('input[name="password1"]')
             confirmation = signup_page.locator('input[name="password2"]')
             primary.fill(PASSWORD)
@@ -55,6 +64,7 @@ class AccountBrowserCheck(LiveServerTestCase):
                 password = page.locator('input[name="password"]')
                 password.fill(PASSWORD)
                 if context is second:
+                    check_account_theme(page)
                     expect(password).to_have_attribute("type", "password")
                     page.get_by_role("button", name="Show password", exact=True).click()
                     expect(password).to_have_attribute("type", "text")
