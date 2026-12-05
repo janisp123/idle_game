@@ -4,8 +4,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Long Vigil account lab</title>
 <h1>The Long Vigil</h1>
-<p>{% if owner_pilot %}Private test. Sign in with the test account only.{% else %}Synthetic account lab. Do not enter real credentials.{% endif %}</p>
+<p>{% if owner_pilot %}Private test. Sign in with the test account only.{% elif public_signup %}Signed in as {{ request.user.email }}.{% else %}Synthetic account lab. Do not enter real credentials.{% endif %}</p>
 <p id="accountStatus" role="status">Loading account save…</p>
+{% if not owner_pilot %}
+<div id="guestSaveChoice" hidden>
+  <button type="button" data-guest-choice="keep">Keep this run</button>
+  <button type="button" data-guest-choice="fresh">Start fresh</button>
+</div>
+{% endif %}
 <button id="saveAccount" type="button" disabled>Sync save</button>
 <form id="logout" method="post" action="{% url 'account_logout' %}">{% csrf_token %}
 <button type="submit">Log out</button>

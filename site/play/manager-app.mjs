@@ -3,6 +3,7 @@ import {newArenaManager,readArenaManager,enterArena,settleArenaLive,chooseArenaC
 import {createGroupEditor} from "./battle-group-editor.mjs?v=individual-stats-001";
 import {renderGroupAnalytics} from "./battle-group-analytics-view.mjs?v=group-006";
 import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
+import {GUEST_SAVE_KEY} from "./manager-save-key.mjs";
 import {MANAGER_SAVE_KEY,MANAGER_CLOCK_KEY,RETIRED_MANAGER_KEYS} from "./manager-migration.mjs?v=individual-stats-001";
 import {ITEM_GRADES} from "./smith.mjs?v=gear-a3";
 import {createArenaView} from "./arena-view.mjs?v=raid-002";
@@ -16,6 +17,9 @@ import {preferenceUnlockAt} from "./arena-preferences.mjs";
 import {ALPHA_CLAN,CLAN_BUILDINGS,CLAN_CONSTRUCTION,CLAN_STATS,clanBonuses,buildingCost,buildingDuration,clanWeek,clanWeekEnd} from "./alpha-clan.mjs";
 const accountLab=window.parent!==window&&location.pathname==="/lab-game/index.html";
 const managerStorage=accountLab?sessionStorage:localStorage;
+const guestPlay=accountLab&&new URLSearchParams(location.search).get("mode")==="guest";
+const saveKey=guestPlay?GUEST_SAVE_KEY:MANAGER_SAVE_KEY;
+const savedLabel=guestPlay?"Guest progress · not saved to an account":"Saved locally";
 let analyticsScope="all",lastAnalytics=null,lastAnalyticsScope=null;
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB"),title=s=>s[0].toUpperCase()+s.slice(1);
 let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),feed=[],loginLines=[],loginSummary="No return rewards yet.",blocked=false;
@@ -108,7 +112,7 @@ function render(){
  }
  $("alphaSpeed").setAttribute("aria-pressed",String(clock?.speed===10));
 }
-function lock(fn){return navigator.locks?.request?navigator.locks.request(MANAGER_SAVE_KEY,fn):Promise.resolve().then(fn);}
+function lock(fn){return navigator.locks?.request?navigator.locks.request(saveKey,fn):Promise.resolve().then(fn);}
 function enqueue(fn){chain=chain.then(()=>lock(fn)).catch(err=>{text("saveStatus","Progress not saved");text("migrationNotice",String(err.message??err));$("migrationNotice").hidden=false;lastVisible=false;});return chain;}
 // A single localStorage value is the commit boundary for progress and test time.
 // Older v2 saves may have a separate clock; read it only when no embedded clock exists.
@@ -122,15 +126,15 @@ function savedClock(raw){
 }
 function commit(out,entry=false,newClock=clock){
  if(blocked)throw Error("Save cannot be read. Original data retained.");
- const current=managerStorage.getItem(MANAGER_SAVE_KEY);
+ const current=managerStorage.getItem(saveKey);
  if(current!==stored){const newer=readArenaManager(current);if(!newer)throw Error("Save changed in another tab");const nextClock=savedClock(current);state=newer;arenaView.reset();stored=current;clock=nextClock;lastVisible=false;render();return false;}
  const serialized=JSON.stringify({...out.state,managerClock:newClock});
  if(!out.state.arenaOnly||!readArenaManager(serialized))throw Error("Candidate save failed validation");
  if(newClock!==null&&!parseAlphaClock(newClock))throw Error("Candidate clock failed validation");
  // No separate clock write: quota failure leaves both old values intact.
- managerStorage.setItem(MANAGER_SAVE_KEY,serialized);stored=serialized;
+ managerStorage.setItem(saveKey,serialized);stored=serialized;
  const before=state,opening=state?.coins??0;state=out.state;clock=newClock;
- arenaView.committed(before,out,entry);publish(out,entry,opening);render();text("saveStatus","Saved locally");return true;
+ arenaView.committed(before,out,entry);publish(out,entry,opening);render();text("saveStatus",savedLabel);return true;
 }
 function settleForAction(){return lastVisible&&document.visibilityState!=="hidden"?settleArenaLive(state,now()):enterArena(state,now());}
 function choose(action){enqueue(()=>{if(!state||blocked)return;if(!lastVisible){if(!commit(enterArena(state,now()),true))return;}const out=action(state,now());if(commit(out))lastVisible=document.visibilityState!=="hidden";});}
@@ -145,18 +149,18 @@ $("alphaCoins").addEventListener("click",()=>alpha(s=>{const r=alphaGrantCoins(s
 $("alphaMaxStats").addEventListener("click",()=>alpha(s=>{return alphaMaxStats(s,"none",s.settledAtMs,Math.random,"none");},"Six-month benchmark applied to selected character attributes and equipment."));
 $("alphaDay").addEventListener("click",()=>alpha(s=>{const c=advanceAlphaClock(clock,Date.now(),ALPHA_DAY_MS);return {...enterArena(s,alphaTime(c,Date.now())),clock:c,entry:true};},"24 hours simulated."));
 $("alphaSpeed").addEventListener("click",()=>alpha(s=>({state:s,clock:setAlphaSpeed(clock,Date.now(),clock?.speed===10?1:10)}),"Test speed changed."));
-$("alphaReset").addEventListener("click",()=>{if(!accountLab&&confirm("Reset this manager save?"))enqueue(()=>{stored=managerStorage.getItem(MANAGER_SAVE_KEY);blocked=false;feed=[];loginLines=[];editor.reset();arenaView.reset();$("progressFeed").replaceChildren();const t=Date.now();commit(enterArena(newArenaManager(t,true),t),false,null);});});
+$("alphaReset").addEventListener("click",()=>{if(!accountLab&&confirm("Reset this manager save?"))enqueue(()=>{stored=managerStorage.getItem(saveKey);blocked=false;feed=[];loginLines=[];editor.reset();arenaView.reset();$("progressFeed").replaceChildren();const t=Date.now();commit(enterArena(newArenaManager(t,true),t),false,null);});});
 function tick(){if(document.visibilityState==="hidden"){lastVisible=false;return;}enqueue(()=>{if(!state||blocked)return;const out=settleForAction();if(commit(out,!lastVisible))lastVisible=true;});}
 document.addEventListener("visibilitychange",()=>{lastVisible=false;if(document.visibilityState!=="hidden")tick();});
 window.addEventListener("pagehide",()=>{lastVisible=false;});
-window.addEventListener("storage",e=>{if(e.key===MANAGER_SAVE_KEY){lastVisible=false;}});
+window.addEventListener("storage",e=>{if(e.key===saveKey){lastVisible=false;}});
 enqueue(()=>{
- stored=managerStorage.getItem(MANAGER_SAVE_KEY);
+ stored=managerStorage.getItem(saveKey);
  if(stored){state=readArenaManager(stored);if(!state){blocked=true;throw Error("Manager save is unreadable; no data has been overwritten.");}try{clock=savedClock(stored);}catch(error){blocked=true;throw error;}}
  else{clock=null;state=newArenaManager(Date.now(),true);}
  if(!stored||!state.alphaClan||state.settledAtMs<now()){if(!commit(enterArena(state,now()),true))return;}else render();
  // Only remove this game's retired keys after a valid new-epoch save exists.
  if(!accountLab)for(const key of RETIRED_MANAGER_KEYS)managerStorage.removeItem(key);
- lastVisible=document.visibilityState!=="hidden";$("saveStatus").setAttribute("data-game-ready","true");text("saveStatus","Saved locally");
+ lastVisible=document.visibilityState!=="hidden";$("saveStatus").setAttribute("data-game-ready","true");text("saveStatus",savedLabel);
 });
 setInterval(tick,500);

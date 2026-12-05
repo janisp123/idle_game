@@ -20,8 +20,8 @@ class AccountBrowserCheck(LiveServerTestCase):
             first = browser.new_context(viewport={"width": 1200, "height": 900})
             second = browser.new_context(**runtime.devices["Pixel 7"])
 
-            def login(context, email):
-                page = context.new_page()
+            def login(context, email, page=None, keep_guest=False):
+                page = page or context.new_page()
                 errors, assets = [], []
                 def log_response(response):
                     path = urlsplit(response.url).path
@@ -39,13 +39,21 @@ class AccountBrowserCheck(LiveServerTestCase):
                 page.locator('button[type="submit"]').click()
                 page.wait_for_url("**/account-lab/")
                 frame = page.frame_locator("#game")
+                if keep_guest:
+                    page.get_by_role("button", name="Keep this run").click()
+                else:
+                    expect(page.get_by_role("button", name="Keep this run")).not_to_be_visible()
                 try:
                     expect(frame.locator("[data-game-ready=true]")).to_be_visible(timeout=20000)
                 except AssertionError as error:
                     self.fail(f"{error}\nSynthetic browser errors: {errors[:8]}\nScript responses: {assets[:16]}")
                 return page, frame
 
-            desktop, frame = login(first, "mobile-a@example.test")
+            desktop = first.new_page()
+            desktop.goto(self.live_server_url + "/")
+            expect(desktop.get_by_text("Log in to save progress")).to_be_visible()
+            frame = desktop.frame_locator("#game")
+            expect(frame.locator("[data-game-ready=true]")).to_be_visible(timeout=20000)
             expect(frame.locator("#alphaTools")).not_to_be_visible()
             # A real user action changes the existing game snapshot.
             if frame.locator("#loginReport[open]").count():
@@ -60,6 +68,14 @@ class AccountBrowserCheck(LiveServerTestCase):
             choice_text = choice.inner_text()
             choice.click()
             expect(choice).to_have_attribute("aria-pressed", "true")
+            landing = desktop.get_by_text("Log in to save progress")
+            landing.click()
+            desktop.get_by_role("link", name="Log in", exact=True).click()
+            desktop, frame = login(first, "mobile-a@example.test", desktop, keep_guest=True)
+            if frame.locator("#loginReport[open]").count():
+                frame.locator("#loginReportDismiss").click()
+            frame.locator("#battleGroupHeading").click()
+            expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
             with desktop.expect_response(lambda r: "/api/save/" in r.url and r.request.method == "PUT" and r.ok):
                 desktop.locator("#saveAccount").click()
             stored = desktop.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")
