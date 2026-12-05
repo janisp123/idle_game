@@ -37,6 +37,12 @@ if VIGIL_PUBLIC_SIGNUP:
     ROOT_URLCONF = "vigil_lab.public_urls"
     ACCOUNT_ADAPTER = "allauth.account.adapter.DefaultAccountAdapter"
     LOGOUT_REDIRECT_URL = "/"
+    ACCOUNT_FORMS = {"signup": "vigil_lab.turnstile.ProtectedSignupForm"}
+    VIGIL_TURNSTILE_SITE_KEY = os.environ["VIGIL_TURNSTILE_SITE_KEY"].strip()
+    VIGIL_TURNSTILE_SECRET = os.environ["VIGIL_TURNSTILE_SECRET"].strip()
+    VIGIL_TURNSTILE_HOSTNAME = HOST
+    if not all((VIGIL_TURNSTILE_SITE_KEY, VIGIL_TURNSTILE_SECRET)):
+        raise RuntimeError("Public signup requires bot verification keys.")
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = os.environ["VIGIL_SMTP_HOST"].strip()
     EMAIL_HOST_USER = os.environ["VIGIL_SMTP_USER"].strip()

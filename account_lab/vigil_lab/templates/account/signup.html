@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create an account · The Long Vigil</title>
+  {% if form.turnstile_site_key %}
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  {% endif %}
+  <style>
+    body{margin:1rem auto;padding:0 1rem;max-width:38rem;background:#0c0807;color:#f4e4ca;font:1rem system-ui,sans-serif}
+    a{color:inherit}button{min-height:44px;padding:.5rem 1rem}input{max-width:100%;box-sizing:border-box}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Create an account</h1>
+    <form method="post" action="{% url 'account_signup' %}">
+      {% csrf_token %}
+      {{ form.as_p }}
+      {{ redirect_field }}
+      {% if form.turnstile_site_key %}
+      <div class="cf-turnstile" data-sitekey="{{ form.turnstile_site_key }}" data-action="signup" data-size="flexible"></div>
+      <p>Cloudflare Turnstile checks for bots on this page.</p>
+      <noscript><p>JavaScript is required for the signup check.</p></noscript>
+      {% endif %}
+      <button type="submit">Create account</button>
+    </form>
+    <p><a href="{% url 'account_login' %}">Sign in</a> · <a href="/">Play as a guest</a></p>
+  </main>
+</body>
+</html>

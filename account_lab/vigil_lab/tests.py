@@ -1,4 +1,6 @@
+import json
 import re
+from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
@@ -174,3 +176,59 @@ class PublicEntryTests(TestCase):
         self.assertEqual(client.get("/api/save/").status_code, 200)
         self.assertContains(client.get("/account-lab/"), address)
         self.assertEqual(client.get("/").url, "/account-lab/")
+
+
+@override_settings(ROOT_URLCONF="vigil_lab.public_urls",
+                   ACCOUNT_ADAPTER="allauth.account.adapter.DefaultAccountAdapter",
+                   ACCOUNT_FORMS={"signup": "vigil_lab.turnstile.ProtectedSignupForm"},
+                   EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+                   ACCOUNT_RATE_LIMITS=False,
+                   VIGIL_TURNSTILE_SITE_KEY="fixture-site",
+                   VIGIL_TURNSTILE_SECRET="fixture-secret",
+                   VIGIL_TURNSTILE_HOSTNAME="idlegame.paegle.dev")
+class ProtectedSignupTests(TestCase):
+    def setUp(self):
+        self.address = "captcha-fixture@example.net"
+        self.form = {"email": self.address, "password1": PASSWORD, "password2": PASSWORD}
+
+    def assert_no_account_or_mail(self):
+        self.assertFalse(get_user_model().objects.filter(email=self.address).exists())
+        self.assertFalse(getattr(mail, "outbox", []))
+
+    def test_widget_only_on_signup_and_no_token_never_creates_account(self):
+        markup = b"challenges.cloudflare.com/turnstile"
+        self.assertContains(self.client.get("/accounts/signup/"), markup.decode())
+        for path in ("/", "/accounts/login/", "/accounts/password/reset/"):
+            self.assertNotContains(self.client.get(path), markup.decode())
+        with patch("vigil_lab.turnstile.urlopen") as post:
+            self.assertContains(self.client.post("/accounts/signup/", self.form), "The bot check did not pass")
+            post.assert_not_called()
+        self.assert_no_account_or_mail()
+
+    def test_failed_validation_never_creates_account(self):
+        self.form["cf-turnstile-response"] = "mock-token"
+        cases = [
+            {"success": False},
+            {"success": True, "hostname": "another.example.net", "action": "signup"},
+            {"success": True, "hostname": "idlegame.paegle.dev", "action": "different"},
+        ]
+        for reply in cases:
+            with patch("vigil_lab.turnstile.urlopen") as post:
+                post.return_value.__enter__.return_value.read.return_value = json.dumps(reply).encode()
+                self.assertContains(self.client.post("/accounts/signup/", self.form), "The bot check did not pass")
+            self.assert_no_account_or_mail()
+        with patch("vigil_lab.turnstile.urlopen", side_effect=TimeoutError):
+            self.assertContains(self.client.post("/accounts/signup/", self.form), "The bot check did not pass")
+        self.assert_no_account_or_mail()
+
+    def test_valid_bot_check_still_requires_email_verification(self):
+        self.form["cf-turnstile-response"] = "mock-token"
+        with patch("vigil_lab.turnstile.urlopen") as post:
+            post.return_value.__enter__.return_value.read.return_value = json.dumps({
+                "success": True, "hostname": "idlegame.paegle.dev", "action": "signup",
+            }).encode()
+            self.assertEqual(self.client.post("/accounts/signup/", self.form).status_code, 302)
+            post.assert_called_once()
+        self.assertTrue(get_user_model().objects.filter(email=self.address).exists())
+        self.assertEqual(mail.outbox[-1].to, [self.address])
+        self.assertEqual(self.client.get("/api/save/").status_code, 401)
