@@ -10,6 +10,10 @@
 
 Open directly in guest play with a profile-corner login/register affordance. Preserve current-tab progress during sign-in, offer to save it only to an empty verified account, and preserve existing account saves, public Pages saves and the closed VPS pilot. First implementation and tests are disposable; production registration and email delivery are separate release steps.
 
+## PAGES-PIN-001 — STARTED (dot, 2026-12-05)
+
+Restore the GitHub Pages alpha publisher without changing the full-SHA action policy. Run 47517178546 passed site validation, but the pinned Pages composite internally invoked an unpinned upload action. Repair in a separate branch; hold merge so the exact currently reviewed VPS release tree stays unchanged until its cutover is verified.
+
 ## Existing backlog and historical context
 
 Current work is identified by the task ID and changelog entry on its remote branch or draft PR. Use the checkpoint for verified releases.
