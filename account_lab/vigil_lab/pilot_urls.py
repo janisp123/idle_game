@@ -1,4 +1,7 @@
 from allauth.account.views import LoginView, LogoutView
+import re
+from pathlib import Path
+
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from django.urls import path, re_path
@@ -32,6 +35,20 @@ def health(request):
     return JsonResponse({"status": "ok"})
 
 
+@never_cache
+@require_GET
+def build_identity(request):
+    # This file is written into the checked image, outside the mutable game mount.
+    try:
+        with (Path(__file__).resolve().parents[1] / "vigil-build-tree").open("rb") as stamp:
+            value = stamp.read(42)
+    except OSError:
+        raise Http404
+    if not re.fullmatch(rb"[0-9a-f]{40}\n", value):
+        raise Http404
+    return JsonResponse({"app_build": value.decode("ascii").strip()})
+
+
 urlpatterns = [
     path("", landing),
     path("account/", landing),
@@ -43,5 +60,6 @@ urlpatterns = [
     path("account-lab/client.mjs", views.lab_client),
     path("api/save/", views.save),
     path("health/", health),
+    path("health/build/", build_identity),
     re_path(r"^lab-game/(?P<path>.+)$", views.game_file),
 ]
