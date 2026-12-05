@@ -44,7 +44,8 @@ class AccountBrowserCheck(LiveServerTestCase):
                 else:
                     expect(page.get_by_role("button", name="Keep this run")).not_to_be_visible()
                 try:
-                    expect(frame.locator("[data-game-ready=true]")).to_be_visible(timeout=20000)
+                    expect(frame.locator("[data-game-ready=true]")).to_be_attached(timeout=20000)
+                    expect(frame.locator("main.manager-shell")).to_be_visible()
                 except AssertionError as error:
                     self.fail(f"{error}\nSynthetic browser errors: {errors[:8]}\nScript responses: {assets[:16]}")
                 return page, frame
@@ -53,7 +54,8 @@ class AccountBrowserCheck(LiveServerTestCase):
             desktop.goto(self.live_server_url + "/")
             expect(desktop.get_by_text("Log in to save progress")).to_be_visible()
             frame = desktop.frame_locator("#game")
-            expect(frame.locator("[data-game-ready=true]")).to_be_visible(timeout=20000)
+            expect(frame.locator("[data-game-ready=true]")).to_be_attached(timeout=20000)
+            expect(frame.locator("main.manager-shell")).to_be_visible()
             expect(frame.locator("#alphaTools")).not_to_be_visible()
             expect(frame.locator(".manager-top")).not_to_be_visible()
             expect(desktop.locator(".vigil-bar")).to_be_visible()
@@ -84,7 +86,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             desktop.locator("#playerName").fill("Gold Warden")
             desktop.get_by_role("button", name="Save name").click()
             expect(desktop.locator("#accountName")).to_have_text("Gold Warden")
-            expect(frame.locator("[data-game-ready=true]")).to_be_visible()
+            expect(frame.locator("main.manager-shell")).to_be_visible()
             with desktop.expect_response(lambda r: "/api/save/" in r.url and r.request.method == "PUT" and r.ok):
                 desktop.locator("#saveAccount").click()
             stored = desktop.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")

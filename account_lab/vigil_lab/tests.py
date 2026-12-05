@@ -245,11 +245,12 @@ class AccountHeaderTests(TestCase):
         self.assertNotContains(guest, 'id="accountEmail"')
         for path, mime in (("vigil-crest.svg", "image/svg+xml"), ("vigil-share.jpg", "image/jpeg")):
             response = client.get("/lab-game/" + path)
-            try:
-                self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.headers["Content-Type"], mime)
-            finally:
-                response.close()
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["Content-Type"], mime)
+            # Exhaust the test client's wrapped stream so it keeps the
+            # test transaction's PostgreSQL connection open on close.
+            data = b"".join(response.streaming_content)
+            self.assertTrue(data.startswith(b"\xff\xd8") if path.endswith(".jpg") else b"<svg" in data)
 
     def test_panel_only_shows_current_account_and_is_not_cacheable(self):
         a = account("display-a@example.test")

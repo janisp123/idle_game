@@ -14,7 +14,7 @@
     <details class="vigil-account" id="accountPanel">
       <summary><span id="accountName">{{ request.user.first_name|default:"My account" }}</span></summary>
       <div class="vigil-panel">
-        {% if not public_signup %}<p>Test account only. Do not enter real credentials.</p>{% endif %}
+        {% if not public_signup %}<p>Private test. Do not enter real credentials.</p>{% endif %}
         <p><strong>Sign-in email</strong><br><span id="accountEmail">{{ request.user.email }}</span><br>Only visible to you.</p>
         <form id="playerNameForm" method="post">
           {% csrf_token %}
