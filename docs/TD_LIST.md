@@ -6,6 +6,10 @@
 - STAFF-001 #256, landing alignment #257 and ACCOUNT-ENTRY-001 #258 are merged; do not redo source work based on older pending descriptions. Historical account persistence drafts #259 and #260 are closed unmerged. ACCOUNT-PERSISTENCE-001 now starts from current main with a disposable cross-device test; real account enrollment and VPS deployment remain gated.
 - MEMORY-001 (Owner approved, added by chat; documentation merged; cross-client acceptance pending): compact current checkpoint, exact identity and revisions; [memory protocol](MEMORY_PROTOCOL.md). Read [current checkpoint](WORK_CHECKPOINT.md) before selecting any task. Preserve approved mechanics and release gates.
 
+## ACCOUNT-GUEST-001 — STARTED (dot, 2026-12-05)
+
+Open directly in guest play with a profile-corner login/register affordance. Preserve current-tab progress during sign-in, offer to save it only to an empty verified account, and preserve existing account saves, public Pages saves and the closed VPS pilot. First implementation and tests are disposable; production registration and email delivery are separate release steps.
+
 ## Existing backlog and historical context
 
 Current work is identified by the task ID and changelog entry on its remote branch or draft PR. Use the checkpoint for verified releases.
