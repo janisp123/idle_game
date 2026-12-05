@@ -1,0 +1,12 @@
+{% extends "account/login.html" %}
+{% block extra_head %}
+  {{ block.super }}
+  {% include "vigil_lab/password_visibility.html" %}
+{% endblock %}
+{% block body %}
+<main class="vigil-auth vigil-auth--login">
+  {% include "vigil_lab/auth_brand.html" %}
+  {{ block.super }}
+  <p><a href="/">Play as a guest</a></p>
+</main>
+{% endblock %}
