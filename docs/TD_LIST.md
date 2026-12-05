@@ -3,7 +3,7 @@
 ## Current index — 2026-11-30
 
 - Source: `janisp123/idle_game`, canonical `main`; The Long Vigil Pages: https://janisp123.github.io/idle_game/ and /play/. Verify actual deployed bytes separately.
-- STAFF-001 #256, landing alignment #257 and ACCOUNT-ENTRY-001 #258 are merged; do not redo source work based on older pending descriptions. Account persistence lab #259 and its dependent draft #260 remain unmerged. Real account service/save deployment is not authorized by these candidates.
+- STAFF-001 #256, landing alignment #257 and ACCOUNT-ENTRY-001 #258 are merged; do not redo source work based on older pending descriptions. Historical account persistence drafts #259 and #260 are closed unmerged. ACCOUNT-PERSISTENCE-001 now starts from current main with a disposable cross-device test; real account enrollment and VPS deployment remain gated.
 - MEMORY-001 (Owner approved, added by chat; documentation merged; cross-client acceptance pending): compact current checkpoint, exact identity and revisions; [memory protocol](MEMORY_PROTOCOL.md). Read [current checkpoint](WORK_CHECKPOINT.md) before selecting any task. Preserve approved mechanics and release gates.
 
 ## Existing backlog and historical context
@@ -21,6 +21,14 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 - **Goal / acceptance:** Reuse existing The Long Vigil landing page; Play leads to account entry, clear local-alpha option until real authentication is available. Mobile and desktop navigation, no credential collection in preview, preserve gameplay and existing saves.
 - **Status:** PARTIAL / MERGED — [PR #258](https://github.com/janisp123/idle_game/pull/258); static page integrated; verify Pages release separately; no VPS deployment. Infrastructure acceptance and secure database/recovery prerequisites remain.
 - **Follow-up (not implemented):** Isolated app backend and database, authenticated account creation/login/logout and recovery, versioned saves with ownership checks, conflict-safe autosave, cross-device retrieval, tested encrypted backups/restore, and private alpha testing before real user enrollment. Client-side gameplay may remain for initial private alpha; do not trust client saves for competitive/shared systems. No continuous simulation required. Existing offline rules unchanged.
+- **Added by:** chat.
+- **Requested by:** Owner.
+- **Implemented by:** Not yet verified.
+
+## ACCOUNT-PERSISTENCE-001 — Accounts and cross-device save lab
+
+- **Goal / acceptance:** One synthetic The Long Vigil account can sign up, verify, log in, play, sync and log out, then resume the same save in a separate phone-sized browser. A second account sees only its own save. Preserve existing Pages saves and game behavior.
+- **Status:** IN_REVIEW — disposable loopback draft on `feature/account-cross-device-lab`. PostgreSQL concurrency, real email and backup/restore gates remain open before any live enrollment.
 - **Added by:** chat.
 - **Requested by:** Owner.
 - **Implemented by:** Not yet verified.

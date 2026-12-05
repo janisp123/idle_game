@@ -1,0 +1,118 @@
+import json
+from pathlib import Path
+
+from allauth.account.decorators import verified_email_required
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.exceptions import RequestDataTooBig
+from django.db import transaction
+from django.http import Http404, JsonResponse
+from django.shortcuts import render
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods
+from django.views.static import serve
+
+from .models import PlayerSave
+BASE = Path(__file__).resolve().parents[2]
+
+
+def failure(error, status, **more):
+    return JsonResponse({"error": error, **more}, status=status)
+
+
+def session_context(request):
+    # Bind writes to the authenticated session that read this snapshot,
+    # even if a different tab changes accounts on the same origin.
+    key = request.session.session_key
+    return salted_hmac("vigil.solo-save.context", f"{request.user.pk}:{key}",
+                       algorithm="sha256").hexdigest()
+
+
+def verified(request):
+    return request.user.is_authenticated and request.user.emailaddress_set.filter(
+        verified=True, email__iexact=request.user.email
+    ).exists()
+
+
+@never_cache
+@require_http_methods(["GET", "PUT"])
+def save(request):
+    if not verified(request):
+        return failure("sign_in_with_verified_email", 401)
+    owner = request.user.pk
+    context = session_context(request)
+    if request.method == "GET":
+        record = PlayerSave.objects.filter(owner_id=owner).first()
+        return JsonResponse({"context": context, "revision": record.revision if record else 0,
+                             "snapshot": record.snapshot if record else None})
+    try:
+        def reject_non_finite(value):
+            raise ValueError("non-finite number")
+
+        if request.content_type != "application/json" or not 0 < len(request.body) <= settings.DATA_UPLOAD_MAX_MEMORY_SIZE:
+            raise ValueError("unsupported payload")
+        data = json.loads(request.body, parse_constant=reject_non_finite)
+        if not isinstance(data, dict) or set(data) != {"context", "revision", "snapshot"}:
+            raise ValueError("invalid shape")
+        supplied = data["context"]
+        if not isinstance(supplied, str) or not constant_time_compare(supplied, context):
+            return failure("account_session_changed", 409)
+        revision, snapshot = data["revision"], data["snapshot"]
+        if type(revision) is not int or not 0 <= revision < 2**53 - 1:
+            raise ValueError("bad revision")
+        if (not isinstance(snapshot, dict) or snapshot.get("arenaOnly") is not True
+                or type(snapshot.get("managerVersion")) is not int or snapshot["managerVersion"] != 5
+                or type(snapshot.get("settledAtMs")) is not int or not 0 <= snapshot["settledAtMs"] < 2**53
+                or "managerClock" not in snapshot or snapshot["managerClock"] is not None):
+            raise ValueError("bad snapshot")
+        # json.loads can decode extreme exponents to infinity; reject those too.
+        json.dumps(snapshot, allow_nan=False)
+    except (ValueError, RecursionError, RequestDataTooBig):
+        return failure("invalid_save", 400)
+    with transaction.atomic():
+        # Serialize first writes on PostgreSQL as well as updates; one row per owner.
+        get_user_model().objects.select_for_update().get(pk=owner)
+        record, _ = PlayerSave.objects.get_or_create(owner_id=owner)
+        if record.revision != revision:
+            return failure("revision_conflict", 409, revision=record.revision)
+        record.revision += 1
+        record.snapshot = snapshot
+        record.save(update_fields=["revision", "snapshot"])
+    return JsonResponse({"revision": record.revision})
+
+
+@never_cache
+@require_GET
+@verified_email_required
+def play(request):
+    return render(request, "vigil_lab/play.html", {"owner_pilot": settings.ROOT_URLCONF == "vigil_lab.pilot_urls"})
+
+
+@verified_email_required
+def private_game_entry(request):
+    return serve(request, "index.html", document_root=BASE / "site" / "play")
+
+
+@never_cache
+@require_GET
+def game_file(request, path):
+    if path == "index.html":
+        return private_game_entry(request)
+    # This is public game source, not a save. Static asset requests do not
+    # depend on database-backed sessions or launch an account flow.
+    if path.endswith((".mjs", ".css", ".svg", ".png", ".jpg",
+                      ".webp", ".woff2", ".mp3", ".ogg")):
+        response = serve(request, path, document_root=BASE / "site" / "play")
+        if path.endswith(".mjs"):
+            response.headers["Content-Type"] = "text/javascript; charset=utf-8"
+        return response
+    raise Http404
+
+
+@require_GET
+@verified_email_required
+def lab_client(request):
+    response = serve(request, "client.mjs", document_root=BASE / "account_lab" / "vigil_lab")
+    response.headers["Content-Type"] = "text/javascript; charset=utf-8"
+    return response
