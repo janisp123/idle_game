@@ -1,5 +1,7 @@
 # Active project tasks
 
+2026-12-05 — VIGIL-APP-BUILD-ID-001 STARTED (dot): expose the checked backend tree ID from the running container separately from the independently mounted game-file version. Preserve the existing health endpoint, image permissions, database and signup behavior. Part of the offline updater work.
+
 2026-12-05 — VIGIL-PASSWORD-UI-001 STARTED (dot): add client-only Show/Hide controls to sign-in and signup; preserve masking by default, password manager behavior and existing auth, mail and Turnstile rules. Release through the compatible app updater only. Investigate reported verification-mail nonarrival separately without recording personal addresses.
 
 2026-12-05 — VIGIL-UI-001 STARTED (dot): compact private account panel, navy shell continuity, and game favicon/share card; no live deployment authorized. Reuse email login, sandbox tests and the existing user record. No gameplay or save format changes. The authenticated page keeps the existing email login and saves; display name is optional, private, uses the existing first-name field, and does not change sign-in. Direct SVG favicon and 1200×630 share image live in the approved game asset directory. Candidate checks pending; the account template requires a separate checked VPS application release, not an ordinary game-asset publish.

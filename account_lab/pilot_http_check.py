@@ -2,6 +2,7 @@
 import http.client
 from http.cookies import SimpleCookie
 import json
+import os
 import re
 import sys
 from urllib.parse import urlencode
@@ -67,6 +68,10 @@ class Browser:
 
 a = Browser()
 check(a.request("/health/")[0] == 200, "database readiness failed")
+if expected_tree := os.environ.get("VIGIL_BUILD_TREE"):
+    build_status, build_body = a.request("/health/build/")
+    check(build_status == 200 and json.loads(build_body) == {"app_build": expected_tree},
+          "running app did not return the checked image build ID")
 check(a.request("/health/", tls=False)[0] == 301, "cleartext request did not redirect")
 check(a.request("/api/save/")[0] == 401, "anonymous save access")
 check(a.request("/accounts/signup/")[0] == 404, "registration not closed")
