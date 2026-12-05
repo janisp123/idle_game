@@ -6,13 +6,7 @@ RUN pip install --no-cache-dir -r /app/account_lab/requirements-pilot.txt
 COPY account_lab/vigil_lab/ /app/account_lab/vigil_lab/
 COPY site/play/ /app/site/play/
 ARG VIGIL_BUILD_TREE=""
-RUN if [ -n "$VIGIL_BUILD_TREE" ]; then \
-      printf '%s\n' "$VIGIL_BUILD_TREE" | grep -Eq '^[0-9a-f]{40}
-EXPOSE 8000
-CMD ["gunicorn", "vigil_lab.pilot_wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", "--timeout", "30"]
- && \
-      printf '%s\n' "$VIGIL_BUILD_TREE" > /app/account_lab/vigil-build-tree; \
-    fi
+RUN if [ -n "$VIGIL_BUILD_TREE" ]; then printf '%s\n' "$VIGIL_BUILD_TREE" | grep -Eq '^[0-9a-f]{40}$' && printf '%s\n' "$VIGIL_BUILD_TREE" > /app/account_lab/vigil-build-tree; fi
 USER 65532:65532
 EXPOSE 8000
 CMD ["gunicorn", "vigil_lab.pilot_wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", "--timeout", "30"]
