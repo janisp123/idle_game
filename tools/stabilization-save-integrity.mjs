@@ -7,8 +7,8 @@ import {newArenaManager,readArenaManager,enterArena,settleArenaLive} from "../si
 import {settleManagerOffline} from "../site/play/manager-lanes.mjs";
 import {desiredArenaPlayer,xpToNextLevel} from "../site/play/engine.mjs";
 import {alphaMaxStats,parseAlphaClock,alphaTime,setAlphaSpeed,advanceAlphaClock} from "../site/play/alpha-tools.mjs";
-import {upgradeBattleGroup,activeGroupIds} from "../site/play/battle-group.mjs";
-import {startGroupSession} from "../site/play/battle-group-timeline.mjs";
+import {upgradeBattleGroup,activeGroupIds,awardGroupPractice} from "../site/play/battle-group.mjs";
+import {startGroupSession,settleGroupSession} from "../site/play/battle-group-timeline.mjs";
 import {initialGroupRank} from "../site/play/battle-group-rank.mjs";
 const now=1800000000000,seed=20261128,rand=()=>.5,day=86400000;
 const fresh=()=>enterArena(newArenaManager(now,true),now,rand,now).state;
@@ -68,19 +68,25 @@ for(const [label,make] of [["fresh",fresh],["maxed",maxed]]){
   assert.deepEqual(read(twice),twice);
   return {exactSnapshot:diff.length===0,changedPaths:diff,coins:once.coins,cursor:once.combatSession?.prizeCursor};
  });
- check(label+" 24h/7d/30d capped absence",()=>{
-  const s=make(),rows=[];
+ check(label+" 24h/7d/30d independent XP caps",()=>{
+  const s=make(),rows=[],cache=new Map();
   for(const d of [1,7,30]){
    const next=settleManagerOffline(s,now+d*day,rand).state;
    assert.deepEqual(read(next),next);
    assert.equal(next.skills.fighting.level,s.skills.fighting.level);
    assert.equal(next.skills.fighting.xp,xpToNextLevel(next.skills.fighting.level));
    assert.equal(next.settledAtMs,now+d*day);
+   const scheduled=settleGroupSession(s.combatSession,d*day,cache);
+   assert.deepEqual(next.combatSession,scheduled.session,"exact offline combat cursor, rank, and reward carry");
+   assert.equal(next.coins-s.coins+next.alphaClan.donated-s.alphaClan.donated,scheduled.coins,"exact arena payout including clan share");
+   assert.deepEqual(next.battleGroup,awardGroupPractice(s.battleGroup,s.combatSession.players,scheduled.practiceMs),
+    "roster practice up to each independent cap, no offline class upgrade");
+   assert.equal(next.teamwork.level,s.teamwork.level,"Teamwork does not upgrade offline");
    const replay=settleManagerOffline(read(next),next.settledAtMs,rand).state;
    assert.equal(replay.coins,next.coins);assert.deepEqual(replay.groupAnalytics,next.groupAnalytics);
    rows.push({days:d,coins:next.coins,xp:next.skills.fighting.xp,cursor:next.combatSession?.prizeCursor,active:activeGroupIds(next.battleGroup).length});
   }
-  for(const r of rows.slice(1)){assert.equal(r.coins,rows[0].coins,"extra reward past cap");assert.equal(r.cursor,rows[0].cursor,"extra bout past cap");}
+  for(const r of rows.slice(1)){assert.equal(r.xp,rows[0].xp,"banked Fighting XP");assert.ok(r.cursor>rows[0].cursor,"combat stopped at Fighting cap");}
   return rows;
  });
 }
