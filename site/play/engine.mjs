@@ -3,10 +3,10 @@ import { APPRENTICE_BALANCE, apprenticeProgress, MASTER_CONSENT_VERSION, normali
 import { previewAutoEquipment, AUTO_EQUIPMENT_AT, MAX_AUTO_EQUIPMENT_PURCHASES } from "./auto-equipment.mjs?v=auto-master-001";
 import { blankExpertise,validExpertise,awardExpertise } from "./expertise.mjs?v=alpha-gear-a3";
 import { initialTeam,validGladiator,teamSnapshots,awardTeamPractice,activateTeamPractice,previewTeamUpgrade,upgradeTeam,chooseTeamWeapon,chooseTeamArmour } from "./team.mjs?v=team-001";
-import { initialTeamwork,validTeamwork,awardTeamwork,activateTeamworkOnLogin } from "./teamwork.mjs?v=team-002";
+import { initialTeamwork,validTeamwork,awardTeamwork,activateTeamworkOnLogin,teamworkRequiredXP } from "./teamwork.mjs?v=team-002";
 import { validTeamSession,startTeamSession,settleTeamSession,teamBoutMs,isCloneTeamSession,CLONE_TEAM_TIMELINE_VERSION } from "./team-timeline.mjs?v=group-004";
 import {captureCloneEnvelope} from "./clone-opponents.mjs?v=npc-parity-001";
-import {GROUP_IDS,recruitmentEnabled,normalizeRecruitChoices,validBattleGroup,groupSnapshots,awardGroupPractice,activateGroupPractice} from "./battle-group.mjs?v=group-001";
+import {GROUP_IDS,RECRUIT_ARENA_TEAMWORK_RATE,recruitmentEnabled,normalizeRecruitChoices,validBattleGroup,groupSnapshots,awardGroupPractice,activateGroupPractice} from "./battle-group.mjs?v=group-001";
 import {advanceGroupRank} from "./battle-group-rank.mjs?v=group-005";
 import {GROUP_TIMELINE_VERSION,GROUP_BOUT_MS,validGroupSession,startGroupSession,settleGroupSession,groupCoinRatio} from "./battle-group-timeline.mjs?v=raid-001";
 import {GROUP_COMBAT_RULES_VERSION} from "./group-counter-rules.mjs";
@@ -500,7 +500,7 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
   if(outcomeCaches&&!outcomeCaches.has(key))outcomeCaches.set(key,new Map());
   const r=settleGroupSession(session,ms,outcomeCaches?.get(key));
   contribute(r.victories,r.rewardUnits,r.rewardRatio,session.coinRemainder);
-  group=awardGroupPractice(group,session.players,r.practiceMs);teamwork=awardTeamwork(teamwork,r.teamworkXP);session=r.session;
+  group=awardGroupPractice(group,session.players,r.practiceMs);teamwork=awardTeamwork(teamwork,recruitmentEnabled(group)?Math.min(r.teamworkXP,teamworkRequiredXP(teamwork.level))*RECRUIT_ARENA_TEAMWORK_RATE:r.teamworkXP);session=r.session;
   for(const k of arenaFields)totals[k]+=r[k];
   for(const id of GROUP_IDS)practiceMs[id]+=r.practiceMs[id];
   if(r.bouts){groupAnalytics.push(r.analytics);if(online){if(r.bouts!==1)throw new Error("Rank advances only at a completed live bout");session={...session,rank:advanceGroupRank(session.rank,r.victories?"victory":r.defeats?"defeat":"double_death")};}}
@@ -725,6 +725,14 @@ export function settleManagerLane(state,now,random=Math.random,online=false){
     state.wagons[0].plannedMs!==null)throw new RangeError("Invalid manager lane projection");
   if(online&&(now-state.settledAtMs>LIVE_FIGHT_MAX_MS||now<state.settledAtMs))
     throw new RangeError("Invalid live lane interval");
+  // The public recruited arena keeps fighting while away. A full Fighting
+  // bar stops only Fighting XP, not battles or another track's XP.
+  // All levels/gear still activate at the existing login/live boundary.
+  if(!online&&state.arenaOnly&&state.activity==="fighting"&&state.battleGroup&&recruitmentEnabled(state.battleGroup)){
+    const outcome=settleUncappedWork(state,now,random,state.attributeEffortActive);
+    if(activityRewardCapped(outcome.state))outcome.state.progressMs=0;
+    return outcome;
+  }
   return settleWork(state,now,random,state.attributeEffortActive,true,online);
 }
 /** Exact productive prefix of the same frozen combat schedule, used only
