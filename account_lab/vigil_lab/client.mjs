@@ -3,16 +3,30 @@ import {GUEST_SAVE_KEY, MANAGER_SAVE_KEY} from "/lab-game/manager-save-key.mjs";
 const rules = document.getElementById("signInRules");
 const rulesKey = "vigil-sign-in-rules-closed";
 if (rules) {
-  let dismissed = false;
+  const hideFor = 24 * 60 * 60 * 1000;
+  const preference = rules.dataset.rulesPreference;
+  const snoozeKey = preference ? "vigil-sign-in-rules-snooze:" + preference : null;
+  let dismissed = false, snoozed = false;
   try { dismissed = sessionStorage.getItem(rulesKey) === rules.dataset.rulesContext; }
   catch { /* Still show the reminder when storage is unavailable. */ }
+  if (snoozeKey) try {
+    const until = Number(localStorage.getItem(snoozeKey));
+    const now = Date.now();
+    snoozed = Number.isSafeInteger(until) && until > now && until <= now + hideFor;
+    if (!snoozed && until) localStorage.removeItem(snoozeKey);
+  } catch { /* Normal session-only Close still works. */ }
   rules.addEventListener("cancel", event => event.preventDefault());
   rules.addEventListener("close", () => {
-    if (rules.returnValue !== "close") return;
+    if (rules.returnValue === "snooze" && snoozeKey) {
+      try {
+        localStorage.setItem(snoozeKey, String(Date.now() + hideFor));
+        return;
+      } catch { /* Fall back to the existing session dismissal. */ }
+    } else if (rules.returnValue !== "close") return;
     try { sessionStorage.setItem(rulesKey, rules.dataset.rulesContext); }
     catch { /* Dismissal still works for this page. */ }
   });
-  if (!dismissed) rules.showModal();
+  if (!dismissed && !snoozed) rules.showModal();
 }
 
 const status = document.querySelector("#accountStatus");
@@ -23,6 +37,7 @@ const csrf = logout.elements.csrfmiddlewaretoken.value;
 const guestChoice = document.querySelector("#guestSaveChoice");
 let context, revision, acknowledged, timer, adoptedGuest, frozen = false;
 let queue = Promise.resolve();
+let startup, signingOut = false;
 const alert = document.querySelector("#accountAlert");
 const nameForm = document.querySelector("#playerNameForm");
 const nameInput = document.querySelector("#playerName");
@@ -73,8 +88,26 @@ async function request(method, body) {
   if (!response.ok) throw Error("Account save is unavailable. Progress remains in this tab.");
   return response.json();
 }
+function gameIsReady() {
+  return Boolean(game.contentDocument?.querySelector("[data-game-ready=true]"));
+}
+
+function syncAtGameReady() {
+  if (!startup || startup.queued || !gameIsReady()) return;
+  startup.queued = true;
+  clearTimeout(startup.timeout);
+  startup.resolve(true);
+  enqueue(upload);
+}
+
+window.addEventListener("message", event => {
+  if (event.origin === window.location.origin && event.source === game.contentWindow
+      && event.data === "vigil:account-game-ready") syncAtGameReady();
+});
+game.addEventListener("load", syncAtGameReady);
+
 async function upload() {
-  if (frozen || !game.contentDocument?.querySelector("[data-game-ready=true]")) return;
+  if (frozen || signingOut || !gameIsReady()) return;
   const raw = sessionStorage.getItem(MANAGER_SAVE_KEY);
   if (!raw) throw Error("This tab does not contain a game save.");
   if (raw !== acknowledged) {
@@ -93,15 +126,25 @@ save.addEventListener("click", () => enqueue(upload));
 logout.addEventListener("submit", event => {
   event.preventDefault();
   enqueue(async () => {
+    if (signingOut) return;
     game.inert = true;
     try {
       if (frozen && !window.confirm("Sign out without syncing this tab’s progress?")) return;
-      if (!frozen) await upload();
+      if (!frozen) {
+        // If logout was requested before the opening save was settled, don't
+        // discard it or upload the stale snapshot received from the server.
+        if (startup && !gameIsReady() && !await startup.ready && !gameIsReady()) {
+          if (!window.confirm("The game hasn’t finished loading. Sign out without syncing this tab?")) return;
+        } else {
+          await upload();
+        }
+      }
+      signingOut = true;
       clearInterval(timer);
       sessionStorage.removeItem(MANAGER_SAVE_KEY);
       logout.submit();
     } finally {
-      if (!frozen) game.inert = false;
+      if (!frozen && !signingOut) game.inert = false;
     }
   });
 });
@@ -109,10 +152,15 @@ function startGame(raw, remoteSnapshot) {
   if (raw === null) sessionStorage.removeItem(MANAGER_SAVE_KEY);
   else sessionStorage.setItem(MANAGER_SAVE_KEY, raw);
   acknowledged = remoteSnapshot;
+  startup = {queued: false};
+  startup.ready = new Promise(resolve => {
+    startup.resolve = resolve;
+    startup.timeout = setTimeout(() => resolve(false), 15000);
+  });
   game.src = "/lab-game/index.html";
   game.hidden = false;
   save.disabled = false;
-  status.textContent = "Loaded account · revision " + revision;
+  status.textContent = "Applying offline progress…";
   timer = setInterval(() => enqueue(upload), 15000);
 }
 

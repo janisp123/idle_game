@@ -4,7 +4,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from vigil_lab.models import PlayerSave
-from .models import Clan, ClanMember
+from .models import Clan, ClanApplication, ClanMember
 
 
 class ClanPreviewTests(TestCase):
@@ -21,7 +21,7 @@ class ClanPreviewTests(TestCase):
         return user
 
     def post_create(self, name):
-        return self.client.post(reverse("vigil_clans:create"), {"name": name}, follow=True)
+        return self.client.post(reverse("vigil_clans:create"), {"name": name, "player_name": "Captain"}, follow=True)
 
     def test_create_at_level_ten_is_free_and_save_unchanged(self):
         alice = self.account("alice", 10)
@@ -55,22 +55,63 @@ class ClanPreviewTests(TestCase):
         self.assertContains(self.post_create("ASHVIGIL"), "name is already taken")
         self.assertEqual(Clan.objects.count(), 1)
 
-    def test_second_account_can_join_and_leave_and_directory_hides_emails(self):
-        alice = self.account("alice", 10)
-        bob = self.account("bob", 1)
+    def test_application_requires_leader_approval_and_roster_is_public_name_only(self):
+        alice = self.account("alicePrivate", 10)
+        bob = self.account("bobPrivate", 1)
+        outsider = self.account("outsiderPrivate", 1)
         self.client.force_login(alice)
         self.post_create("AshVigil")
         clan = Clan.objects.get()
+        urls = {key: reverse("vigil_clans:" + key, args=[clan.pk]) for key in ("detail", "apply")}
         self.client.force_login(bob)
-        url = reverse("vigil_clans:join", kwargs={"clan_id": clan.pk})
-        self.assertContains(self.client.post(url, follow=True), "2 members")
-        page = self.client.post(url, follow=True)
-        self.assertContains(page, "already in a clan")
-        self.assertNotContains(page, alice.email)
-        self.assertNotContains(page, bob.email)
+        self.assertContains(self.client.get(reverse("vigil_clans:directory")), "AshVigil")
+        page = self.client.post(urls["apply"], {"player_name": "Scout"}, follow=True)
+        self.assertContains(page, "Your application is pending")
+        self.assertFalse(ClanMember.objects.filter(account=bob).exists())
+        self.assertContains(self.client.post(urls["apply"], {"player_name": "Scout"}, follow=True),
+                            "already have an application pending")
+        entry = ClanApplication.objects.get(account=bob)
+        decide = reverse("vigil_clans:decide", args=[clan.pk, entry.pk])
+        self.client.force_login(outsider)
+        self.assertNotContains(self.client.get(urls["detail"]), "Scout")
+        self.assertEqual(self.client.post(decide, {"decision": "accept"}).status_code, 404)
+        self.client.force_login(alice)
+        self.assertContains(self.client.get(urls["detail"]), "Scout")
+        self.assertContains(self.client.post(decide, {"decision": "accept"}, follow=True), "Members (2)")
+        self.assertFalse(ClanApplication.objects.filter(account=bob).exists())
+        self.client.force_login(bob)
+        page = self.client.get(urls["detail"])
+        self.assertContains(page, "Scout")
+        self.assertContains(page, "Captain")
+        for value in (alice.email, bob.email, alice.username, bob.username):
+            self.assertNotContains(page, value)
         self.assertContains(self.client.post(reverse("vigil_clans:leave"), follow=True), "left the clan")
         self.assertFalse(ClanMember.objects.filter(account=bob).exists())
         self.assertTrue(ClanMember.objects.filter(account=alice).exists())
+
+    def test_declined_application_can_be_replaced_and_withdrawn(self):
+        leader = self.account("leader", 10)
+        scout = self.account("scout", 1)
+        self.client.force_login(leader)
+        self.post_create("AshVigil")
+        clan = Clan.objects.get()
+        apply = reverse("vigil_clans:apply", args=[clan.pk])
+        self.client.force_login(scout)
+        bad = self.client.post(apply, {"player_name": scout.email}, follow=True)
+        self.assertContains(bad, "Choose a public player name")
+        self.client.post(apply, {"player_name": "Scout"})
+        entry = ClanApplication.objects.get(account=scout)
+        decide = reverse("vigil_clans:decide", args=[clan.pk, entry.pk])
+        self.client.force_login(leader)
+        self.assertContains(self.client.post(decide, {"decision": "decline"}, follow=True), "Application declined")
+        self.client.force_login(scout)
+        self.assertContains(self.client.get(reverse("vigil_clans:detail", args=[clan.pk])), "last application was declined")
+        self.client.post(apply, {"player_name": "SecondScout"})
+        self.client.force_login(leader)
+        self.assertContains(self.client.post(decide, {"decision": "accept"}, follow=True), "no longer pending")
+        self.client.force_login(scout)
+        self.assertContains(self.client.post(reverse("vigil_clans:withdraw"), follow=True), "Application withdrawn")
+        self.assertFalse(ClanApplication.objects.exists())
 
     def test_mutations_require_verified_session_post_and_csrf(self):
         url = reverse("vigil_clans:create")

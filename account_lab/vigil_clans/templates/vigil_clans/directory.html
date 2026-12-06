@@ -1,30 +1,23 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Clans | The Long Vigil</title>
-  <style>
-    :root{color-scheme:dark;font:100% system-ui;background:#101013;color:#eee8dd}
-    body{margin:0 auto;padding:1rem;max-width:38rem} a,h1,h2{color:#d7b87b}
-    section,li{border:1px solid #66605b;border-radius:.5rem;padding:.8rem;margin:.5rem 0;background:#202025}
-    ol{list-style:none;padding:0} li,nav{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
-    input,button{box-sizing:border-box;font:inherit;padding:.45rem .7rem;max-width:100%;min-height:44px}
-    button{color:#eee8dd;border:1px solid #c3a978;background:#302f34;border-radius:.3rem}
-    button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ffe8ba;outline-offset:3px}
-  </style>
-</head>
-<body>
-  <a href="/account-lab/">Back to the game</a>
-  <h1>Clans</h1>
-  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+{% extends "vigil_clans/base.html" %}
+{% block heading %}<h1>Clans</h1>{% endblock %}
+{% block content %}
   {% if membership %}
   <section>
     <h2>My clan: {{ membership.clan.name }}</h2>
+    <p><a href="{% url 'vigil_clans:detail' membership.clan_id %}">View roster</a></p>
     {% if membership.clan.owner_id == request.user.pk %}<p>Founder</p>
     {% else %}<form action="{% url 'vigil_clans:leave' %}" method="post">{% csrf_token %}<button type="submit">Leave clan</button></form>{% endif %}
   </section>
   {% else %}
+  {% if application %}
+  <section>
+    <h2>My application</h2>
+    <p><a href="{% url 'vigil_clans:detail' application.clan_id %}">{{ application.clan.name }}</a>: {{ application.get_state_display }}</p>
+    {% if application.state == "pending" %}
+    <form action="{% url 'vigil_clans:withdraw' %}" method="post">{% csrf_token %}<button type="submit">Withdraw application</button></form>
+    {% endif %}
+  </section>
+  {% endif %}
   <section>
     <h2>Found a clan</h2>
     <p>Free from Fighting level {{ min_level }}. Letters and numbers only.</p>
@@ -34,6 +27,9 @@
     <form action="{% url 'vigil_clans:create' %}" method="post">{% csrf_token %}
       <label for="clan-name">Clan name</label>
       <input id="clan-name" name="name" maxlength="{{ max_name }}" pattern="[A-Za-z0-9]+" required>
+      <label for="player-name">Public player name</label>
+      <input id="player-name" name="player_name" maxlength="{{ max_name }}" pattern="[A-Za-z0-9]+" required aria-describedby="public-name-note">
+      <p id="public-name-note">Shown in the roster. Use letters and numbers, not your email.</p>
       <button type="submit">Create clan</button>
     </form>
     {% endif %}
@@ -41,14 +37,11 @@
   {% endif %}
   <h2>Find a clan</h2>
   <ol>{% for clan in clans %}
-    <li><span><strong>{{ clan.name }}</strong> · {{ clan.member_count }} member{{ clan.member_count|pluralize }}</span>
-    {% if not membership %}<form action="{% url 'vigil_clans:join' clan.pk %}" method="post">{% csrf_token %}
-      <button type="submit" aria-label="Join {{ clan.name }}">Join</button>
-    </form>{% endif %}
+    <li><a href="{% url 'vigil_clans:detail' clan.pk %}">{{ clan.name }}</a>
+    <span>{{ clan.member_count }} member{{ clan.member_count|pluralize }}</span>
     </li>{% empty %}<li>No clans yet.</li>{% endfor %}</ol>
   <nav aria-label="Clan directory pages">
     {% if clans.has_previous %}<a href="?page={{ clans.previous_page_number }}">Previous</a>{% endif %}
     {% if clans.has_next %}<a href="?page={{ clans.next_page_number }}">Next</a>{% endif %}
   </nav>
-</body>
-</html>
+{% endblock %}

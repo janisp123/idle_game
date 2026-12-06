@@ -23,5 +23,17 @@ class Clan(models.Model):
 
 
 class ClanMember(models.Model):
+    player_name = models.CharField(max_length=NAME_LENGTH, blank=True)
     account = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     clan = models.ForeignKey(Clan, on_delete=models.CASCADE, related_name="members")
+
+
+class ClanApplication(models.Model):
+    class State(models.TextChoices):
+        PENDING = "pending", "Pending"
+        DECLINED = "declined", "Declined"
+
+    account = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    clan = models.ForeignKey(Clan, on_delete=models.CASCADE, related_name="applications")
+    player_name = models.CharField(max_length=NAME_LENGTH)
+    state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING)

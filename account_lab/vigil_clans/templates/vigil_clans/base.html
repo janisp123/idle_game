@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clans | The Long Vigil</title>
+  <style>
+    :root{color-scheme:dark;font:100% system-ui;background:#101013;color:#eee8dd}
+    body{margin:0 auto;padding:1rem;max-width:38rem} a,h1,h2{color:#d7b87b}
+    section,li{border:1px solid #66605b;border-radius:.5rem;padding:.8rem;margin:.5rem 0;background:#202025}
+    form{gap:.4rem} label{display:block;margin:.4rem 0} li form{margin:0} span{overflow-wrap:anywhere}
+    ol{list-style:none;padding:0} li,nav{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+    input,button{box-sizing:border-box;font:inherit;padding:.45rem .7rem;max-width:100%;min-height:44px}
+    button{color:#eee8dd;border:1px solid #c3a978;background:#302f34;border-radius:.3rem}
+    button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ffe8ba;outline-offset:3px}
+  </style>
+</head>
+<body>
+  <a href="/account-lab/">Back to the game</a>
+  {% block heading %}{% endblock %}
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  {% block content %}{% endblock %}
+</body>
+</html>

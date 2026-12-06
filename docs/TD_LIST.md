@@ -7,6 +7,8 @@
 - **Shipped:** VIGIL-APP-BUILD-ID-001, VIGIL-PASSWORD-UI-001 and VIGIL-UI-001 are included in [#268](https://github.com/janisp123/idle_game/pull/268), verified live on 2026-12-05. The checkpoint distinguishes the app ID, mounted asset version, and release paths. Do not retry that update.
 - **Recovery:** use the [memory protocol](MEMORY_PROTOCOL.md) and current PR evidence. The two closed persistence drafts #259/#260 are historical. Earlier milestones and proposals below do not override the status here or grant new authorization.
 
+- **In progress:** VIGIL-CASUAL-PACING-001. [Six-month pacing and validation](mechanics/VIGIL_CASUAL_PROGRESSION.md); candidate only, not a live release.
+
 ## Existing backlog and historical context
 
 Current work is identified by the task ID and changelog entry on its remote branch or draft PR. Use the checkpoint for verified releases.

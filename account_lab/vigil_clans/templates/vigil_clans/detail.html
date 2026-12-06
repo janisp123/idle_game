@@ -1,0 +1,50 @@
+{% extends "vigil_clans/base.html" %}
+{% block heading %}<h1>{{ clan.name }}</h1>{% endblock %}
+{% block content %}
+  <p><a href="{% url 'vigil_clans:directory' %}">All clans</a></p>
+  <section>
+    <h2>Members ({{ members.paginator.count }})</h2>
+    <ol>{% for member in members %}
+      <li><span>{{ member.public_name }}</span>{% if member.account_id == clan.owner_id %}<span>Leader</span>{% endif %}</li>
+    {% empty %}<li>No members.</li>{% endfor %}</ol>
+    <nav aria-label="Member pages">
+      {% if members.has_previous %}<a href="?page={{ members.previous_page_number }}{% if pending %}&amp;applications={{ pending.number }}{% endif %}">Previous members</a>{% endif %}
+      {% if members.has_next %}<a href="?page={{ members.next_page_number }}{% if pending %}&amp;applications={{ pending.number }}{% endif %}">More members</a>{% endif %}
+    </nav>
+  </section>
+  {% if may_review %}
+  <section>
+    <h2>Applications ({{ pending.paginator.count }})</h2>
+    <ol>{% for entry in pending %}
+      <li><span>{{ entry.player_name }}</span>
+        <form action="{% url 'vigil_clans:decide' clan.pk entry.pk %}" method="post">
+          {% csrf_token %}
+          <button type="submit" name="decision" value="accept" aria-label="Accept {{ entry.player_name }}">Accept</button>
+          <button type="submit" name="decision" value="decline" aria-label="Decline {{ entry.player_name }}">Decline</button>
+        </form>
+      </li>
+    {% empty %}<li>No pending applications.</li>{% endfor %}</ol>
+    <nav aria-label="Application pages">
+      {% if pending.has_previous %}<a href="?page={{ members.number }}&amp;applications={{ pending.previous_page_number }}">Previous applications</a>{% endif %}
+      {% if pending.has_next %}<a href="?page={{ members.number }}&amp;applications={{ pending.next_page_number }}">More applications</a>{% endif %}
+    </nav>
+  </section>
+  {% elif not has_clan %}
+  <section>
+    {% if application.state == "pending" %}
+      {% if application.clan_id == clan.pk %}<p>Your application is pending.</p>{% else %}<p>You already have an application pending with another clan.</p>{% endif %}
+    {% elif not clan.owner_id %}
+      <p>This clan isn’t accepting applications.</p>
+    {% else %}
+      {% if application.clan_id == clan.pk and application.state == "declined" %}<p>Your last application was declined.</p>{% endif %}
+      <form action="{% url 'vigil_clans:apply' clan.pk %}" method="post">
+        {% csrf_token %}
+        <label for="player-name">Public player name</label>
+        <input id="player-name" name="player_name" maxlength="{{ max_name }}" pattern="[A-Za-z0-9]+" required aria-describedby="public-name-note">
+        <p id="public-name-note">Shown to the leader and listed in the roster if accepted. Use letters and numbers, not your email.</p>
+        <button type="submit">Apply to clan</button>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endblock %}

@@ -46,7 +46,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(confirmation).to_have_attribute("type", "text")
             signup_page.close()
 
-            def login(context, email, page=None, keep_guest=False):
+            def login(context, email, page=None, keep_guest=False, snooze_rules=False):
                 page = page or context.new_page()
                 errors, assets = [], []
                 def log_response(response):
@@ -58,6 +58,12 @@ class AccountBrowserCheck(LiveServerTestCase):
                 page.on("response", log_response)
                 page.on("pageerror", lambda error: errors.append(str(error)[:250]))
                 page.on("console", lambda message: errors.append(message.text[:250]) if message.type == "error" else None)
+                # Prove startup sync without relying on the regular 15 s upload.
+                page.add_init_script("""(() => {
+                    const set = window.setInterval.bind(window);
+                    window.setInterval = (fn, delay, ...args) =>
+                        location.pathname === "/account-lab/" && delay === 15000 ? 0 : set(fn, delay, ...args);
+                })()""")
                 response = page.goto(self.live_server_url + "/accounts/login/")
                 self.assertEqual(response.status, 200)
                 page.locator('input[name="login"]').fill(email)
@@ -79,7 +85,7 @@ class AccountBrowserCheck(LiveServerTestCase):
                 expect(rules).to_contain_text("only apply while you’re logged in")
                 page.keyboard.press("Escape")
                 expect(rules).to_be_visible()
-                rules.get_by_role("button", name="Close", exact=True).click()
+                rules.get_by_role("button", name="Hide for 24 hours" if snooze_rules else "Close", exact=True).click()
                 expect(rules).not_to_be_visible()
                 frame = page.frame_locator("#game")
                 if keep_guest:
@@ -130,8 +136,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             desktop.get_by_role("button", name="Save name").click()
             expect(desktop.locator("#accountName")).to_have_text("Gold Warden")
             expect(frame.locator("main.manager-shell")).to_be_visible()
-            with desktop.expect_response(lambda r: "/api/save/" in r.url and r.request.method == "PUT" and r.ok):
-                desktop.locator("#saveAccount").click()
+            expect(desktop.locator("#accountStatus")).to_contain_text("Saved to account", timeout=10000)
             stored = desktop.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")
             self.assertGreater(stored["revision"], 0)
             self.assertIsNone(stored["snapshot"]["managerClock"])
@@ -140,7 +145,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             desktop.wait_for_url("**/accounts/login/")
             self.assertEqual(desktop.evaluate("fetch('/api/save/').then(r=>r.status)"), 401)
 
-            phone, frame = login(second, "mobile-a@example.test")
+            phone, frame = login(second, "mobile-a@example.test", snooze_rules=True)
             expect(phone.locator("#accountName")).to_have_text("Gold Warden")
             expect(phone.locator("#accountEmail")).not_to_be_visible()
             phone.locator("#accountPanel summary").click()
@@ -153,4 +158,8 @@ class AccountBrowserCheck(LiveServerTestCase):
                 frame.locator("#loginReportDismiss").click()
             frame.locator("#battleGroupHeading").click()
             expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
+            phone.evaluate("sessionStorage.removeItem('vigil-sign-in-rules-closed')")
+            phone.reload()
+            expect(phone.locator("#signInRules")).to_be_attached()
+            expect(phone.locator("#signInRules")).not_to_be_visible()
             browser.close()

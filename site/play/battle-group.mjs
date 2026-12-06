@@ -3,7 +3,7 @@
 import {GROUP_CLASSES,DEFAULT_GROUP_CLASSES,isGroupClass,resolveGroupClass,classLoadout} from "./battle-group-classes.mjs?v=group-001";
 import {ARMOUR_SLOTS,armourStats} from "./armour.mjs?v=bal-002";
 import {blankExpertise,validExpertise,awardExpertise} from "./expertise.mjs?v=alpha-gear-a3";
-import {STARTER_ITEM,isEquipmentItem,trainingKit,trainingEffects,smithQuote,nextEquipmentUpgrade,itemPower,ITEM_GRADES,ITEM_QUALITIES} from "./smith.mjs?v=gear-a3";
+import {STARTER_ITEM,isEquipmentItem,trainingKit,trainingEffects,smithQuote,nextEquipmentUpgrade,itemPower,equipmentPrice,ITEM_GRADES,ITEM_QUALITIES} from "./smith.mjs?v=gear-a3";
 import {TACTIC_IDS,validTactic,tacticRequiredXP} from "./manager-tactics.mjs?v=manager-tactics-001";
 import {blankCharacterEffort,validCharacterEffort,awardCharacterEffort,characterAttributes} from "./character-attributes.mjs";
 export const GROUP_SIZE=7;
@@ -115,7 +115,18 @@ export function groupSnapshots(group,shared,rules=3,staffEquipment=true){
    gear:{...armourStats(armour,loadout),gearDefense:effects.gearDefense},gearAttack:effects.gearAttack,condition:effects.condition}];
  }));
 }
-function awardSkill(s,ms){const limit=tacticRequiredXP(s.level);return {...s,xp:s.xp+Math.min(ms,limit-s.xp)};}
+// New-era recruitment and class mastery keep their existing XP units and
+// thresholds in saves; tune the rate only for newly completed arena practice.
+export const RECRUIT_PRACTICE_RATE=24;
+export const CLASS_PRACTICE_RATE=20;
+export const RECRUIT_ARENA_TEAMWORK_RATE=16;
+export const RECRUIT_ARENA_STANCE_RATE=24;
+export const RECRUIT_SMITH_PRICE_PERCENT=6;
+const recruitPrice=item=>Math.round(equipmentPrice(item)*RECRUIT_SMITH_PRICE_PERCENT/100);
+function awardSkill(s,ms,rate=1){
+ const remaining=tacticRequiredXP(s.level)-s.xp;
+ return {...s,xp:s.xp+Math.min(remaining,Math.min(ms,remaining)*rate)};
+}
 function advanceSkill(s){return s.level<50&&s.xp===tacticRequiredXP(s.level)?{...s,level:s.level+1,xp:0}:s;}
 export function awardGroupPractice(group,snapshots,productiveMs){
  requireGroup(group);if(!snapshots||!Object.keys(snapshots).length||!Object.keys(snapshots).every((id,i)=>id===GROUP_IDS[i])||!exact(productiveMs,GROUP_IDS))throw new RangeError("Invalid frozen practice");
@@ -124,7 +135,7 @@ export function awardGroupPractice(group,snapshots,productiveMs){
   if(!c||!p||!count(ms)||!validTactic(s.tactic)||s.loadout!==c.loadout&&s.loadout!==classLoadout(c,false)||!record(s.trainingKit?.armour)||!ARMOUR_SLOTS.every(({id})=>["none",c.armour].includes(s.trainingKit.armour[id])))throw new RangeError("Invalid frozen class");
   if(!ms)return [id,m];
   const trained=migrateProgress(p,c.id);
-  return [id,{...m,...(m.recruitment?{recruitment:awardSkill(m.recruitment,ms)}:{}),stances:{...m.stances,[s.tactic]:awardSkill(m.stances[s.tactic],ms)},classes:{...m.classes,[c.id]:{...trained,mastery:awardSkill(p.mastery,ms),expertise:awardExpertise(trained.expertise,c.loadout,s.trainingKit.armour,ms),attributeEffort:awardCharacterEffort(trained.attributeEffort,c.id,ms)}}}];
+  return [id,{...m,...(m.recruitment?{recruitment:awardSkill(m.recruitment,ms,RECRUIT_PRACTICE_RATE)}:{}),stances:{...m.stances,[s.tactic]:awardSkill(m.stances[s.tactic],ms,m.recruitment?RECRUIT_ARENA_STANCE_RATE:1)},classes:{...m.classes,[c.id]:{...trained,mastery:awardSkill(p.mastery,ms,m.recruitment?CLASS_PRACTICE_RATE:1),expertise:awardExpertise(trained.expertise,c.loadout,s.trainingKit.armour,ms),attributeEffort:awardCharacterEffort(trained.attributeEffort,c.id,ms)}}}];
  }));
 }
 // Activate only the selected class and stance, at existing Master/login boundary.
@@ -144,7 +155,14 @@ export function previewGroupUpgrade(group,coins,fightingLevel){
   return [c.loadout,...armourIds(c)].flatMap((itemId,j)=>{
    const current=p.equipment[itemId]??null,target=nextEquipmentUpgrade(current);
    if(!target)return [];
-   const quote=smithQuote({equipment:p.equipment,coins,skills:{fighting:{level:Math.min(fightingLevel,p.mastery.level)}}},itemId,target);
+   const quoted=smithQuote({equipment:p.equipment,coins,skills:{fighting:{level:Math.min(fightingLevel,p.mastery.level)}}},itemId,target);
+   // The old single-fighter price scale did not fund a seven-fighter kit.
+   // Use differences of scaled cumulative prices so purchase order cannot
+   // change the total. Existing items and coin balances are untouched.
+   const cost=m.recruitment&&current?recruitPrice(target)-recruitPrice(current):quoted.cost;
+   const quote={...quoted,cost,affordable:cost<=coins,
+    available:quoted.improves&&quoted.levelReady&&cost>0&&cost<=coins,
+    reason:!quoted.improves||cost<=0?"no_improvement":!quoted.levelReady?"fighting_level":cost>coins?"coins":null};
    if(!quote.improves||!count(quote.cost)||!quote.cost)throw new Error("Invalid group smith quote");
    return [{member:id,classId:c.id,itemId,from:current,to:target,rank:current?itemPower(current):-1,order:i*5+j,quote}];
   });
