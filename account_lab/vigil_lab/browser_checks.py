@@ -21,7 +21,12 @@ class AccountBrowserCheck(LiveServerTestCase):
             second = browser.new_context(**runtime.devices["Pixel 7"])
 
             def check_game_discord(page):
-                link = page.get_by_role("link", name="Game chat and discussions", exact=True)
+                label = page.locator(".vigil-discord > span")
+                expect(label).to_have_text("Game chat and discussions")
+                self.assertFalse(label.evaluate("el => Boolean(el.closest('a'))"))
+                link = page.get_by_role("link", name="Game chat and discussions on Discord (opens in a new tab)", exact=True)
+                expect(link).to_have_css("width", "36px")
+                expect(link).to_have_css("height", "36px")
                 expect(link).to_be_visible()
                 expect(link).to_have_attribute("href", "https://discord.gg/uuZut99uQ4")
                 expect(link).to_have_attribute("target", "_blank")
