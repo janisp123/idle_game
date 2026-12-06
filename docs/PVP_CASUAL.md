@@ -15,3 +15,12 @@ Owner request, 2026-12-06. Join PvP queues the signed-in player. If there are no
 `node --test tools/test_pvp_casual.mjs` exercises the eligible opponent draw and one deterministic battle using two synthetic in-memory rosters. It does not create queues or matches on the live game, implement the public endpoint/UI, or establish production readiness.
 
 Before calling it playable, verify with two independent signed-in test accounts: one waits, a second joins and both see one consistent result, four demonstrate random selection without duplicates, cancellation and expiry stay out of future matches, and unpaired users cannot read results. Existing saves and rewards remain unchanged.
+
+
+## Two separate public leaderboards (owner direction)
+
+- **PvP:** start with wins from completed, server-resolved real-player matches. Show the win/loss record alongside the ranking; a draw does not count as a win. Count a match once even if two devices reconnect. A win-count board is not a matchmaking rule; opponents stay random.
+- **Character level:** rank by the highest-level character on each opted-in account, separate from PvP. Don't add levels across characters or show account email. Offline presence does not determine whether someone appears.
+- Only publish a chosen public nickname and the necessary ranking values. Use explicit opt-in; the existing private profile display name is not consent to publish it. No reward payouts or competitive ranking claims while builds and levels are based only on browser-reported saves. Verify authoritative progress before trusting level ranks, and verify both match outcome and eligible rosters for competitive PvP ranks.
+
+Do not make either board a prerequisite for the basic casual queue. The first public version of each board needs separate trust/privacy review.
