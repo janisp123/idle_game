@@ -59,3 +59,41 @@
 :root[data-vigil-theme="grim"] :is(progress,#battleCalculation,.arena-environment-icon svg) {accent-color:var(--vigil-brass);color:var(--vigil-brass)}
 :root[data-vigil-theme="grim"] :is(.raid-blessing,.kit-emblem) {background:var(--vigil-iron);border-color:var(--vigil-frame)}
 :root[data-vigil-theme="grim"] dialog::backdrop {background:#080608db}
+
+/* Available and locked roster slots differ in frame style, not color alone. */
+:root[data-vigil-theme="grim"] {
+  --vigil-ready-top:#403932;
+  --vigil-ready-bottom:#2a2627;
+  --vigil-ready-edge:#c3a978;
+  --vigil-lock-face:#18181c;
+  --vigil-lock-edge:#777174;
+  --vigil-lock-text:#bdb7b7;
+}
+:root[data-vigil-theme="grim"] #arenaPlayers .group-fighter.battle-fighter,
+:root[data-vigil-theme="grim"] #fighterButtons button:not(:disabled) {
+  background:linear-gradient(var(--vigil-ready-top),var(--vigil-ready-bottom));
+  border-color:var(--vigil-ready-edge);
+  box-shadow:inset 3px 0 0 var(--vigil-ready-edge);
+  color:var(--vigil-bone);
+}
+:root[data-vigil-theme="grim"] #fighterButtons button[aria-pressed="true"]:not(:disabled) {
+  border-color:var(--vigil-brass);
+  color:#ffe8ba;
+}
+:root[data-vigil-theme="grim"] #arenaPlayers .battle-fighter .group-class-label {color:var(--vigil-bone)}
+:root[data-vigil-theme="grim"] .arena-roster .arena-slot-locked,
+:root[data-vigil-theme="grim"] #fighterButtons button:disabled {
+  background:var(--vigil-lock-face);
+  border:1px dashed var(--vigil-lock-edge);
+  color:var(--vigil-lock-text);
+  opacity:1;
+  box-shadow:none;
+}
+:root[data-vigil-theme="grim"] .arena-roster .arena-slot-locked strong::after {
+  content:"";
+  display:inline-block;
+  vertical-align:-1px;
+  margin-inline-start:.35em;
+  width:9px;height:10px;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 13' fill='none' stroke='%23bdb7b7' stroke-width='1.25'%3E%3Crect x='1.5' y='5.3' width='9' height='6.2' rx='1.2'/%3E%3Cpath d='M3.3 5.3V3.7a2.7 2.7 0 0 1 5.4 0v1.6'/%3E%3C/svg%3E");
+}
