@@ -109,6 +109,8 @@ def play(request):
         "profile_context": session_context(request),
         "rules_context": salted_hmac("vigil.sign-in.rules", request.session.session_key,
                                      algorithm="sha256").hexdigest(),
+        "rules_preference": salted_hmac("vigil.sign-in.rules.preference", str(request.user.pk),
+                                        algorithm="sha256").hexdigest(),
         "owner_pilot": settings.ROOT_URLCONF == "vigil_lab.pilot_urls",
         "public_signup": settings.ROOT_URLCONF == "vigil_lab.public_urls",
     })
