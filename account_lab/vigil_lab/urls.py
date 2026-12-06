@@ -11,5 +11,7 @@ urlpatterns = [
     path("account-lab/", views.play),
     path("account-lab/client.mjs", views.lab_client),
     path("api/save/", views.save),
+    path("api/presence/", views.presence),
+    path("account-lab/presence.mjs", views.presence_client),
     re_path(r"^lab-game/(?P<path>.+)$", views.game_file),
 ]
