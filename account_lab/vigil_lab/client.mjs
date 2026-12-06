@@ -1,5 +1,20 @@
 import {GUEST_SAVE_KEY, MANAGER_SAVE_KEY} from "/lab-game/manager-save-key.mjs";
 
+const rules = document.getElementById("signInRules");
+const rulesKey = "vigil-sign-in-rules-closed";
+if (rules) {
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem(rulesKey) === rules.dataset.rulesContext; }
+  catch { /* Still show the reminder when storage is unavailable. */ }
+  rules.addEventListener("cancel", event => event.preventDefault());
+  rules.addEventListener("close", () => {
+    if (rules.returnValue !== "close") return;
+    try { sessionStorage.setItem(rulesKey, rules.dataset.rulesContext); }
+    catch { /* Dismissal still works for this page. */ }
+  });
+  if (!dismissed) rules.showModal();
+}
+
 const status = document.querySelector("#accountStatus");
 const game = document.querySelector("#game");
 const save = document.querySelector("#saveAccount");
