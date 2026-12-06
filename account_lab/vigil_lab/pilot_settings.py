@@ -33,6 +33,14 @@ DATABASES = {"default": {
 
 # Closed stays the default. Do not start a broken public registration flow.
 VIGIL_PUBLIC_SIGNUP = os.environ.get("VIGIL_PUBLIC_SIGNUP", "0") == "1"
+_clan_flag = os.environ.get("VIGIL_PUBLIC_CLANS", "0")
+if _clan_flag not in {"0", "1"}:
+    raise RuntimeError("Invalid public clans switch.")
+VIGIL_PUBLIC_CLANS = _clan_flag == "1"
+if VIGIL_PUBLIC_CLANS:
+    if not VIGIL_PUBLIC_SIGNUP:
+        raise RuntimeError("Public clans require the public game settings.")
+    INSTALLED_APPS = [*INSTALLED_APPS, "vigil_clans"]  # noqa: F405
 if VIGIL_PUBLIC_SIGNUP:
     ROOT_URLCONF = "vigil_lab.public_urls"
     ACCOUNT_ADAPTER = "allauth.account.adapter.DefaultAccountAdapter"

@@ -24,12 +24,17 @@ def closed(request, *args, **kwargs):
 @never_cache
 @require_GET
 def health(request):
+    from django.conf import settings
     from django.db import DatabaseError, connection
 
     try:
         # A listening process alone does not demonstrate database readiness.
         with connection.cursor() as cursor:
             cursor.execute("SELECT id FROM vigil_lab_playersave LIMIT 0")
+            if getattr(settings, "VIGIL_PUBLIC_CLANS", False):
+                cursor.execute("SELECT recruitment, minimum_fighting, auto_remove_inactive FROM vigil_clans_clan LIMIT 0")
+                cursor.execute("SELECT player_name, last_seen_at FROM vigil_clans_clanmember LIMIT 0")
+                cursor.execute("SELECT player_name, state FROM vigil_clans_clanapplication LIMIT 0")
     except DatabaseError:
         return JsonResponse({"status": "unavailable"}, status=503)
     return JsonResponse({"status": "ok"})

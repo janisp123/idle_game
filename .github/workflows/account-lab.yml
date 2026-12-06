@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r account_lab/requirements-lab.txt playwright==1.62.0
-      - run: python -m django test vigil_lab
+      - run: python -m django test vigil_lab vigil_clans.activation_checks
       - run: python -m playwright install --with-deps chromium --only-shell
       - run: python -m django test vigil_lab.browser_checks
   postgres-lab:

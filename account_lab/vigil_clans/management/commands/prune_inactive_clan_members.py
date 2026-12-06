@@ -1,7 +1,8 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
@@ -18,6 +19,10 @@ class Command(BaseCommand):
         parser.add_argument("--apply", action="store_true", help="Remove only eligible clan memberships.")
 
     def handle(self, *args, **options):
+        if options["apply"] and not getattr(settings, "VIGIL_PUBLIC_CLANS", False) and (
+            settings.ROOT_URLCONF != "vigil_lab.clan_lab_urls"
+        ):
+            raise CommandError("Clan removals require the explicitly enabled clan routes.")
         cutoff = timezone.now() - INACTIVE_FOR
         candidates = ClanMember.objects.filter(
             clan__auto_remove_inactive=True, clan__owner__isnull=False, last_seen_at__lt=cutoff,

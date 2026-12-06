@@ -38,3 +38,8 @@ openssl rand -hex 32 >"$key"
 gpg --batch --pinentry-mode loopback --passphrase-file "$key" --decrypt "$archive" |
   "$bin/pg_restore" -h "$VIGIL_CI_PG_SOCKET" -p 54019 --exit-on-error --single-transaction --no-owner --no-acl -d vigil_restored
 VIGIL_CI_PG_RESTORED=1 python -m django shell -c 'from vigil_lab.restart_check import recover; recover(restored=True)'
+
+# Exercise the exact additive clan migrations on an existing restored account/save DB.
+VIGIL_CI_PG_RESTORED=1 DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django migrate vigil_clans 0003 --noinput
+VIGIL_CI_PG_RESTORED=1 DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django shell -c 'from vigil_lab.restart_check import recover; recover(restored=True)'
+VIGIL_CI_PG_RESTORED=1 DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django prune_inactive_clan_members

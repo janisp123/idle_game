@@ -4,6 +4,7 @@ WORKDIR /app
 COPY account_lab/requirements-lab.txt account_lab/requirements-pilot.txt /app/account_lab/
 RUN pip install --no-cache-dir -r /app/account_lab/requirements-pilot.txt
 COPY account_lab/vigil_lab/ /app/account_lab/vigil_lab/
+COPY account_lab/vigil_clans/ /app/account_lab/vigil_clans/
 COPY site/play/ /app/site/play/
 ARG VIGIL_BUILD_TREE=""
 RUN if [ -n "$VIGIL_BUILD_TREE" ]; then printf '%s\n' "$VIGIL_BUILD_TREE" | grep -Eq '^[0-9a-f]{40}$' && printf '%s\n' "$VIGIL_BUILD_TREE" > /app/account_lab/vigil-build-tree; fi
