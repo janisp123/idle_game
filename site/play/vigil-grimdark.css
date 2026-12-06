@@ -1,0 +1,99 @@
+/* The Long Vigil — Grimdark palette. Color/finish only, no game code. */
+:root[data-vigil-theme="grim"] {
+  --vigil-void: #101013;
+  --vigil-iron: #202025;
+  --vigil-forged: #302f34;
+  --vigil-frame: #66605b;
+  --vigil-rim: #3d3939;
+  --vigil-bone: #eee8dd;
+  --vigil-ash: #c4bdba;
+  --vigil-brass: #d7b87b;
+  --vigil-ember: #e0988d;
+  --vigil-blood: #613739;
+  --vigil-enemy-top: #41282e;
+  --vigil-enemy-base: #241a20;
+}
+:root[data-vigil-theme="grim"] body {
+  background: radial-gradient(ellipse at 74% -9%, #3b2027 0%, transparent 52%),
+              radial-gradient(ellipse at 6% 21%, #242226 0%, transparent 54%),
+              var(--vigil-void);
+  color: var(--vigil-bone);
+}
+:root[data-vigil-theme="grim"] .manager-top {
+  background: linear-gradient(180deg,var(--vigil-iron),var(--vigil-void));
+  border-color: var(--vigil-blood);
+  color: var(--vigil-brass);
+}
+:root[data-vigil-theme="grim"] :is(.manager-top span,.quiet,.battle-fighter strong,.skill-list,.future-status,.class-kit-entry small,footer) {
+  color: var(--vigil-ash);
+}
+:root[data-vigil-theme="grim"] :is(.manager-card,dialog) {
+  background: linear-gradient(153deg,var(--vigil-iron),var(--vigil-void) 97%);
+  border-color: var(--vigil-frame);
+  box-shadow: inset 0 0 0 3px var(--vigil-void), inset 0 0 0 4px var(--vigil-rim), 0 8px 24px #0006;
+  color: var(--vigil-bone);
+}
+:root[data-vigil-theme="grim"] :is(.manager-heading h1,.manager-card h2,.manager-card h3,dialog h2,details summary,#coinWallet,.eyebrow,.analytics-kpi strong,.class-kit-entry h3,.class-info-details dt,.individual-attributes strong) {
+  color: var(--vigil-brass);
+}
+:root[data-vigil-theme="grim"] :is(.manager-card h2,.progress-feed li,.stat-section,.future-clan-panel,#towerFight) {border-color:var(--vigil-rim)}
+:root[data-vigil-theme="grim"] button {
+  background: linear-gradient(var(--vigil-forged),var(--vigil-iron));
+  border-color: var(--vigil-frame); color: var(--vigil-bone);
+  box-shadow: inset 0 0 0 1px var(--vigil-iron);
+}
+:root[data-vigil-theme="grim"] button[aria-pressed="true"] {
+  background: linear-gradient(#53383a,#34252a); border-color: var(--vigil-brass); color: #ffe8ba;
+}
+:root[data-vigil-theme="grim"] :is(button:focus-visible,a:focus-visible,summary:focus-visible) {outline-color:var(--vigil-brass)}
+:root[data-vigil-theme="grim"] :is(.battle-fighter,.analytics-kpi,.class-kit-entry,.raid-fighter,.world-boss-preview li,.individual-attributes>div) {
+  background: linear-gradient(var(--vigil-forged),var(--vigil-iron)); border-color: var(--vigil-frame);
+}
+:root[data-vigil-theme="grim"] :is(#arenaEnemies .battle-fighter,.raid-boss) {
+  background: linear-gradient(var(--vigil-enemy-top),var(--vigil-enemy-base));
+  border-color: var(--vigil-blood);
+}
+:root[data-vigil-theme="grim"] :is(.arena-token,.arena-phase,.arena-percent,.class-kit-entry p,.class-info-details dd,.raid-blessing) {color:var(--vigil-bone)}
+:root[data-vigil-theme="grim"] .arena-match[data-outcome="defeat"] .arena-phase {color:var(--vigil-ember)}
+:root[data-vigil-theme="grim"] .arena-match[data-outcome="victory"] .arena-phase {color:#b9d29a}
+:root[data-vigil-theme="grim"] :is(progress,#battleCalculation,.arena-environment-icon svg) {accent-color:var(--vigil-brass);color:var(--vigil-brass)}
+:root[data-vigil-theme="grim"] :is(.raid-blessing,.kit-emblem) {background:var(--vigil-iron);border-color:var(--vigil-frame)}
+:root[data-vigil-theme="grim"] dialog::backdrop {background:#080608db}
+
+/* Available and locked roster slots differ in frame style, not color alone. */
+:root[data-vigil-theme="grim"] {
+  --vigil-ready-top:#403932;
+  --vigil-ready-bottom:#2a2627;
+  --vigil-ready-edge:#c3a978;
+  --vigil-lock-face:#18181c;
+  --vigil-lock-edge:#777174;
+  --vigil-lock-text:#bdb7b7;
+}
+:root[data-vigil-theme="grim"] #arenaPlayers .group-fighter.battle-fighter,
+:root[data-vigil-theme="grim"] #fighterButtons button:not(:disabled) {
+  background:linear-gradient(var(--vigil-ready-top),var(--vigil-ready-bottom));
+  border-color:var(--vigil-ready-edge);
+  box-shadow:inset 3px 0 0 var(--vigil-ready-edge);
+  color:var(--vigil-bone);
+}
+:root[data-vigil-theme="grim"] #fighterButtons button[aria-pressed="true"]:not(:disabled) {
+  border-color:var(--vigil-brass);
+  color:#ffe8ba;
+}
+:root[data-vigil-theme="grim"] #arenaPlayers .battle-fighter .group-class-label {color:var(--vigil-bone)}
+:root[data-vigil-theme="grim"] .arena-roster .arena-slot-locked,
+:root[data-vigil-theme="grim"] #fighterButtons button:disabled {
+  background:var(--vigil-lock-face);
+  border:1px dashed var(--vigil-lock-edge);
+  color:var(--vigil-lock-text);
+  opacity:1;
+  box-shadow:none;
+}
+:root[data-vigil-theme="grim"] .arena-roster .arena-slot-locked strong::after {
+  content:"";
+  display:inline-block;
+  vertical-align:-1px;
+  margin-inline-start:.35em;
+  width:9px;height:10px;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 13' fill='none' stroke='%23bdb7b7' stroke-width='1.25'%3E%3Crect x='1.5' y='5.3' width='9' height='6.2' rx='1.2'/%3E%3Cpath d='M3.3 5.3V3.7a2.7 2.7 0 0 1 5.4 0v1.6'/%3E%3C/svg%3E");
+}
