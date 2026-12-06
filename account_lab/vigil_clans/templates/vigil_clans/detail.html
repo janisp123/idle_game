@@ -1,13 +1,29 @@
 {% extends "vigil_clans/base.html" %}
-{% block heading %}<h1>{{ clan.name }}</h1>{% endblock %}
+{% block heading %}<header class="identity">
+  <span class="crest" aria-hidden="true">◆</span><div>
+    <h1>{{ clan.name }}</h1><p>The Long Vigil · {{ members.paginator.count }} member{{ members.paginator.count|pluralize }}</p>
+  </div>
+</header>{% endblock %}
 {% block content %}
-  <p><a href="{% url 'vigil_clans:directory' %}">All clans</a></p>
-  <section>
+  <nav class="tabs" aria-label="Clan window sections">
+    <a href="{% url 'vigil_clans:directory' %}">All clans</a>
+    <a href="#members">Members</a>
+    {% if may_review %}<a href="#applications">Applications</a>{% endif %}
+  </nav>
+  <section class="roster" id="members">
     <h2>Members ({{ members.paginator.count }})</h2>
-    <ol>{% for member in members %}
-      <li><span>{{ member.public_name }}</span>{% if member.account_id == clan.owner_id %}<span>Leader</span>{% endif %}</li>
-    {% empty %}<li>No members.</li>{% endfor %}</ol>
-    <nav aria-label="Member pages">
+    <div class="inset-list">
+      <table class="inset-table" aria-label="Clan roster">
+        <thead><tr><th scope="col">Name</th><th scope="col">Rank</th></tr></thead>
+        <tbody>
+        {% for member in members %}
+          <tr><td>{{ member.public_name }}</td>
+          <td>{% if member.account_id == clan.owner_id %}<span class="role-tag leader">Leader</span>{% else %}<span class="role-tag">Member</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="2">No members.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <nav class="page-nav" aria-label="Member pages">
       {% if members.has_previous %}<a href="?page={{ members.previous_page_number }}{% if pending %}&amp;applications={{ pending.number }}{% endif %}">Previous members</a>{% endif %}
       {% if members.has_next %}<a href="?page={{ members.next_page_number }}{% if pending %}&amp;applications={{ pending.number }}{% endif %}">More members</a>{% endif %}
     </nav>
@@ -33,7 +49,7 @@
       </form>
     </section>
   </details>
-  <section>
+  <section id="applications">
     <h2>Applications ({{ pending.paginator.count }})</h2>
     <ol>{% for entry in pending %}
       <li><span>{{ entry.player_name }}</span>

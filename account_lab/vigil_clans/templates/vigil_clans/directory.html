@@ -1,5 +1,7 @@
 {% extends "vigil_clans/base.html" %}
-{% block heading %}<h1>Clans</h1>{% endblock %}
+{% block heading %}<header class="identity"><span class="crest" aria-hidden="true">◆</span><div>
+  <h1>Clans</h1><p>The Long Vigil · Clan directory</p>
+</div></header>{% endblock %}
 {% block content %}
   {% if membership %}
   <section>
@@ -35,13 +37,14 @@
     {% endif %}
   </section>
   {% endif %}
-  <h2>Find a clan</h2>
-  <ol>{% for clan in clans %}
+  <section class="roster"><h2>Find a clan</h2>
+  <ol class="inset-list">{% for clan in clans %}
     <li><a href="{% url 'vigil_clans:detail' clan.pk %}">{{ clan.name }}</a>
     <span>{{ clan.member_count }} member{{ clan.member_count|pluralize }}</span>
     </li>{% empty %}<li>No clans yet.</li>{% endfor %}</ol>
-  <nav aria-label="Clan directory pages">
+  <nav class="page-nav" aria-label="Clan directory pages">
     {% if clans.has_previous %}<a href="?page={{ clans.previous_page_number }}">Previous</a>{% endif %}
     {% if clans.has_next %}<a href="?page={{ clans.next_page_number }}">Next</a>{% endif %}
   </nav>
+  </section>
 {% endblock %}

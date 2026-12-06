@@ -21,3 +21,7 @@ VIGIL_DISPOSABLE_ACCOUNTS=1 DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings p
 ```
 
 The existing disposable PostgreSQL CI also runs clan tests and checks two simultaneous leader approvals result in one membership. For a manual test, use a fresh local lab database, migrate with clan-lab settings, run only on loopback, and sign in with synthetic verified accounts. Open Account → Clans. Do not point the lab at a real user database.
+
+## Visual reference
+
+The [archived Chronicle 5 clan-window screenshot](https://legacy-lineage2.com/images/news/clan_window_c5.jpg) is the closest verified reference to the requested Interlude-era UI. Vigil uses its compact title bar, slim metal frame and inset roster as layout cues, not its art or artwork files. Member presence and class are not publicly added by this styling change. The roster remains readable on phone and uses Vigil’s own palette.
