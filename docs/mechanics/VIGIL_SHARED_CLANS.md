@@ -15,3 +15,5 @@ From `account_lab/`, with its existing pinned dependencies installed:
 VIGIL_DISPOSABLE_ACCOUNTS=1 DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django test vigil_clans
 ```
 For a manual preview, use a new disposable SQLite database, migrate with the same lab settings, start only on loopback, and sign in with a synthetic verified account. The account menu then links to Clans. Do not point these settings at any real user database.
+
+Verified locally with Django 5.2.20 and disposable SQLite: 6/6 account tests passed (including the disabled public route and no save/coin mutation). Playwright/Chromium exercised real separate desktop and 390 px phone sign-ins: a level-10 account created AshVigil7, a level-9 account could not create but joined and left, both saw the correct membership count, and the phone layout fit without horizontal overflow. No production connections were used.
