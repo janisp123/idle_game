@@ -1,5 +1,7 @@
 # Active project tasks
 
+- **VIGIL-PRESENCE-001 — STARTED (2026-12-06, Dot):** Show the count of recently active verified accounts below Account. Guests read the aggregate; do not identify players or change saves. Prepare and test only; a separate reviewed migration is needed before production. Ranking remains separate.
+
 ## Current index — 2026-12-06
 
 - **Production:** [The Long Vigil](https://idlegame.paegle.dev/) on the VPS. [GitHub Pages](https://janisp123.github.io/idle_game/) is the separate static alpha, not the public account service. Start with the [checkpoint](WORK_CHECKPOINT.md) for the latest recorded build and exact live checks.

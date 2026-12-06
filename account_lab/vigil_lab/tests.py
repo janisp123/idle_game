@@ -296,3 +296,45 @@ class AccountHeaderTests(TestCase):
         self.assertEqual(first.first_name, "Zelta Sargs")
         self.assertEqual(first.email, "name-a@example.test")
         self.assertEqual(second.first_name, "")
+
+class PresenceTests(TestCase):
+    def test_guest_reads_only_total_and_cannot_register_presence(self):
+        from .models import PlayerPresence
+
+        guest = Client()
+        response = guest.get("/api/presence/")
+        self.assertEqual(response.json(), {"online": 0})
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertEqual(guest.post("/api/presence/").status_code, 401)
+        self.assertFalse(PlayerPresence.objects.exists())
+
+    def test_two_devices_count_once_and_stale_accounts_expire(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import PlayerPresence, PlayerSave
+
+        a, b = Client(), Client()
+        user = account("vigil-online@example.test")
+        a.force_login(user)
+        b.force_login(user)
+        self.assertEqual(a.post("/api/presence/").json(), {"online": 1})
+        previous = PlayerPresence.objects.get(owner=user).seen_at
+        self.assertEqual(b.post("/api/presence/").json(), {"online": 1})
+        self.assertEqual(PlayerPresence.objects.get(owner=user).seen_at, previous)
+        PlayerPresence.objects.filter(owner=user).update(seen_at=timezone.now() - timedelta(minutes=3))
+        self.assertEqual(Client().get("/api/presence/").json(), {"online": 0})
+        self.assertEqual(a.post("/api/presence/").json(), {"online": 1})
+        self.assertFalse(PlayerSave.objects.exists())
+
+    def test_only_verified_users_with_csrf_can_heartbeat(self):
+        protected = Client(enforce_csrf_checks=True)
+        user = account("vigil-online-csrf@example.test")
+        protected.force_login(user)
+        self.assertEqual(protected.post("/api/presence/").status_code, 403)
+        play = protected.get("/account-lab/")
+        self.assertContains(play, "data-presence-signed-in")
+        from django.conf import settings
+        self.assertEqual(protected.post("/api/presence/", HTTP_X_CSRFTOKEN=protected.cookies[settings.CSRF_COOKIE_NAME].value).json(),
+                         {"online": 1})
+        user.emailaddress_set.update(verified=False)
+        self.assertEqual(protected.post("/api/presence/", HTTP_X_CSRFTOKEN=protected.cookies[settings.CSRF_COOKIE_NAME].value).status_code, 401)
