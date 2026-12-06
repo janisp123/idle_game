@@ -5,6 +5,7 @@ import {saveArenaPreferences} from "./arena-preferences.mjs";
 import {enrollAlphaClan,advanceConstruction,setClanPriority,clanWeekEnd} from "./alpha-clan.mjs";
 import {validClanRegistration,registerClanRaid,settleClanRaid} from "./clan-raid.mjs";
 import {activeGroupIds} from "./battle-group.mjs?v=group-001";
+import {groupCoinRatio} from "./battle-group-timeline.mjs?v=raid-001";
 import {towerProgress,validTower,raidUnlocked,beginTower,advanceTower} from "./endless-tower.mjs";
 export {newArenaManager,enableArenaOnly};
 export function readArenaManager(value){
@@ -31,6 +32,19 @@ function settlePublic(s,now=Date.now(),random=Math.random,online=false){
 }
 function updateClan(out,wallNow){const s=out.state;if(!s.alphaClan)return out;const r=settleClanRaid(s,wallNow);return {...out,...r,state:{...r.state,alphaClan:advanceConstruction(r.state.alphaClan,wallNow)}};}
 export function enterArena(s,now,random,wallNow=Date.now()){const out=settlePublic(s,now,random,false);return updateClan({...out,state:enrollAlphaClan(out.state)},wallNow);}
+// The Ashen Covenant was a local test fixture, never a shared clan. Keep
+// its old counters as inert history; no further donations, raids or buffs.
+export function retireTestClan(s){
+ if(!s||(!s.alphaClan&&!s.combatSession?.clanSnapshot))return s;
+ const {alphaClan,combatSession,...rest}=s;
+ let session=combatSession;
+ if(session?.clanSnapshot){
+  const before=groupCoinRatio(session),{clanSnapshot,...plain}=session;
+  session={...plain,coinRemainder:Math.floor(plain.coinRemainder*groupCoinRatio(plain)/before)};
+ }
+ return {...rest,...(alphaClan?{retiredTestClan:rest.retiredTestClan??alphaClan}:{}),combatSession:session};
+}
+export function enterArenaWithoutTestClan(s,now,random){return settlePublic(retireTestClan(s),now,random,false);}
 export const settleArenaLive=(s,now,random,wallNow=Date.now())=>updateClan(settlePublic(s,now,random,true),wallNow);
 export function startArenaRaid(s,level,now=s.settledAtMs,random=Math.random){
  requireArena(s);if(s.raidRun||towerProgress(s).run||activeGroupIds(s.battleGroup).length<7||!raidUnlocked(s,level))return {state:s,reports:[]};
