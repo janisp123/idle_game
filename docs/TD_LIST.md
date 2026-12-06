@@ -1,20 +1,11 @@
 # Active project tasks
 
-2026-12-05 — VIGIL-APP-BUILD-ID-001 STARTED (dot): expose the checked backend tree ID from the running container separately from the independently mounted game-file version. Preserve the existing health endpoint, image permissions, database and signup behavior. Part of the offline updater work.
+## Current index — 2026-12-06
 
-2026-12-05 — VIGIL-PASSWORD-UI-001 STARTED (dot): add client-only Show/Hide controls to sign-in and signup; preserve masking by default, password manager behavior and existing auth, mail and Turnstile rules. Release through the compatible app updater only. Investigate reported verification-mail nonarrival separately without recording personal addresses.
-
-2026-12-05 — VIGIL-UI-001 STARTED (dot): compact private account panel, navy shell continuity, and game favicon/share card; no live deployment authorized. Reuse email login, sandbox tests and the existing user record. No gameplay or save format changes. The authenticated page keeps the existing email login and saves; display name is optional, private, uses the existing first-name field, and does not change sign-in. Direct SVG favicon and 1200×630 share image live in the approved game asset directory. Candidate checks pending; the account template requires a separate checked VPS application release, not an ordinary game-asset publish.
-
-## Current index — 2026-11-30
-
-- Source: `janisp123/idle_game`, canonical `main`; The Long Vigil Pages: https://janisp123.github.io/idle_game/ and /play/. Verify actual deployed bytes separately.
-- STAFF-001 #256, landing alignment #257 and ACCOUNT-ENTRY-001 #258 are merged; do not redo source work based on older pending descriptions. Historical account persistence drafts #259 and #260 are closed unmerged. ACCOUNT-PERSISTENCE-001 now starts from current main with a disposable cross-device test; real account enrollment and VPS deployment remain gated.
-- MEMORY-001 (Owner approved, added by chat; documentation merged; cross-client acceptance pending): compact current checkpoint, exact identity and revisions; [memory protocol](MEMORY_PROTOCOL.md). Read [current checkpoint](WORK_CHECKPOINT.md) before selecting any task. Preserve approved mechanics and release gates.
-
-## ACCOUNT-GUEST-001 — STARTED (dot, 2026-12-05)
-
-Open directly in guest play with a profile-corner login/register affordance. Preserve current-tab progress during sign-in, offer to save it only to an empty verified account, and preserve existing account saves, public Pages saves and the closed VPS pilot. First implementation and tests are disposable; production registration and email delivery are separate release steps.
+- **Production:** [The Long Vigil](https://idlegame.paegle.dev/) on the VPS. [GitHub Pages](https://janisp123.github.io/idle_game/) is the separate static alpha, not the public account service. Start with the [checkpoint](WORK_CHECKPOINT.md) for the latest recorded build and exact live checks.
+- **Shipped:** ACCOUNT-ENTRY-001, ACCOUNT-PERSISTENCE-001 and ACCOUNT-GUEST-001 led to public guest play with optional accounts ([#263](https://github.com/janisp123/idle_game/pull/263), [#264](https://github.com/janisp123/idle_game/pull/264)). The owner confirmed receiving verification email and signing in, and separately confirmed the earlier owner-pilot PC-to-phone save. Password recovery passed in a controlled test; those results do not prove a fresh public-account cross-device save or live password reset.
+- **Shipped:** VIGIL-APP-BUILD-ID-001, VIGIL-PASSWORD-UI-001 and VIGIL-UI-001 are included in [#268](https://github.com/janisp123/idle_game/pull/268), verified live on 2026-12-05. The checkpoint distinguishes the app ID, mounted asset version, and release paths. Do not retry that update.
+- **Recovery:** use the [memory protocol](MEMORY_PROTOCOL.md) and current PR evidence. The two closed persistence drafts #259/#260 are historical. Earlier milestones and proposals below do not override the status here or grant new authorization.
 
 ## Existing backlog and historical context
 
@@ -26,19 +17,19 @@ Only explicitly owner-approved tasks are included below. Discussion and brainsto
 
 For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PARTIAL/BLOCKED/IN_REVIEW/DONE), dependencies, **Added by: chat/cw/codex/Owner**, and **Implemented by: Not yet** until verified. Preserve task attribution when another agent edits it. Completed work belongs in `docs/CHANGELOG.md`, not indefinitely here.
 
-## ACCOUNT-ENTRY-001 — Landing and persistent-account preparation
+## ACCOUNT-ENTRY-001 — Landing and persistent-account preparation (historical)
 
 - **Goal / acceptance:** Reuse existing The Long Vigil landing page; Play leads to account entry, clear local-alpha option until real authentication is available. Mobile and desktop navigation, no credential collection in preview, preserve gameplay and existing saves.
-- **Status:** PARTIAL / MERGED — [PR #258](https://github.com/janisp123/idle_game/pull/258); static page integrated; verify Pages release separately; no VPS deployment. Infrastructure acceptance and secure database/recovery prerequisites remain.
-- **Follow-up (not implemented):** Isolated app backend and database, authenticated account creation/login/logout and recovery, versioned saves with ownership checks, conflict-safe autosave, cross-device retrieval, tested encrypted backups/restore, and private alpha testing before real user enrollment. Client-side gameplay may remain for initial private alpha; do not trust client saves for competitive/shared systems. No continuous simulation required. Existing offline rules unchanged.
+- **Status:** PARTIAL / MERGED — [PR #258](https://github.com/janisp123/idle_game/pull/258); static page integrated. This entry describes #258, not current production; see the current index.
+- **Follow-up at #258 (historical):** Isolated app backend and database, authenticated account creation/login/logout and recovery, versioned saves with ownership checks, conflict-safe autosave, cross-device retrieval, tested encrypted backups/restore, and private alpha testing before real user enrollment. Client-side gameplay may remain for initial private alpha; do not trust client saves for competitive/shared systems. No continuous simulation required. Existing offline rules unchanged.
 - **Added by:** chat.
 - **Requested by:** Owner.
 - **Implemented by:** Not yet verified.
 
-## ACCOUNT-PERSISTENCE-001 — Accounts and cross-device save lab
+## ACCOUNT-PERSISTENCE-001 — Accounts and cross-device save lab (historical)
 
 - **Goal / acceptance:** One synthetic The Long Vigil account can sign up, verify, log in, play, sync and log out, then resume the same save in a separate phone-sized browser. A second account sees only its own save. Preserve existing Pages saves and game behavior.
-- **Status:** IN_REVIEW — disposable loopback draft on `feature/account-cross-device-lab`. PostgreSQL concurrency, real email and backup/restore gates remain open before any live enrollment.
+- **Status:** The disposable lab was followed by the shipped baseline in [#263](https://github.com/janisp123/idle_game/pull/263) and public guest/account flow in [#264](https://github.com/janisp123/idle_game/pull/264). See the current index for what was verified in each environment.
 - **Added by:** chat.
 - **Requested by:** Owner.
 - **Implemented by:** Not yet verified.
