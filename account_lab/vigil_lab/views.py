@@ -107,6 +107,8 @@ def play(request):
         return JsonResponse({"player_name": name})
     return render(request, "vigil_lab/play.html", {
         "profile_context": session_context(request),
+        "rules_context": salted_hmac("vigil.sign-in.rules", request.session.session_key,
+                                     algorithm="sha256").hexdigest(),
         "owner_pilot": settings.ROOT_URLCONF == "vigil_lab.pilot_urls",
         "public_signup": settings.ROOT_URLCONF == "vigil_lab.public_urls",
     })
