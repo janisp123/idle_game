@@ -80,3 +80,13 @@ def leave(user):
 def own_match(user, match_id):
     return Match.objects.filter(Q(first=user) | Q(second=user), pk=match_id,
                                 created_at__gt=timezone.now() - MATCH_TTL).first()
+
+
+@transaction.atomic
+def acknowledge(user, match_id):
+    _claim_queue()
+    ticket = Ticket.objects.select_related("match").filter(user=user, match_id=match_id).first()
+    if not ticket or not ticket.match.result:
+        return False
+    ticket.delete()  # Removes only this participant’s old ticket, never the match.
+    return True

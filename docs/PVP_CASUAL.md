@@ -38,3 +38,13 @@ VIGIL_DISPOSABLE_ACCOUNTS=1 VIGIL_PVP_TEST_DB="$tmp/test.sqlite3" PYTHONPATH=acc
 ```
 
 The account queue tests cover concurrent joins, rejoining/expiry/cancellation, random selection, CSRF, match privacy and absence of game-save writes. SQLite results do not prove the production PostgreSQL lane. Seven account-lab tests passed on file-backed SQLite, including frozen roster isolation, no save mutation, one execution on repeated requests, participant-visible results, and terminal worker failure. All three targeted Node tests also passed. Next: add the Join/Leave/result UI and replay flow in the disposable lab. Review the bounded worker/runtime and verify PostgreSQL before considering production.
+
+## Playable browser lab checkpoint
+
+The disposable-only `/pvp/` page shows Join, Waiting, Leave, Win/Loss/Draw and Play Again. Two synthetic accounts passed a desktop/phone Chromium test: wait, cancel, rejoin, agree on one result, acknowledge separately, and play a second match. Retrying the first acknowledgement did not clear the new ticket, and both saved snapshots and revisions were unchanged. Run the existing lab command with `vigil_lab.pvp.browser_checks` as the test label and a Chromium executable or Playwright-installed Chromium available. No signed-in production page loads this prototype.
+
+### Before public launch
+
+1. Rehearse the same paired and repeat-request cases on the existing disposable PostgreSQL fixture. Audit cleanup/expiry and zero duplicate results. Confirm account authorization, per-account resource caps, and match data retention.
+2. Review one bounded way to package and run the existing JS engine under the restricted app user. The live app image is Python-only; the test lab runner is not production deployment evidence. Runtime and additive schema must be verified separately and authorized. No broad deployment access or second always-on service by default.
+3. Link the reviewed PvP controls from the real game only after the above checks pass and a separately approved release is verified. Do not mix in ranked rewards or either leaderboard.

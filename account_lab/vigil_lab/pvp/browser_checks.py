@@ -1,0 +1,76 @@
+import os
+import re
+
+from django.conf import settings
+from django.test import Client, LiveServerTestCase
+from playwright.sync_api import expect, sync_playwright
+
+from vigil_lab.models import PlayerSave
+from vigil_lab.tests import account
+from . import battle
+from .models import Match, QueueGate
+
+
+class PvpBrowserTest(LiveServerTestCase):
+    def test_wait_leave_match_and_play_again(self):
+        QueueGate.objects.get_or_create(pk=1)
+        fixture = battle.invoke("fixture")
+        users = [account(f"browser-pvp-{i}@example.test") for i in range(2)]
+        for u in users:
+            PlayerSave.objects.create(owner=u, revision=1, snapshot=fixture)
+        sessions=[]
+        for u in users:
+            client=Client()
+            client.force_login(u)
+            cookie=client.cookies[settings.SESSION_COOKIE_NAME]
+            sessions.append({"name":cookie.key,"value":cookie.value,"url":self.live_server_url})
+        with sync_playwright() as pw:
+            if path := os.environ.get("CHROME_BIN"):
+                browser = pw.chromium.launch(executable_path=path, args=["--no-sandbox"])
+            else:
+                browser = pw.chromium.launch()
+            pages = []
+            for session, width in zip(sessions, (1100, 390)):
+                ctx = browser.new_context(viewport={"width":width,"height":820})
+                ctx.add_cookies([session])
+                page=ctx.new_page()
+                page.goto(self.live_server_url+"/pvp/")
+                expect(page.get_by_role("button",name="Join PvP")).to_be_visible()
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                pages.append(page)
+            a,b=pages
+            def join(page):
+                page.get_by_role("button",name="Join PvP").click()
+            def wait(page):
+                expect(page.get_by_role("status")).to_have_text("Waiting for another player…")
+            def result(page):
+                expect(page.get_by_role("status")).to_have_text(re.compile(r"^(Win|Loss|Draw) · [0-9]+ rounds$"),timeout=15000)
+                return page.get_by_role("status").inner_text().split(" · ")[0]
+            join(a)
+            wait(a)
+            a.get_by_role("button",name="Leave queue").click()
+            expect(a.get_by_role("status")).to_have_text("Ready to join.")
+            join(a)
+            wait(a)
+            join(b)
+            first,second=result(a),result(b)
+            self.assertEqual({"Win":"Loss","Loss":"Win","Draw":"Draw"}[first],second)
+            original=a.evaluate("async ()=> (await (await fetch(\x27/api/pvp/queue/\x27)).json()).match")
+            a.get_by_role("button",name="Play again").click()
+            wait(a)
+            # Duplicate acknowledgements of the old result cannot clear a new ticket.
+            stale=a.evaluate("""async id => {
+              const token=document.querySelector('[name=csrfmiddlewaretoken]').value;
+              return (await fetch('/api/pvp/match/'+id+'/ack/',{method:'POST',headers:{'X-CSRFToken':token}})).status;
+            }""",str(original))
+            self.assertEqual(stale,409)
+            wait(a)
+            b.get_by_role("button",name="Play again").click()
+            result(a)
+            result(b)
+            replay=a.evaluate("async ()=> (await (await fetch(\x27/api/pvp/queue/\x27)).json()).match")
+            self.assertNotEqual(original,replay)
+            browser.close()
+        self.assertEqual(Match.objects.count(),2)
+        self.assertEqual([x.snapshot for x in PlayerSave.objects.order_by("owner_id")],[fixture,fixture])
+        self.assertEqual(list(PlayerSave.objects.values_list("revision",flat=True)),[1,1])
