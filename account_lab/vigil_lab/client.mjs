@@ -34,6 +34,20 @@ const game = document.querySelector("#game");
 const save = document.querySelector("#saveAccount");
 const logout = document.querySelector("#logout");
 const csrf = logout.elements.csrfmiddlewaretoken.value;
+const clanPresence = document.querySelector("[data-clan-presence]")?.dataset.clanPresence;
+if (clanPresence) {
+  let lastBeat = -Infinity;
+  function reportClanPresence() {
+    if (document.visibilityState !== "visible" || performance.now() - lastBeat < 300000) return;
+    lastBeat = performance.now();
+    fetch(clanPresence, {
+      method: "POST", credentials: "same-origin", redirect: "error", headers: {"X-CSRFToken": csrf}
+    }).catch(() => { /* Next visible interval can retry; game and sync stay independent. */ });
+  }
+  reportClanPresence();
+  setInterval(reportClanPresence, 300000);
+  document.addEventListener("visibilitychange", reportClanPresence);
+}
 const guestChoice = document.querySelector("#guestSaveChoice");
 let context, revision, acknowledged, timer, adoptedGuest, frozen = false;
 let queue = Promise.resolve();

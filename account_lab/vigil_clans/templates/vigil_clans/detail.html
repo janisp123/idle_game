@@ -13,6 +13,26 @@
     </nav>
   </section>
   {% if may_review %}
+  <details>
+    <summary>Clan settings</summary>
+    <section>
+      <form action="{% url 'vigil_clans:settings' clan.pk %}" method="post">
+        {% csrf_token %}
+        <label for="recruitment">Recruitment</label>
+        <select id="recruitment" name="recruitment">
+          <option value="manual"{% if clan.recruitment == "manual" %} selected{% endif %}>Review every application</option>
+          <option value="any"{% if clan.recruitment == "any" %} selected{% endif %}>Auto-accept any level</option>
+          <option value="fighting"{% if clan.recruitment == "fighting" %} selected{% endif %}>Auto-accept Fighting level X+</option>
+        </select>
+        <label for="minimum-fighting">Minimum Fighting level (for Fighting level X+)</label>
+        <input id="minimum-fighting" name="minimum_fighting" type="number" inputmode="numeric" min="1" max="{{ max_fighting_requirement }}" value="{{ clan.minimum_fighting|default_if_none:'' }}">
+        <p>Players below the minimum can still apply for manual review.</p>
+        <label><input type="checkbox" name="auto_remove_inactive" value="1"{% if clan.auto_remove_inactive %} checked{% endif %}> Auto-remove members offline longer than 7 days</label>
+        <p>Never removes the leader or deletes any game progress.</p>
+        <button type="submit">Save clan settings</button>
+      </form>
+    </section>
+  </details>
   <section>
     <h2>Applications ({{ pending.paginator.count }})</h2>
     <ol>{% for entry in pending %}
@@ -37,6 +57,9 @@
       <p>This clan isn’t accepting applications.</p>
     {% else %}
       {% if application.clan_id == clan.pk and application.state == "declined" %}<p>Your last application was declined.</p>{% endif %}
+      {% if clan.recruitment == "any" %}<p>This clan accepts all verified players instantly.</p>
+      {% elif clan.recruitment == "fighting" %}<p>Fighting level {{ clan.minimum_fighting }}+ joins instantly. Other applications go to the leader.</p>
+      {% endif %}
       <form action="{% url 'vigil_clans:apply' clan.pk %}" method="post">
         {% csrf_token %}
         <label for="player-name">Public player name</label>

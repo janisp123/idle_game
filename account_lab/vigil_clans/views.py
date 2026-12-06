@@ -1,4 +1,5 @@
 import re
+from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -7,7 +8,9 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.db.models.functions import Lower
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -15,7 +18,7 @@ from django.views.decorators.http import require_GET, require_POST
 from vigil_lab.models import PlayerSave
 from vigil_lab.views import verified
 
-from .models import NAME_LENGTH, NAME_PATTERN, Clan, ClanApplication, ClanMember
+from .models import MAX_FIGHTING_REQUIREMENT, NAME_LENGTH, NAME_PATTERN, Clan, ClanApplication, ClanMember
 
 MIN_FIGHTING_LEVEL = 10
 
@@ -83,7 +86,7 @@ def detail(request, clan_id):
         "clan": clan, "members": members, "pending": pending,
         "application": application, "may_review": may_review,
         "has_clan": ClanMember.objects.filter(account_id=owner).exists(),
-        "max_name": NAME_LENGTH,
+        "max_name": NAME_LENGTH, "max_fighting_requirement": MAX_FIGHTING_REQUIREMENT,
     })
 
 
@@ -149,12 +152,19 @@ def apply(request, clan_id):
             return post_error(request, "You’re already in a clan.")
         if ClanApplication.objects.filter(account_id=applicant, state=ClanApplication.State.PENDING).exists():
             return post_error(request, "You already have an application pending.")
-        clan = get_object_or_404(Clan, pk=clan_id)
+        clan = get_object_or_404(Clan.objects.select_for_update(), pk=clan_id)
         if clan.owner_id is None:
             return post_error(request, "This clan isn’t accepting applications.")
         ClanApplication.objects.filter(account_id=applicant).delete()
-        ClanApplication.objects.create(account_id=applicant, clan=clan, player_name=player_name)
-    messages.success(request, "Application sent to the clan leader.")
+        instant = clan.recruitment == Clan.Recruitment.ANY or (
+            clan.recruitment == Clan.Recruitment.FIGHTING
+            and (saved_fighting_level(applicant) or 0) >= clan.minimum_fighting
+        )
+        if instant:
+            ClanMember.objects.create(clan=clan, account_id=applicant, player_name=player_name)
+        else:
+            ClanApplication.objects.create(account_id=applicant, clan=clan, player_name=player_name)
+    messages.success(request, "You joined the clan." if instant else "Application sent to the clan leader.")
     return redirect("vigil_clans:detail", clan_id=clan_id)
 
 
@@ -225,3 +235,47 @@ def leave(request):
         membership.delete()
     messages.success(request, "You left the clan.")
     return redirect("vigil_clans:directory")
+
+
+@never_cache
+@require_POST
+@login_required
+def configure(request, clan_id):
+    if not verified(request):
+        return redirect("account_email_verification_sent")
+    with transaction.atomic():
+        clan = get_object_or_404(Clan.objects.select_for_update(), pk=clan_id, owner=request.user)
+        modes = request.POST.getlist("recruitment")
+        if len(modes) != 1 or modes[0] not in Clan.Recruitment.values:
+            return post_error(request, "Choose a recruitment policy.")
+        minimum = None
+        if modes[0] == Clan.Recruitment.FIGHTING:
+            values = request.POST.getlist("minimum_fighting")
+            if len(values) != 1 or re.fullmatch(r"[1-9][0-9]{0,9}", values[0]) is None:
+                return post_error(request, "Enter a whole Fighting level of at least 1.")
+            minimum = int(values[0])
+            if minimum > MAX_FIGHTING_REQUIREMENT:
+                return post_error(request, "That Fighting level is too high.")
+        clan.recruitment = modes[0]
+        clan.minimum_fighting = minimum
+        clan.auto_remove_inactive = request.POST.get("auto_remove_inactive") == "1"
+        clan.save(update_fields=["recruitment", "minimum_fighting", "auto_remove_inactive"])
+    messages.success(request, "Clan settings saved.")
+    return redirect("vigil_clans:detail", clan_id=clan_id)
+
+
+@never_cache
+@require_POST
+@login_required
+def presence(request):
+    if not verified(request):
+        return HttpResponse(status=403)
+    now = timezone.now()
+    # Coalesce writes from multiple tabs. Do not write to the save or expose presence publicly.
+    minimum = now - timedelta(minutes=4)
+    qs = ClanMember.objects.filter(account=request.user, last_seen_at__lt=minimum)
+    if qs.exists():
+        with transaction.atomic():
+            account_lock(request.user.pk)
+            qs.update(last_seen_at=now)
+    return HttpResponse(status=204)

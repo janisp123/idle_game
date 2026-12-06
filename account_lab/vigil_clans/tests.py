@@ -132,3 +132,83 @@ class ClanPreviewTests(TestCase):
         with self.settings(ROOT_URLCONF="vigil_lab.urls"):
             self.assertNotContains(self.client.get("/account-lab/"), 'href="/clans/"')
             self.assertEqual(self.client.get("/clans/").status_code, 404)
+
+    def test_leader_auto_accept_modes_with_below_threshold_manual(self):
+        leader = self.account("leader", 10)
+        low = self.account("low", 1)
+        high = self.account("high", 10)
+        any_level = self.account("anylevel")
+        self.client.force_login(leader)
+        self.post_create("AshVigil")
+        clan = Clan.objects.get()
+        settings_url = reverse("vigil_clans:settings", args=[clan.pk])
+        apply = reverse("vigil_clans:apply", args=[clan.pk])
+        self.client.force_login(low)
+        self.assertEqual(self.client.post(settings_url, {"recruitment": "any"}).status_code, 404)
+        self.client.force_login(leader)
+        self.assertContains(self.client.post(settings_url, {
+            "recruitment": "fighting", "minimum_fighting": "0",
+        }, follow=True), "Enter a whole Fighting level")
+        self.assertContains(self.client.post(settings_url, {
+            "recruitment": "fighting", "minimum_fighting": "10",
+        }, follow=True), "Clan settings saved")
+        self.client.force_login(low)
+        self.assertContains(self.client.post(apply, {"player_name": "Low"}, follow=True),
+                            "Your application is pending")
+        self.assertFalse(ClanMember.objects.filter(account=low).exists())
+        self.client.force_login(high)
+        self.assertContains(self.client.post(apply, {"player_name": "High"}, follow=True),
+                            "You joined the clan")
+        self.assertFalse(ClanApplication.objects.filter(account=high).exists())
+        self.client.force_login(leader)
+        self.client.post(settings_url, {"recruitment": "any"})
+        self.client.force_login(any_level)
+        self.assertContains(self.client.post(apply, {"player_name": "NewPlayer"}, follow=True),
+                            "You joined the clan")
+        self.assertTrue(ClanApplication.objects.filter(account=low, state="pending").exists())
+
+    def test_inactivity_prune_boundary_leader_opt_in_and_active_player(self):
+        from datetime import timedelta
+        from io import StringIO
+        from unittest.mock import patch
+
+        from django.core.management import call_command
+        from django.utils import timezone
+
+        now = timezone.now()
+        leader = self.account("leader", 10)
+        idle = self.account("idle", 1)
+        active = self.account("active", 1)
+        edge = self.account("edge", 1)
+        signed_in = self.account("signedin", 1)
+        self.client.force_login(leader)
+        self.post_create("AshVigil")
+        clan = Clan.objects.get()
+        stale = now - timedelta(days=8)
+        ClanMember.objects.filter(account=leader).update(last_seen_at=stale)
+        for name, user, seen in (("Idle", idle, stale), ("Active", active, stale),
+                                 ("Edge", edge, now - timedelta(days=7)), ("Signed", signed_in, stale)):
+            ClanMember.objects.create(clan=clan, account=user, player_name=name, last_seen_at=seen)
+        get_user_model().objects.filter(pk=signed_in.pk).update(last_login=now)
+        # Reuse an existing signed-in session without updating this fixture's last_login.
+        self.client.force_login(active)
+        get_user_model().objects.filter(pk=active.pk).update(last_login=stale)
+        presence = reverse("vigil_clans:presence")
+        self.assertEqual(self.client.get(presence).status_code, 405)
+        self.assertEqual(self.client.post(presence).status_code, 204)
+        out = StringIO()
+        with patch("vigil_clans.management.commands.prune_inactive_clan_members.timezone.now", return_value=now):
+            call_command("prune_inactive_clan_members", apply=True, stdout=out)
+            self.assertEqual(clan.members.count(), 5)
+            self.client.force_login(leader)
+            self.client.post(reverse("vigil_clans:settings", args=[clan.pk]), {
+                "recruitment": "manual", "auto_remove_inactive": "1",
+            })
+            get_user_model().objects.filter(pk=leader.pk).update(last_login=stale)
+            call_command("prune_inactive_clan_members", stdout=out)
+            self.assertIn("eligible: 1", out.getvalue())
+            self.assertEqual(clan.members.count(), 5)
+            call_command("prune_inactive_clan_members", apply=True, stdout=out)
+            self.assertFalse(ClanMember.objects.filter(account=idle).exists())
+            self.assertEqual(clan.members.count(), 4)
+            self.assertEqual(PlayerSave.objects.get(owner=idle).revision, 1)
