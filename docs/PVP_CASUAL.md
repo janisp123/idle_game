@@ -24,3 +24,17 @@ Before calling it playable, verify with two independent signed-in test accounts:
 - Only publish a chosen public nickname and the necessary ranking values. Use explicit opt-in; the existing private profile display name is not consent to publish it. No reward payouts or competitive ranking claims while builds and levels are based only on browser-reported saves. Verify authoritative progress before trusting level ranks, and verify both match outcome and eligible rosters for competitive PvP ranks.
 
 Do not make either board a prerequisite for the basic casual queue. The first public version of each board needs separate trust/privacy review.
+
+## Synthetic account queue slice
+
+An isolated Django app is enabled only by `vigil_lab.pvp.lab_settings`. Production settings and routes do not load it. Two-minute waiting tickets are explicitly joined, refreshed, or cancelled. One lock serializes assignment; paired participants reconnect to the same match ID for an hour. Neither queue responses nor the participant-only match lookup expose profile identity. There is no public battle result or real queue yet.
+
+In the existing disposable account-lab virtualenv, run from repository root:
+
+```sh
+tmp=$(mktemp -d)
+VIGIL_DISPOSABLE_ACCOUNTS=1 VIGIL_PVP_TEST_DB="$tmp/test.sqlite3" PYTHONPATH=account_lab \
+  python -m django test vigil_lab.pvp.tests --settings=vigil_lab.pvp.lab_settings --noinput
+```
+
+The account queue tests cover concurrent joins, rejoining/expiry/cancellation, random selection, CSRF, match privacy and absence of game-save writes. SQLite results do not prove the production PostgreSQL lane. Next: freeze only the relevant roster from each account, bind it to the paired match, run the checked engine once, return the result to both participants, and add the Join/Leave UI in the disposable lab. Constrain worker execution before considering production.
