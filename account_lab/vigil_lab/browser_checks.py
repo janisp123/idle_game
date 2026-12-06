@@ -58,6 +58,12 @@ class AccountBrowserCheck(LiveServerTestCase):
                 page.on("response", log_response)
                 page.on("pageerror", lambda error: errors.append(str(error)[:250]))
                 page.on("console", lambda message: errors.append(message.text[:250]) if message.type == "error" else None)
+                # Prove startup sync without relying on the regular 15 s upload.
+                page.add_init_script("""(() => {
+                    const set = window.setInterval.bind(window);
+                    window.setInterval = (fn, delay, ...args) =>
+                        location.pathname === "/account-lab/" && delay === 15000 ? 0 : set(fn, delay, ...args);
+                })()""")
                 response = page.goto(self.live_server_url + "/accounts/login/")
                 self.assertEqual(response.status, 200)
                 page.locator('input[name="login"]').fill(email)
@@ -130,8 +136,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             desktop.get_by_role("button", name="Save name").click()
             expect(desktop.locator("#accountName")).to_have_text("Gold Warden")
             expect(frame.locator("main.manager-shell")).to_be_visible()
-            with desktop.expect_response(lambda r: "/api/save/" in r.url and r.request.method == "PUT" and r.ok):
-                desktop.locator("#saveAccount").click()
+            expect(desktop.locator("#accountStatus")).to_contain_text("Saved to account", timeout=10000)
             stored = desktop.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")
             self.assertGreater(stored["revision"], 0)
             self.assertIsNone(stored["snapshot"]["managerClock"])
