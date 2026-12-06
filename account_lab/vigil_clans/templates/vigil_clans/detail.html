@@ -52,11 +52,11 @@
   <section id="applications">
     <h2>Applications ({{ pending.paginator.count }})</h2>
     <ol>{% for entry in pending %}
-      <li><span>{{ entry.player_name }}</span>
+      <li><span>{{ entry.public_name }}</span>
         <form action="{% url 'vigil_clans:decide' clan.pk entry.pk %}" method="post">
           {% csrf_token %}
-          <button type="submit" name="decision" value="accept" aria-label="Accept {{ entry.player_name }}">Accept</button>
-          <button type="submit" name="decision" value="decline" aria-label="Decline {{ entry.player_name }}">Decline</button>
+          <button type="submit" name="decision" value="accept" aria-label="Accept {{ entry.public_name }}">Accept</button>
+          <button type="submit" name="decision" value="decline" aria-label="Decline {{ entry.public_name }}">Decline</button>
         </form>
       </li>
     {% empty %}<li>No pending applications.</li>{% endfor %}</ol>
@@ -76,13 +76,14 @@
       {% if clan.recruitment == "any" %}<p>This clan accepts all verified players instantly.</p>
       {% elif clan.recruitment == "fighting" %}<p>Fighting level {{ clan.minimum_fighting }}+ joins instantly. Other applications go to the leader.</p>
       {% endif %}
+      {% if player_has_name %}
       <form action="{% url 'vigil_clans:apply' clan.pk %}" method="post">
         {% csrf_token %}
-        <label for="player-name">Public player name</label>
-        <input id="player-name" name="player_name" maxlength="{{ max_name }}" pattern="[A-Za-z0-9]+" required aria-describedby="public-name-note">
-        <p id="public-name-note">Shown to the leader and listed in the roster if accepted. Use letters and numbers, not your email.</p>
         <button type="submit">Apply to clan</button>
       </form>
+      {% else %}
+      <p><a href="/account-lab/#accountPanel">Set your public player name in Account</a> before applying.</p>
+      {% endif %}
     {% endif %}
   </section>
   {% endif %}

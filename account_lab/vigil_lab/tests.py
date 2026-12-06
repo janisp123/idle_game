@@ -277,7 +277,7 @@ class AccountHeaderTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(first)
         page = client.get("/account-lab/")
-        data = {"player_name": "Zelta Sargs",
+        data = {"player_name": "ZeltaSargs",
                 "profile_context": page.context["profile_context"]}
         self.assertEqual(client.post("/account-lab/", data).status_code, 403)
         token = re.search(rb'name="csrfmiddlewaretoken" value="([^"]+)"', page.content)[1].decode()
@@ -286,13 +286,49 @@ class AccountHeaderTests(TestCase):
             from urllib.parse import urlencode
             return client.post("/account-lab/", urlencode(fields),
                                content_type="application/x-www-form-urlencoded")
-        self.assertEqual(submit(data).json(), {"player_name": "Zelta Sargs"})
+        self.assertEqual(submit(data).json(), {"player_name": "ZeltaSargs"})
         self.assertEqual(submit({**data, "player_name": "x" * 33}).status_code, 400)
         self.assertEqual(submit({**data, "player_name": "ab\u202ecd"}).status_code, 400)
         self.assertEqual(submit({**data, "user_id": second.pk}).status_code, 400)
         self.assertEqual(submit({**data, "profile_context": "old"}).status_code, 409)
         first.refresh_from_db()
         second.refresh_from_db()
-        self.assertEqual(first.first_name, "Zelta Sargs")
+        self.assertEqual(first.first_name, "")
+        self.assertEqual(first.vigil_public_name.display_name, "ZeltaSargs")
         self.assertEqual(first.email, "name-a@example.test")
         self.assertEqual(second.first_name, "")
+        self.assertFalse(hasattr(second, "vigil_public_name"))
+
+    def test_public_name_is_unique_case_insensitive_write_once_and_screened(self):
+        a = account("one@example.test")
+        b = account("two@example.test")
+        ca, cb = Client(), Client()
+        ca.force_login(a)
+        cb.force_login(b)
+        for browser, name, status, code in (
+            (ca, "Admin", 400, "blocked_player_name"),
+            (ca, "Shit42", 400, "blocked_player_name"),
+            (ca, "a@example.test", 400, "invalid_player_name"),
+            (ca, "IronWarden", 200, None),
+            (cb, "ironwarden", 409, "player_name_taken"),
+            (ca, "DifferentName", 409, "player_name_locked"),
+            (ca, "IRONWARDEN", 200, None),
+        ):
+            with self.subTest(name=name):
+                from urllib.parse import urlencode
+                page = browser.get("/account-lab/")
+                result = browser.post("/account-lab/", urlencode({
+                    "player_name": name, "profile_context": page.context["profile_context"],
+                    "csrfmiddlewaretoken": "fixture",
+                }), content_type="application/x-www-form-urlencoded")
+                self.assertEqual(result.status_code, status)
+                if code:
+                    self.assertEqual(result.json()["error"], code)
+                else:
+                    self.assertEqual(result.json()["player_name"], "IronWarden")
+        fresh = Client()
+        login(fresh, a.email)
+        page = fresh.get("/account-lab/")
+        self.assertContains(page, 'id="lockedPlayerName"')
+        self.assertNotContains(page, 'id="playerNameForm"')
+        self.assertContains(page, "IronWarden")
