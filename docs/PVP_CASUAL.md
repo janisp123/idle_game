@@ -1,0 +1,17 @@
+# Casual random PvP
+
+Owner request, 2026-12-06. Join PvP queues the signed-in player. If there are no other willing players, show Waiting and let the player leave the queue. With one eligible opponent, pair them; with more than one, choose uniformly among eligible accounts. Never add an NPC, match the same account, or match someone just because they are online.
+
+## First playable target
+
+- Reuse the current Battle Group engine; one automatic battle after pairing, not another player input loop. Keep it casual: no changes to saves, offline upgrades, rank, XP, gear or rewards. No names or emails are needed for the first version.
+- Require verified sign-in; freeze only the necessary battle data, not a public copy of the account save. Withdraw or expire abandoned tickets. The presence count and matchmaking are separate.
+- A server transaction must claim both eligible tickets exactly once before running the match. Repeat requests and two devices must return the same assignment; lock in fixed order or serialize the small matchmaking operation, enforce one active entry per account, and return no other tickets or accounts. No client decides which account is paired, supplies the winner, or edits preexisting saves.
+- Resolve with the existing engine and a server-generated seed. The current VPS app image is Python-only; evaluate a bounded execution route using the existing JS code without adding a separate permanent service. Existing browser saves are not proof that progression was legitimately earned: no competitive rankings or rewards until that trust gap is resolved.
+- Expose only queue state and the player's own match result. Preserve private roster choices unless a battle view explicitly needs a specific combat attribute. Keep queue or result retention bounded. Review isolated execution, match race/retry, authorization and any migration before turning on production.
+
+## Offline first slice
+
+`node --test tools/test_pvp_casual.mjs` exercises the eligible opponent draw and one deterministic battle using two synthetic in-memory rosters. It does not create queues or matches on the live game, implement the public endpoint/UI, or establish production readiness.
+
+Before calling it playable, verify with two independent signed-in test accounts: one waits, a second joins and both see one consistent result, four demonstrate random selection without duplicates, cancellation and expiry stay out of future matches, and unpaired users cannot read results. Existing saves and rewards remain unchanged.
