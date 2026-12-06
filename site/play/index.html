@@ -1,15 +1,17 @@
 <!doctype html>
-<html lang="en" data-vigil-theme="grim">
+<html lang="en" data-vigil-theme="blue">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101013">
+<meta name="theme-color" content="#0b131f">
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
 <link rel="stylesheet" href="./manager-ui.css?v=arena-roster-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
+<link rel="stylesheet" href="./vigil-style.css">
+<script type="module" src="./vigil-style.mjs"></script>
 <script type="importmap">
 {
   "imports": {
@@ -67,7 +69,7 @@
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
-<header class="manager-top"><a href="../">✣ THE LONG VIGIL</a><span id="saveStatus" role="status">Loading…</span></header>
+<header class="manager-top"><a href="../">✣ THE LONG VIGIL</a><div class="vigil-top-actions"><button type="button" id="vigilStyle" aria-label="Grimdark visual style" aria-pressed="false" hidden>Style: Blue</button><span id="saveStatus" role="status">Loading…</span></div></header>
 <main id="game" class="manager-shell">
 <header class="manager-heading"><div><p class="eyebrow">THE ARENA · ALPHA</p><h1 id="character-heading">Your Battle Group</h1></div><strong id="coinWallet">0 coins</strong></header>
 <p id="migrationNotice" role="status" hidden></p>
