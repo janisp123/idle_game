@@ -163,5 +163,6 @@ enqueue(()=>{
  // Only remove this game's retired keys after a valid new-epoch save exists.
  if(!accountLab)for(const key of RETIRED_MANAGER_KEYS)managerStorage.removeItem(key);
  lastVisible=document.visibilityState!=="hidden";$("saveStatus").setAttribute("data-game-ready","true");text("saveStatus",savedLabel);
+ if(accountLab)window.parent.postMessage("vigil:account-game-ready",window.location.origin);
 });
 setInterval(tick,500);
