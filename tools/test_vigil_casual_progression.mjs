@@ -88,3 +88,22 @@ test("the roster smith's lower prices do not grant higher grades early or touch 
  assert.equal(upgraded.group.member1.classes[owner.selected].equipment.sword_shield.quality,"masterwork");
  assert.equal(upgraded.spent+upgraded.coins,maxWallet);
 });
+
+test("returning player donates the clan share before the smith can spend the balance",()=>{
+ const initial=enterArena(newArenaManager(now,true),now,fixed,now).state;
+ initial.alphaClan.rewardCursor=9;
+ const at=now+300_000;
+ let settled=settleManagerOffline(initial,at,fixed).state;
+ const donation=settled.alphaClan.donated-initial.alphaClan.donated;
+ const cost=24; // First missing armour piece.
+ assert.ok(donation>0&&settled.coins<cost,"fixture must include a clan share and room to position the wallet");
+ initial.coins=cost-settled.coins-1;
+ settled=settleManagerOffline(initial,at,fixed).state;
+ const returned=enterArena(initial,at,fixed,at);
+ const expected=upgradeBattleGroup(settled.battleGroup,settled.coins,returned.state.skills.fighting.level);
+ const withoutDonation=upgradeBattleGroup(settled.battleGroup,settled.coins+donation,returned.state.skills.fighting.level);
+ assert.ok(withoutDonation.spent>expected.spent,"fixture must distinguish gross from net purchases");
+ assert.equal(returned.state.alphaClan.donated,settled.alphaClan.donated);
+ assert.equal(returned.autoEquipment.spent,expected.spent);
+ assert.equal(returned.state.coins,settled.coins-expected.spent);
+});
