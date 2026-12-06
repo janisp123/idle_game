@@ -1,15 +1,17 @@
 <!doctype html>
-<html lang="en" data-vigil-theme="grim">
+<html lang="en" data-vigil-theme="blue">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101013">
+<meta name="theme-color" content="#0b131f">
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
 <link rel="stylesheet" href="./manager-ui.css?v=arena-roster-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
+<link rel="stylesheet" href="./vigil-style.css">
+<script type="module" src="./vigil-style.mjs"></script>
 <script type="importmap">
 {
   "imports": {
@@ -67,9 +69,9 @@
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
-<header class="manager-top"><a href="../">✣ THE LONG VIGIL</a><span id="saveStatus" role="status">Loading…</span></header>
+<header class="manager-top"><a href="../">✣ THE LONG VIGIL</a><div class="vigil-top-actions"><span id="saveStatus" role="status">Loading…</span></div></header>
 <main id="game" class="manager-shell">
-<header class="manager-heading"><div><p class="eyebrow">THE ARENA · ALPHA</p><h1 id="character-heading">Your Battle Group</h1></div><strong id="coinWallet">0 coins</strong></header>
+<header class="manager-heading"><div><p class="eyebrow">THE ARENA · ALPHA</p><h1 id="character-heading">Your Battle Group</h1></div><div class="vigil-heading-actions"><button type="button" id="vigilStyle" aria-label="Grimdark visual style" aria-pressed="false" hidden>Style: Blue</button><strong id="coinWallet">0 coins</strong></div></header>
 <p id="migrationNotice" role="status" hidden></p>
 <div class="manager-grid">
 <section class="manager-card arena-card" aria-labelledby="arenaHeading">
@@ -118,7 +120,7 @@
 <summary id="battleAnalyticsHeading">Battle Analytics</summary>
 <div class="choice-grid two" id="battleAnalyticsScope"></div><div id="battleAnalyticsBody"></div>
 </details>
-<details id="alphaClanPanel" class="manager-card stats-card" aria-labelledby="clanHeading"><summary id="clanHeading">✦ Clan — The Ashen Covenant</summary><p class="quiet">Alpha test clan · Automatically joined on login. Your clan progress is local to this browser; no shared roster or treasury yet.</p><p id="clanMembership" role="status" class="quiet">Loading clan membership…</p><div class="line"><span>Local clan treasury</span><strong id="clanTreasury">—</strong></div><p id="clanDonated" class="quiet"></p><p class="quiet">Every tenth positive arena coin reward goes automatically to the clan warehouse.</p><progress id="clanDonationProgress" max="10" value="0" aria-label="Rewards toward next clan contribution"></progress><p id="clanDonationStatus" class="quiet" role="status"></p><h3>Buildings</h3><div id="clanBuildings" class="clan-buildings"></div><p id="clanConstruction" role="status" class="quiet"></p><h3>Clan combat bonuses</h3><div id="clanBonuses" class="skill-list"></div><h3>Weekly clan raid</h3><p id="clanRaidStatus" class="quiet" role="status"></p><button id="clanJoinRaid" type="button" disabled>Join Raid</button><p class="quiet">Local alpha: allied groups are simulated, not other online players. Registration freezes your current group. Raid resolves at the weekly cutoff on your next visit.</p>
+<details id="alphaClanPanel" class="manager-card stats-card" aria-labelledby="clanHeading"><summary id="clanHeading">✦ Clan</summary><p class="quiet">Join or found a real clan from your account. Guest play does not join any clan automatically.</p><a id="openRealClans" href="https://idlegame.paegle.dev/clans/" target="_blank" rel="noopener noreferrer">Open clan directory ↗</a>
 <details id="clanWarsPanel" class="future-clan-panel" aria-labelledby="clanWarsHeading"><summary id="clanWarsHeading">Clan Wars <span class="future-status">Coming soon</span></summary><p class="quiet">Clan-versus-clan warfare is not available yet.</p></details></details>
 <details id="pvpPanel" class="manager-card future-panel" aria-labelledby="pvpHeading"><summary id="pvpHeading">PvP <span class="future-status">Coming soon</span></summary><p class="quiet">Player-versus-player battles are not available yet.</p></details>
 <details id="leaderboardPanel" class="manager-card future-panel" aria-labelledby="leaderboardHeading"><summary id="leaderboardHeading">Leaderboard <span class="future-status">Coming soon</span></summary><p class="quiet">Player and clan rankings are not available yet.</p></details>
@@ -128,7 +130,7 @@
 <details id="alphaTools" class="manager-card stats-card" hidden>
 <summary>Alpha testing tools</summary>
 <p class="quiet">Local developer tools. Not normal gameplay.</p>
-<div class="choice-grid two"><button id="alphaMaxStats" type="button">Max stats</button><button id="alphaCoins" type="button">+100,000 coins</button><button id="alphaDay" type="button">Test 24 hours idle</button><button id="alphaSpeed" type="button" aria-pressed="false">Speed ×10</button><button id="alphaReset" type="button">Reset progress</button><button id="alphaClanRaid" type="button" disabled>Test registered clan raid</button></div>
+<div class="choice-grid two"><button id="alphaMaxStats" type="button">Max stats</button><button id="alphaCoins" type="button">+100,000 coins</button><button id="alphaDay" type="button">Test 24 hours idle</button><button id="alphaSpeed" type="button" aria-pressed="false">Speed ×10</button><button id="alphaReset" type="button">Reset progress</button></div>
 <p id="alphaStatus" role="status" class="quiet"></p>
 </details>
 </div>

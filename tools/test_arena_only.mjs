@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newArenaManager,newBattleGroupManager,enableArenaOnly,readManagerGame,settleManagerLive,settleManagerOffline,enterManagerGame,assignManagerWork,chooseManagerGroupClass} from "../site/play/manager-lanes.mjs";
 import {xpToNextLevel} from "../site/play/engine.mjs";
+import {enterArena, enterArenaWithoutTestClan, readArenaManager, retireTestClan, settleArenaLive, startArenaRaid} from "../site/play/arena-manager.mjs";
+import {groupCoinRatio} from "../site/play/battle-group-timeline.mjs";
 const now=2026112700,rand=()=>.5;
 const noWork=s=>{assert.equal(s.arenaOnly,true);assert.equal(s.managerWork,undefined);assert.equal(s.overlapParity,undefined);assert.ok(Object.values(s.items).every(v=>v===0));};
 test("new arena-only game earns only fighting effort, experience and actual prizes",()=>{
@@ -37,10 +39,8 @@ test("offline cap freezes earned rewards, no noncombat catch-up and automatic fi
  const c=chooseManagerGroupClass(b,"member1","human","Rogue","trickblade",b.settledAtMs,rand).state;noWork(c);assert.ok(readManagerGame(JSON.stringify(c)));
 });
 
-import {readArenaManager,settleArenaLive,enterArena} from "../site/play/arena-manager.mjs";
 test("public arena adapter migrates old saves and refuses legacy work settlement",()=>{const old=newBattleGroupManager(now);assert.throws(()=>settleArenaLive(old,now+10000,rand),/arena-only/);const s=readArenaManager(JSON.stringify(old));noWork(s);const n=enterArena(s,now+20000,rand).state;noWork(n);assert.equal(n.skills.hunting.xp,0);assert.equal(n.groupAnalytics.all.ms,20000);});
 
-import {startArenaRaid} from "../site/play/arena-manager.mjs";
 import {RAID_BUFF_MS,raidBonus,raidVictoryBuff} from "../site/play/raid-rules.mjs";
 import {raidResult} from "../site/play/raid-session.mjs";
 import {alphaMaxStats} from "../site/play/alpha-tools.mjs";
@@ -176,4 +176,31 @@ test("a running arena bout retains its original caster gear until the next live 
  assert.equal(afterBoundary.combatSession.prizeCursor,1);
  assert.equal(afterBoundary.combatSession.staffEquipment,true);
  assert.equal(afterBoundary.combatSession.players.member4.loadout,"staff");
+});
+
+test("public arena retires only the local test clan and stops its deductions",()=>{
+ const fresh=newArenaManager(now,true);
+ assert.equal(enterArenaWithoutTestClan(fresh,now,rand).state.alphaClan,undefined);
+ const legacy=enterArena(fresh,now,rand).state;
+ const snapshot={bank:1,combat:{hp:0,defence:0,damage:0,accuracy:0,healing:0}};
+ const old={...legacy,coins:42,alphaClan:{...legacy.alphaClan,treasury:17,donated:17},
+   combatSession:{...legacy.combatSession,clanSnapshot:snapshot,coinRemainder:200}};
+ const retired=retireTestClan(old);
+ assert.equal(retired.alphaClan,undefined);
+ assert.equal(retired.combatSession.clanSnapshot,undefined);
+ assert.equal(retired.combatSession.coinRemainder,Math.floor(200*groupCoinRatio(retired.combatSession)/groupCoinRatio(old.combatSession)));
+ assert.deepEqual(retired.retiredTestClan,old.alphaClan);
+ assert.equal(retired.coins,old.coins);
+ assert.deepEqual(retired.skills,old.skills);
+ assert.deepEqual(retired.battleGroup,old.battleGroup);
+ const reload=readArenaManager(JSON.stringify(retired));
+ assert.ok(reload,"a retired save remains readable");
+ assert.deepEqual(reload.retiredTestClan,old.alphaClan);
+ const offline=enterArenaWithoutTestClan(reload,now+60000,rand);
+ const live=settleArenaLive(offline.state,now+62000,rand);
+ for(const result of [offline,live]){
+   assert.equal(result.state.alphaClan,undefined);
+   assert.deepEqual(result.state.retiredTestClan,old.alphaClan);
+   assert.ok(result.reports.every(report=>!report.clanDonation));
+ }
 });

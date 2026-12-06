@@ -1,5 +1,5 @@
 import {xpToNextLevel} from "./engine.mjs?v=raid-001";
-import {newArenaManager,readArenaManager,enterArena,settleArenaLive,chooseArenaClass,chooseArenaStance,startArenaRaid,startArenaTower,chooseArenaPreferences,chooseClanPriority,chooseClanRaid,testClanRaid} from "./arena-manager.mjs?v=raid-001";
+import {newArenaManager,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,chooseArenaStance,startArenaRaid,startArenaTower,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
 import {createGroupEditor} from "./battle-group-editor.mjs?v=individual-stats-001";
 import {renderGroupAnalytics} from "./battle-group-analytics-view.mjs?v=group-006";
 import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
@@ -14,7 +14,6 @@ import {ALPHA_TOOLS_ENABLED,alphaTime,parseAlphaClock,setAlphaSpeed,advanceAlpha
 import {renderGroupProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {GROUP_ARENAS} from "./arenas.mjs?v=bal-002";
 import {preferenceUnlockAt} from "./arena-preferences.mjs";
-import {ALPHA_CLAN,CLAN_BUILDINGS,CLAN_CONSTRUCTION,CLAN_STATS,clanBonuses,buildingCost,buildingDuration,clanWeek,clanWeekEnd} from "./alpha-clan.mjs";
 const accountLab=window.parent!==window&&location.pathname==="/lab-game/index.html";
 if(accountLab) document.querySelector(".manager-top").hidden=true;
 const managerStorage=accountLab?sessionStorage:localStorage;
@@ -65,42 +64,13 @@ function renderPreferences(){
 }
 for(const arena of GROUP_ARENAS){const b=node("button");b.type="button";b.dataset.zone=arena.id;b.style.minHeight="44px";b.addEventListener("click",()=>{if(!state||Date.now()<preferenceUnlockAt(state.arenaPreferences))return;const i=preferenceDraft.indexOf(arena.id);if(i>=0)preferenceDraft.splice(i,1);else if(preferenceDraft.length<3)preferenceDraft.push(arena.id);renderPreferences();});$("arenaPreferenceChoices").append(b);}
 $("arenaPreferenceSave").addEventListener("click",()=>{const selected=[...preferenceDraft];choose((s,t)=>Date.now()<preferenceUnlockAt(s.arenaPreferences)?{state:s,reports:[]}:chooseArenaPreferences(s,selected,t));});
-const clanCards={};
-for(const [id,b] of Object.entries(CLAN_BUILDINGS)){
- const card=node("section"),heading=node("h3",b.name),description=node("p"),meter=node("progress"),action=node("button");
- card.className="clan-building";description.className="quiet";meter.max=b.max;meter.value=0;meter.setAttribute("aria-label",b.name+" level");card.append(heading,meter,description);
- if(CLAN_CONSTRUCTION.includes(id)){action.type="button";action.textContent="Set priority";action.disabled=true;action.addEventListener("click",()=>choose((s,t)=>chooseClanPriority(s,id,t)));card.append(action);}
- $("clanBuildings").append(card);clanCards[id]={heading,description,meter,action};
-}
-function renderClan(){
- const c=state.alphaClan;if(!c)return;
- const b=clanBonuses(c),now=Date.now(),w=clanWeek(now),q=c.construction;
- text("clanMembership","Member · 1 local tester · "+b.members+" available member slots");
- text("clanTreasury",fmt(c.treasury)+" coins");text("clanDonated","Your total contributions: "+fmt(c.donated)+" coins");
- text("clanDonationStatus",c.rewardCursor+"/10 rewards · next donation in "+(ALPHA_CLAN.rewardInterval-c.rewardCursor)+" positive coin rewards.");$("clanDonationProgress").value=c.rewardCursor;
- for(const [id,d] of Object.entries(CLAN_BUILDINGS)){
-  const level=c.levels[id],card=clanCards[id],max=level===d.max;
-  card.heading.textContent=d.name+" · "+level+"/"+d.max;card.meter.value=level;
-  const effect=id==="barracks"?b.members+" member slots":id==="bank"?"+"+b.coins+"% arena coins":id==="training"?"+"+b.xp+"% Fighting XP":id==="portal"?level+" raids cleared":"Permanent combat bonuses";
-  card.description.textContent=effect+(id==="portal"||max?"": " · Next: "+fmt(buildingCost(id,level+1))+" coins / "+buildingDuration(id,level+1)/86400000+"d");
-  if(CLAN_CONSTRUCTION.includes(id)){card.action.disabled=max;card.action.setAttribute("aria-pressed",String(c.priority===id));card.action.textContent=c.priority===id?"Priority selected":"Set priority";}
- }
- text("clanConstruction",q?CLAN_BUILDINGS[q.id].name+" → Lv "+q.level+" · "+Math.max(0,Math.ceil((q.end-now)/3600000))+"h left":"Construction idle · waiting for treasury funds or all buildings complete");
- renderList($("clanBonuses"),CLAN_STATS.map(k=>[title(k)+" (Armoury + Portal)","+"+b.armoury[k]+"% + "+b.portal[k]+"%"]));
- const raid=c.raid;
- text("clanRaidStatus",c.levels.portal===50?"All 50 raids cleared": "Raid "+(c.levels.portal+1)+"/50 · "+(raid.joinedWeek!==null?"Registered · "+Math.max(0,Math.ceil((clanWeekEnd(raid.joinedWeek)-now)/3600000))+"h to cutoff":raid.lastWeek!==null&&raid.lastWeek>=w?"Attempt completed this week":"Registration open")+(raid.lastOutcome?" · Last: "+raid.lastOutcome:""));
- $("clanJoinRaid").disabled=Object.values(state.battleGroup).some(m=>m.recruitment?.active===false)||c.levels.portal===50||raid.joinedWeek!==null||raid.lastWeek!==null&&raid.lastWeek>=w;
- $("alphaClanRaid").disabled=raid.joinedWeek===null;
-}
-$("clanJoinRaid").addEventListener("click",()=>choose((s,t)=>chooseClanRaid(s,t)));
-$("alphaClanRaid").addEventListener("click",()=>{if(ALPHA_TOOLS_ENABLED)alpha(s=>testClanRaid(s,s.settledAtMs),"Registered local clan raid simulated.");});
 $("towerAttempt").addEventListener("click",()=>choose((s,t)=>startArenaTower(s,t)));
 function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; text("towerHighest","Highest cleared floor: "+t.highest);text("towerNext","Next floor: "+next+" · "+(next<=50?"Raid unlocks every 10 floors":"Endless challenge"));text("towerLast",t.last?"Floor "+t.last.floor+" · "+t.last.outcome+(t.last.coins?" · +"+fmt(t.last.coins)+" coins":""):"No tower attempts yet.");$("towerAttempt").disabled=Boolean(run||state.raidRun);$("towerAttempt").textContent=run?"Fighting floor "+run.floor:"Attempt floor "+next;$("towerFight").hidden=!run;const left=run?Math.max(0,run.startedAtMs+TOWER_ATTEMPT_MS-state.settledAtMs):0;text("towerFightStatus",run?"Tower floor "+run.floor+" · "+Math.ceil(left/1000)+"s remaining":"");$("towerFightProgress").value=run?100*(1-left/TOWER_ATTEMPT_MS):0;}
 function render(){
  if(!state)return;
  text("character-heading",state.name==="Wanderer"?"Your Battle Group":state.name);
  text("coinWallet",fmt(state.coins)+" coins");
- editor.render(state.battleGroup);renderPreferences();renderClan();
+ editor.render(state.battleGroup);renderPreferences();
  text("arenaStage","Arena difficulty: "+ITEM_GRADES[state.combatSession?.rank?.grade??cloneRewardGrade(state.skills.fighting.level)]);text("fightingLevel","Fighting Lv "+state.skills.fighting.level);meter("fightingXP",state.skills.fighting);
  text("arenaNext", "Automatic matchmaking · Teamwork Lv "+state.teamwork.level);
  $("groupProgressOverview").hidden=false;if($("progressPanel").open)renderGroupProgress($("groupProgressOverview"),state.battleGroup);
@@ -128,13 +98,14 @@ function savedClock(raw){
 function commit(out,entry=false,newClock=clock){
  if(blocked)throw Error("Save cannot be read. Original data retained.");
  const current=managerStorage.getItem(saveKey);
- if(current!==stored){const newer=readArenaManager(current);if(!newer)throw Error("Save changed in another tab");const nextClock=savedClock(current);state=newer;arenaView.reset();stored=current;clock=nextClock;lastVisible=false;render();return false;}
- const serialized=JSON.stringify({...out.state,managerClock:newClock});
+ if(current!==stored){const newer=retireTestClan(readArenaManager(current));if(!newer)throw Error("Save changed in another tab");const nextClock=savedClock(current);state=newer;arenaView.reset();stored=current;clock=nextClock;lastVisible=false;render();return false;}
+ const savedState=retireTestClan(out.state);
+ const serialized=JSON.stringify({...savedState,managerClock:newClock});
  if(!out.state.arenaOnly||!readArenaManager(serialized))throw Error("Candidate save failed validation");
  if(newClock!==null&&!parseAlphaClock(newClock))throw Error("Candidate clock failed validation");
  // No separate clock write: quota failure leaves both old values intact.
  managerStorage.setItem(saveKey,serialized);stored=serialized;
- const before=state,opening=state?.coins??0;state=out.state;clock=newClock;
+ const before=state,opening=state?.coins??0;state=savedState;clock=newClock;
  arenaView.committed(before,out,entry);publish(out,entry,opening);render();text("saveStatus",savedLabel);return true;
 }
 function settleForAction(){return lastVisible&&document.visibilityState!=="hidden"?settleArenaLive(state,now()):enterArena(state,now());}
@@ -157,9 +128,10 @@ window.addEventListener("pagehide",()=>{lastVisible=false;});
 window.addEventListener("storage",e=>{if(e.key===saveKey){lastVisible=false;}});
 enqueue(()=>{
  stored=managerStorage.getItem(saveKey);
- if(stored){state=readArenaManager(stored);if(!state){blocked=true;throw Error("Manager save is unreadable; no data has been overwritten.");}try{clock=savedClock(stored);}catch(error){blocked=true;throw error;}}
+ let retired=false;
+ if(stored){const loaded=readArenaManager(stored);state=retireTestClan(loaded);retired=state!==loaded;if(!state){blocked=true;throw Error("Manager save is unreadable; no data has been overwritten.");}try{clock=savedClock(stored);}catch(error){blocked=true;throw error;}}
  else{clock=null;state=newArenaManager(Date.now(),true);}
- if(!stored||!state.alphaClan||state.settledAtMs<now()){if(!commit(enterArena(state,now()),true))return;}else render();
+ if(!stored||retired||state.settledAtMs<now()){if(!commit(enterArena(state,now()),true))return;}else render();
  // Only remove this game's retired keys after a valid new-epoch save exists.
  if(!accountLab)for(const key of RETIRED_MANAGER_KEYS)managerStorage.removeItem(key);
  lastVisible=document.visibilityState!=="hidden";$("saveStatus").setAttribute("data-game-ready","true");text("saveStatus",savedLabel);
