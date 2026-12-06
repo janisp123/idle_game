@@ -26,6 +26,9 @@
           </div>
           <p id="playerNameStatus" role="status"></p>
         </form>
+        {% url 'vigil_clans:directory' as clan_directory %}
+        {% url 'vigil_clans:presence' as clan_presence %}
+        {% if clan_directory %}<p><a href="{{ clan_directory }}" data-clan-presence="{{ clan_presence }}">Clans</a></p>{% endif %}
         <p id="accountStatus" role="status">Loading account save…</p>
         <div class="vigil-row">
           <button id="saveAccount" type="button" disabled>Sync save</button>

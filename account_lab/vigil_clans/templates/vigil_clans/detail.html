@@ -1,0 +1,89 @@
+{% extends "vigil_clans/base.html" %}
+{% block heading %}<header class="identity">
+  <span class="crest" aria-hidden="true">◆</span><div>
+    <h1>{{ clan.name }}</h1><p>The Long Vigil · {{ members.paginator.count }} member{{ members.paginator.count|pluralize }}</p>
+  </div>
+</header>{% endblock %}
+{% block content %}
+  <nav class="tabs" aria-label="Clan window sections">
+    <a href="{% url 'vigil_clans:directory' %}">All clans</a>
+    <a href="#members">Members</a>
+    {% if may_review %}<a href="#applications">Applications</a>{% endif %}
+  </nav>
+  <section class="roster" id="members">
+    <h2>Members ({{ members.paginator.count }})</h2>
+    <div class="inset-list">
+      <table class="inset-table" aria-label="Clan roster">
+        <thead><tr><th scope="col">Name</th><th scope="col">Rank</th></tr></thead>
+        <tbody>
+        {% for member in members %}
+          <tr><td>{{ member.public_name }}</td>
+          <td>{% if member.account_id == clan.owner_id %}<span class="role-tag leader">Leader</span>{% else %}<span class="role-tag">Member</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="2">No members.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <nav class="page-nav" aria-label="Member pages">
+      {% if members.has_previous %}<a href="?page={{ members.previous_page_number }}{% if pending %}&amp;applications={{ pending.number }}{% endif %}">Previous members</a>{% endif %}
+      {% if members.has_next %}<a href="?page={{ members.next_page_number }}{% if pending %}&amp;applications={{ pending.number }}{% endif %}">More members</a>{% endif %}
+    </nav>
+  </section>
+  {% if may_review %}
+  <details>
+    <summary>Clan settings</summary>
+    <section>
+      <form action="{% url 'vigil_clans:settings' clan.pk %}" method="post">
+        {% csrf_token %}
+        <label for="recruitment">Recruitment</label>
+        <select id="recruitment" name="recruitment">
+          <option value="manual"{% if clan.recruitment == "manual" %} selected{% endif %}>Review every application</option>
+          <option value="any"{% if clan.recruitment == "any" %} selected{% endif %}>Auto-accept any level</option>
+          <option value="fighting"{% if clan.recruitment == "fighting" %} selected{% endif %}>Auto-accept Fighting level X+</option>
+        </select>
+        <label for="minimum-fighting">Minimum Fighting level (for Fighting level X+)</label>
+        <input id="minimum-fighting" name="minimum_fighting" type="number" inputmode="numeric" min="1" max="{{ max_fighting_requirement }}" value="{{ clan.minimum_fighting|default_if_none:'' }}">
+        <p>Players below the minimum can still apply for manual review.</p>
+        <label><input type="checkbox" name="auto_remove_inactive" value="1"{% if clan.auto_remove_inactive %} checked{% endif %}> Auto-remove members offline longer than 7 days</label>
+        <p>Never removes the leader or deletes any game progress.</p>
+        <button type="submit">Save clan settings</button>
+      </form>
+    </section>
+  </details>
+  <section id="applications">
+    <h2>Applications ({{ pending.paginator.count }})</h2>
+    <ol>{% for entry in pending %}
+      <li><span>{{ entry.player_name }}</span>
+        <form action="{% url 'vigil_clans:decide' clan.pk entry.pk %}" method="post">
+          {% csrf_token %}
+          <button type="submit" name="decision" value="accept" aria-label="Accept {{ entry.player_name }}">Accept</button>
+          <button type="submit" name="decision" value="decline" aria-label="Decline {{ entry.player_name }}">Decline</button>
+        </form>
+      </li>
+    {% empty %}<li>No pending applications.</li>{% endfor %}</ol>
+    <nav aria-label="Application pages">
+      {% if pending.has_previous %}<a href="?page={{ members.number }}&amp;applications={{ pending.previous_page_number }}">Previous applications</a>{% endif %}
+      {% if pending.has_next %}<a href="?page={{ members.number }}&amp;applications={{ pending.next_page_number }}">More applications</a>{% endif %}
+    </nav>
+  </section>
+  {% elif not has_clan %}
+  <section>
+    {% if application.state == "pending" %}
+      {% if application.clan_id == clan.pk %}<p>Your application is pending.</p>{% else %}<p>You already have an application pending with another clan.</p>{% endif %}
+    {% elif not clan.owner_id %}
+      <p>This clan isn’t accepting applications.</p>
+    {% else %}
+      {% if application.clan_id == clan.pk and application.state == "declined" %}<p>Your last application was declined.</p>{% endif %}
+      {% if clan.recruitment == "any" %}<p>This clan accepts all verified players instantly.</p>
+      {% elif clan.recruitment == "fighting" %}<p>Fighting level {{ clan.minimum_fighting }}+ joins instantly. Other applications go to the leader.</p>
+      {% endif %}
+      <form action="{% url 'vigil_clans:apply' clan.pk %}" method="post">
+        {% csrf_token %}
+        <label for="player-name">Public player name</label>
+        <input id="player-name" name="player_name" maxlength="{{ max_name }}" pattern="[A-Za-z0-9]+" required aria-describedby="public-name-note">
+        <p id="public-name-note">Shown to the leader and listed in the roster if accepted. Use letters and numbers, not your email.</p>
+        <button type="submit">Apply to clan</button>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endblock %}

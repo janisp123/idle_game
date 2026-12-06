@@ -1,5 +1,6 @@
 """Public game with allauth email verification and reset; no admin route."""
 from allauth.account.views import LoginView, SignupView
+from django.conf import settings
 from django.urls import include, path, re_path
 
 from . import views
@@ -17,3 +18,6 @@ urlpatterns = [
     path("health/build/", build_identity),
     re_path(r"^lab-game/(?P<path>.+)$", views.game_file),
 ]
+
+if getattr(settings, "VIGIL_PUBLIC_CLANS", False):
+    urlpatterns.insert(0, path("clans/", include("vigil_clans.urls")))
