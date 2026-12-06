@@ -25,3 +25,51 @@
 
 .vigil-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem .65rem; }
 .manager-heading { flex-wrap: wrap; gap: .5rem; }
+
+/* Equipment grade colors. Keep Non-grade and unowned gear at the default text color. */
+[data-gear-grade="F"] { color: #b4becb; }
+[data-gear-grade="E"] { color: #8fdfa6; }
+[data-gear-grade="D"] { color: #7ce0d8; }
+[data-gear-grade="C"] { color: #92beff; }
+[data-gear-grade="B"] { color: #d7a9ff; }
+[data-gear-grade="A"] { color: #ffb47e; }
+[data-gear-grade="S"] { color: #ffe083; font-weight: 700; }
+@media (forced-colors: none) {
+  @supports (background-clip: text) {
+    [data-gear-grade="S"] {
+      background-image: linear-gradient(90deg, #ff8880, #ffe083);
+      background-clip: text;
+      color: transparent;
+    }
+  }
+}
+
+/* Class milestones stay recognizable without relying on color alone. */
+.vigil-class-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem .5rem;
+  min-width: 0;
+}
+.vigil-class-badge {
+  font-size: .75rem;
+  line-height: 1.2;
+}
+[data-class-stage="unclassed"] .vigil-class-badge { opacity: .8; }
+[data-class-stage="main"] strong,
+[data-class-stage="main"] .vigil-class-badge { color: #a4d5ff; }
+[data-class-stage="main"] .vigil-class-badge {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: .12em .42em;
+}
+[data-class-stage="specialization"] strong { color: #ffe083; }
+[data-class-stage="specialization"] .vigil-class-badge {
+  background: #fae0a1;
+  color: #362715;
+  border: 1px solid #fff0c2;
+  border-radius: 4px;
+  padding: .12em .42em;
+  font-weight: 700;
+}
