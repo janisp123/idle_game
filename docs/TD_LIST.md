@@ -2,12 +2,30 @@
 
 ## Current index — 2026-12-06
 
-- **Production:** [The Long Vigil](https://idlegame.paegle.dev/) on the VPS. [GitHub Pages](https://janisp123.github.io/idle_game/) is the separate static alpha, not the public account service. Start with the [checkpoint](WORK_CHECKPOINT.md) for the latest recorded build and exact live checks.
-- **Shipped:** ACCOUNT-ENTRY-001, ACCOUNT-PERSISTENCE-001 and ACCOUNT-GUEST-001 led to public guest play with optional accounts ([#263](https://github.com/janisp123/idle_game/pull/263), [#264](https://github.com/janisp123/idle_game/pull/264)). The owner confirmed receiving verification email and signing in, and separately confirmed the earlier owner-pilot PC-to-phone save. Password recovery passed in a controlled test; those results do not prove a fresh public-account cross-device save or live password reset.
-- **Shipped:** VIGIL-APP-BUILD-ID-001, VIGIL-PASSWORD-UI-001 and VIGIL-UI-001 are included in [#268](https://github.com/janisp123/idle_game/pull/268), verified live on 2026-12-05. The checkpoint distinguishes the app ID, mounted asset version, and release paths. Do not retry that update.
-- **Recovery:** use the [memory protocol](MEMORY_PROTOCOL.md) and current PR evidence. The two closed persistence drafts #259/#260 are historical. Earlier milestones and proposals below do not override the status here or grant new authorization.
+This is the canonical Idle Game to-do list on GitHub `main`. See the [production game](https://idlegame.paegle.dev/) and [checkpoint](WORK_CHECKPOINT.md). [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not the public account service. PRs hold evidence and implementation details; they are not competing backlogs.
 
-- **In progress:** VIGIL-CASUAL-PACING-001. [Six-month pacing and validation](mechanics/VIGIL_CASUAL_PROGRESSION.md); candidate only, not a live release.
+### Active, in priority order
+
+1. **VIGIL-PUBLIC-NAME-001 — BLOCKED on live release.** [PR #281](https://github.com/janisp123/idle_game/pull/281) remains a draft. One case-insensitive unique public name per account, with a basic profanity check; reuse it for clan activity without asking again. The exact feature and interruption recovery passed in disposable checks. The production database rollout is not live. **Next:** finish the one-time encrypted off-server backup and scoped additive-migration setup, then verify the name feature and unchanged existing saves on VPS HTTPS. Keep routine additive releases automated after enrollment. VPS/security changes, destructive database changes and manual recovery remain separate administrative work. **Added by:** Owner. **Implemented by:** Draft only.
+2. **VIGIL-ONLINE-COUNT-001 — IN_REVIEW.** [PR #271](https://github.com/janisp123/idle_game/pull/271) is open and not live. Show one aggregate online count under Account, deduplicated across devices; do not show names or emails. **Next:** resolve the guest-to-account save handoff found during browser testing and verify before release. **Added by:** Owner. **Implemented by:** Candidate only.
+3. **VIGIL-PVP-001 / VIGIL-LEADERBOARD-001 — IN_REVIEW / TODO.** [PR #272](https://github.com/janisp123/idle_game/pull/272) has a disposable real-player PvP candidate; no bots or forced pairing if nobody is waiting. PvP and separate PvP-wins and highest-character-level leaderboards are not verified live. **Next:** review live rollout dependencies and verify rankings use public player names, never emails. **Added by:** Owner. **Implemented by:** Candidate only; no verified live rollout.
+4. **VIGIL-CLAN-INACTIVITY-001 — TODO, not enabled.** The clan setting exists; automated seven-day inactivity cleanup has not been enabled on the VPS. The current clan directory, member lists, and applications do not depend on it. Do not treat the setting as an active cleanup job. **Added by:** Owner. **Implemented by:** Timer not deployed.
+
+### Deferred by decision
+
+- **VIGIL-ROSTER-PACING-002:** [Saved XP-curve proposal](https://github.com/janisp123/idle_game/pull/275#issuecomment-7464311153). Keep faster alpha progression for now. No artificial timers or arena-win gates. Do not run further calibration or make game changes until reopened.
+- **Large-file VPS inbox:** optional. Keep GitHub as release source of truth; defer the separate Drive-to-VPS inbox until a transfer needs it. This is separate from the encrypted backup work in item 1.
+- **Level-up notifications:** not requested for implementation; leave off.
+
+### Verified shipped
+
+- Public guest play and optional accounts ([#263](https://github.com/janisp123/idle_game/pull/263), [#264](https://github.com/janisp123/idle_game/pull/264)); verification email and sign-in confirmed by the owner. The earlier pilot save was verified PC-to-phone. Password recovery passed in a controlled test; do not label it a fresh public-account live recovery test.
+- Account controls and branded sharing ([#266](https://github.com/janisp123/idle_game/pull/266)–[#268](https://github.com/janisp123/idle_game/pull/268)); [immediate sync](https://github.com/janisp123/idle_game/pull/277), [panel order](https://github.com/janisp123/idle_game/pull/278), and [24-hour login reminder dismissal](https://github.com/janisp123/idle_game/pull/279).
+- **VIGIL-CASUAL-PACING-001:** [#275](https://github.com/janisp123/idle_game/pull/275) merged and shipped. This is the current alpha rebalance, not the deferred follow-up curve.
+- **Real clans:** [#276](https://github.com/janisp123/idle_game/pull/276) live; the obsolete local default clan was retired in [#280](https://github.com/janisp123/idle_game/pull/280), which also restored Blue and kept the theme toggle.
+- [Gear and class color tiers](https://github.com/janisp123/idle_game/pull/283) and [Discord icon-only click area](https://github.com/janisp123/idle_game/pull/284) are live.
+
+Historical records below preserve prior decisions, not current work or release authority. If they conflict with the current index, use the index and verify the referenced PR.
 
 ## Existing backlog and historical context
 
