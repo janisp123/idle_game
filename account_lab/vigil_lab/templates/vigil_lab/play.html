@@ -36,6 +36,7 @@
       </div>
     </details>
   </header>
+  <p id="onlinePlayers" class="vigil-presence" data-presence-signed-in><span id="onlineCount">…</span> players online</p>
   <p id="accountAlert" class="vigil-save-alert" role="alert" hidden></p>
   {% if not owner_pilot %}
   <div id="guestSaveChoice" hidden>
@@ -45,5 +46,6 @@
   {% endif %}
   <iframe id="game" title="The Long Vigil game" hidden></iframe>
   <script type="module" src="/account-lab/client.mjs"></script>
+  <script type="module" src="/account-lab/presence.mjs"></script>
 </body>
 </html>
