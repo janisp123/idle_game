@@ -1,4 +1,5 @@
 import json
+from datetime import timedelta
 from pathlib import Path
 from unicodedata import normalize
 
@@ -9,12 +10,13 @@ from django.core.exceptions import RequestDataTooBig
 from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.static import serve
 
-from .models import PlayerSave
+from .models import PlayerPresence, PlayerSave
 BASE = Path(__file__).resolve().parents[2]
 
 
@@ -154,3 +156,25 @@ def guest_play(request):
         "share_url": request.build_absolute_uri("/"),
         "share_image": request.build_absolute_uri("/lab-game/vigil-share.jpg"),
     })
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def presence(request):
+    now = timezone.now()
+    if request.method == "POST":
+        if not verified(request):
+            return failure("sign_in_with_verified_email", 401)
+        PlayerPresence.objects.get_or_create(owner_id=request.user.pk, defaults={"seen_at": now})
+        # Multiple tabs or devices count once. Avoid a database write for every poll.
+        PlayerPresence.objects.filter(owner_id=request.user.pk,
+                                      seen_at__lt=now - timedelta(seconds=30)).update(seen_at=now)
+    online = PlayerPresence.objects.filter(seen_at__gt=now - timedelta(minutes=2)).count()
+    return JsonResponse({"online": online})
+
+
+@require_GET
+def presence_client(request):
+    response = serve(request, "presence.mjs", document_root=BASE / "account_lab" / "vigil_lab")
+    response.headers["Content-Type"] = "text/javascript; charset=utf-8"
+    return response
