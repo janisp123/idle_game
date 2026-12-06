@@ -18,7 +18,7 @@ trap cleanup EXIT
 "$bin/pg_ctl" -D "$data" -l "$VIGIL_CI_PG_SOCKET/server.log" -o "$opts" -w -t 20 start
 "$bin/createdb" -h "$VIGIL_CI_PG_SOCKET" -p 54019 vigil_synthetic
 python -m django test vigil_lab.tests vigil_lab.postgres_checks
-DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django test vigil_clans vigil_clans.postgres_checks
+DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django test vigil_clans vigil_clans.postgres_checks vigil_clans.activation_checks
 python -m django migrate --noinput
 python -m django shell -c 'from vigil_lab.restart_check import acknowledge; acknowledge()'
 "$bin/pg_ctl" -D "$data" -l "$VIGIL_CI_PG_SOCKET/server.log" -o "$opts" -m fast -w -t 25 restart
