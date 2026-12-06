@@ -114,13 +114,7 @@ try{
     await shot("account-"+width);
     await evaluate(`document.querySelector(".guest").click()`);
     await until(()=>evaluate(`location.pathname==="/play/"&&document.readyState==="complete"`),"local alpha entry "+width);
-    await navigate("clean-"+width,{[saveKey]:null,[clockKey]:null,["vigil-visual-style-v1"]:null});
-    const defaultStyle=await evaluate('(()=>{const b=document.getElementById("vigilStyle");return {name:document.documentElement.dataset.vigilTheme,label:b.textContent,height:b.getBoundingClientRect().height,overflow:document.documentElement.scrollWidth-innerWidth,background:getComputedStyle(document.body).backgroundImage};})()');
-    assert.equal(defaultStyle.name,"blue");assert.equal(defaultStyle.label,"Style: Blue");assert.ok(defaultStyle.height>=44&&defaultStyle.overflow<=2);assert.match(defaultStyle.background,/rgb\(36, 57, 78\)/);
-    assert.deepEqual(await evaluate('(()=>{const b=document.getElementById("vigilStyle");b.click();return [document.documentElement.dataset.vigilTheme,b.getAttribute("aria-pressed"),localStorage.getItem("vigil-visual-style-v1")];})()'),["grim","true","grim"]);
-    await navigate("theme-reopen-"+width,{[saveKey]:null,[clockKey]:null});
-    assert.equal(await evaluate('document.documentElement.dataset.vigilTheme'),"grim","the chosen style persists on a new document");
-    assert.deepEqual(await evaluate('(()=>{const b=document.getElementById("vigilStyle");b.click();return [document.documentElement.dataset.vigilTheme,b.getAttribute("aria-pressed")];})()'),["blue","false"]);
+    await navigate("clean-"+width,{[saveKey]:null,[clockKey]:null});
     const fresh=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(saveKey)}));return {activity:s.activity,route:s.wagons,transition:s.transition,difficulty:s.difficulties.fighting??0,coins:s.coins,level:s.skills.fighting.level,second:s.teamSecond?.combatLoadout,teamwork:s.teamwork,combat:!document.getElementById("teamBattleReadout").hidden};})()`);
     assert.equal(fresh.activity,"fighting");assert.deepEqual(fresh.route,[{activity:"fighting",plannedMs:null}]);assert.equal(fresh.transition,null);assert.equal(fresh.difficulty,0);assert.equal(fresh.level,1);assert.equal(fresh.coins,0);assert.equal(fresh.second,"bow");assert.deepEqual(fresh.teamwork,{level:1,xp:0});// Fixed clock does not create a combat session until positive time elapses.
     await evaluate(`(()=>{Date.now=()=>${fixedNow+1000};document.dispatchEvent(new Event("visibilitychange"));})()`);
@@ -405,9 +399,17 @@ try{
     // Inject a full-roster regression fixture directly into the new test namespace; production never imports retired saves.
     const legacySave=await evaluate(`(async()=>{const m=await import("/play/arena-manager.mjs");return JSON.stringify(m.enterArena(m.newArenaManager(${fixedNow}),${fixedNow},()=>.5).state)})()`);
     const legacyUrl=origin+"/play/?manager-legacy="+width;
-    const legacyInject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(legacyUrl)})localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(legacySave)});`});
+    const legacyInject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(legacyUrl)}){localStorage.removeItem("vigil-visual-style-v1");localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(legacySave)});}`});
     await send("Page.navigate",{url:legacyUrl});await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"legacy full roster loaded");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:legacyInject.identifier});
+    const defaultStyle=await evaluate('(()=>{const b=document.getElementById("vigilStyle");return {name:document.documentElement.dataset.vigilTheme,label:b.textContent,height:b.getBoundingClientRect().height,overflow:document.documentElement.scrollWidth-innerWidth,background:getComputedStyle(document.body).backgroundImage};})()');
+    assert.equal(defaultStyle.name,"blue");assert.equal(defaultStyle.label,"Style: Blue");assert.ok(defaultStyle.height>=44&&defaultStyle.overflow<=2);assert.match(defaultStyle.background,/rgb\(36, 57, 78\)/);
+    assert.deepEqual(await evaluate('(()=>{const b=document.getElementById("vigilStyle");b.click();return [document.documentElement.dataset.vigilTheme,b.getAttribute("aria-pressed"),localStorage.getItem("vigil-visual-style-v1")];})()'),["grim","true","grim"]);
+    const themedUrl=legacyUrl+"&style-reopen=1";
+    await send("Page.navigate",{url:themedUrl});
+    await until(()=>evaluate(`location.href===${JSON.stringify(themedUrl)}&&document.readyState==="complete"&&document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"`),"theme reopened "+width);
+    assert.equal(await evaluate('document.documentElement.dataset.vigilTheme'),"grim","the chosen style persists on a new document");
+    assert.deepEqual(await evaluate('(()=>{const b=document.getElementById("vigilStyle");b.click();return [document.documentElement.dataset.vigilTheme,b.getAttribute("aria-pressed")];})()'),["blue","false"]);
     const check=await evaluate(`(()=>({selects:document.querySelectorAll("select").length,counts:["fighterButtons","tacticButtons","raceChoice","mainClassChoice","specialClassChoice"].map(id=>document.getElementById(id).querySelectorAll("button[data-choice]").length),manual:!!document.getElementById("weaponButtons")||!!document.getElementById("armourButtons"),overflow:document.documentElement.scrollWidth-innerWidth,activity:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).activity,arenaOnly:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).arenaOnly,removed:["currentWork","workXP","resourceList","activityLevels"].every(id=>!document.getElementById(id))}))()`);
     assert.equal(check.selects,0);assert.deepEqual(check.counts,[7,3,5,5,2]);assert.equal(check.manual,false);assert.ok(check.overflow<=2);assert.equal(check.activity,"fighting");assert.equal(check.arenaOnly,true);assert.equal(check.removed,true);
     const placement=await evaluate(`(()=>{const grid=document.querySelector(".manager-grid"),arena=grid.querySelector(".arena-card"),rect=arena.getBoundingClientRect();return {first:grid.firstElementChild===arena,full:Math.abs(rect.width-grid.getBoundingClientRect().width)<=2,above:rect.bottom<=document.getElementById("battleGroupPanel").getBoundingClientRect().top};})()`);
