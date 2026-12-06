@@ -25,13 +25,12 @@
     <p>Free from Fighting level {{ min_level }}. Letters and numbers only.</p>
     {% if level is not None %}<p>Your synced Fighting level: {{ level }}.</p>
     {% else %}<p>Play and sync your save to show your Fighting level here.</p>{% endif %}
-    {% if level >= min_level %}
+    {% if level >= min_level and not player_has_name %}
+    <p><a href="/account-lab/#accountPanel">Set your public player name in Account</a> before founding a clan.</p>
+    {% elif level >= min_level %}
     <form action="{% url 'vigil_clans:create' %}" method="post">{% csrf_token %}
       <label for="clan-name">Clan name</label>
       <input id="clan-name" name="name" maxlength="{{ max_name }}" pattern="[A-Za-z0-9]+" required>
-      <label for="player-name">Public player name</label>
-      <input id="player-name" name="player_name" maxlength="{{ max_name }}" pattern="[A-Za-z0-9]+" required aria-describedby="public-name-note">
-      <p id="public-name-note">Shown in the roster. Use letters and numbers, not your email.</p>
       <button type="submit">Create clan</button>
     </form>
     {% endif %}

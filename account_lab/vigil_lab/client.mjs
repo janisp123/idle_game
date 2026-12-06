@@ -54,29 +54,45 @@ let queue = Promise.resolve();
 let startup, signingOut = false;
 const alert = document.querySelector("#accountAlert");
 const nameForm = document.querySelector("#playerNameForm");
-const nameInput = document.querySelector("#playerName");
-const nameStatus = document.querySelector("#playerNameStatus");
-const nameButton = nameForm.querySelector("button");
-nameForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  nameButton.disabled = true;
-  try {
-    const response = await fetch(window.location.pathname, {
-      method: "POST", credentials: "same-origin", cache: "no-store",
-      body: new URLSearchParams(new FormData(nameForm)),
-    });
-    if (!response.ok || response.redirected) throw Error("Could not save your player name.");
-    const {player_name: name} = await response.json();
-    if (typeof name !== "string") throw Error("Could not save your player name.");
-    nameInput.value = name;
-    document.querySelector("#accountName").textContent = name || "My account";
-    nameStatus.textContent = "Player name saved.";
-  } catch {
-    nameStatus.textContent = "Could not save your player name. Use up to 32 characters.";
-  } finally {
-    nameButton.disabled = false;
-  }
-});
+if (location.hash === "#accountPanel") document.querySelector("#accountPanel").open = true;
+if (nameForm) {
+  const nameInput = document.querySelector("#playerName");
+  const nameStatus = document.querySelector("#playerNameStatus");
+  const nameButton = nameForm.querySelector("button");
+  const errors = {
+    invalid_player_name: "Use 3 to 24 letters or numbers.",
+    blocked_player_name: "That name isn’t allowed. Choose a different one.",
+    player_name_taken: "That player name is already taken.",
+    player_name_locked: "This account already has a player name. Refresh to see it.",
+    account_session_changed: "The sign-in session changed. Refresh and try again.",
+  };
+  nameForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    nameButton.disabled = true;
+    try {
+      const response = await fetch(window.location.pathname, {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        body: new URLSearchParams(new FormData(nameForm)),
+      });
+      if (response.redirected) throw Error();
+      const result = await response.json();
+      if (!response.ok) {
+        nameStatus.textContent = errors[result.error] ?? "Could not set your player name.";
+        return;
+      }
+      if (typeof result.player_name !== "string") throw Error();
+      nameInput.value = result.player_name;
+      nameInput.readOnly = true;
+      nameButton.hidden = true;
+      document.querySelector("#accountName").textContent = result.player_name;
+      nameStatus.textContent = "Public player name set.";
+    } catch {
+      nameStatus.textContent = "Could not set your player name. Try again.";
+    } finally {
+      if (!nameInput.readOnly) nameButton.disabled = false;
+    }
+  });
+}
 
 function enqueue(fn) {
   queue = queue.then(fn).catch(error => {

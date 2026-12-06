@@ -12,20 +12,25 @@
   <header class="vigil-bar">
     <h1 class="vigil-brand"><img src="/lab-game/vigil-crest.svg" alt="" width="24" height="24">The Long Vigil</h1>
     <details class="vigil-account" id="accountPanel">
-      <summary><span id="accountName">{{ request.user.first_name|default:"My account" }}</span></summary>
+      <summary><span id="accountName">{{ public_player_name|default:request.user.first_name|default:"My account" }}</span></summary>
       <div class="vigil-panel">
         {% if not public_signup %}<p>Private test. Do not enter real credentials.</p>{% endif %}
         <p><strong>Sign-in email</strong><br><span id="accountEmail">{{ request.user.email }}</span><br>Only visible to you.</p>
+        {% if public_player_name %}
+        <p><strong>Public player name</strong><br><span id="lockedPlayerName">{{ public_player_name }}</span></p>
+        {% else %}
         <form id="playerNameForm" method="post">
           {% csrf_token %}
           <input type="hidden" name="profile_context" value="{{ profile_context }}">
-          <label for="playerName">Player name</label>
+          <label for="playerName">Public player name</label>
+          <p>Set it once. It’s shown in clan rosters, not used to sign in.</p>
           <div class="vigil-name-editor">
-            <input id="playerName" name="player_name" maxlength="32" autocomplete="nickname" value="{{ request.user.first_name }}">
-            <button type="submit">Save name</button>
+            <input id="playerName" name="player_name" minlength="3" maxlength="24" pattern="[A-Za-z0-9]{3,24}" required autocomplete="nickname" value="{{ public_name_suggestion }}">
+            <button type="submit">Set name</button>
           </div>
           <p id="playerNameStatus" role="status"></p>
         </form>
+        {% endif %}
         {% url 'vigil_clans:directory' as clan_directory %}
         {% url 'vigil_clans:presence' as clan_presence %}
         {% if clan_directory %}<p><a href="{{ clan_directory }}" data-clan-presence="{{ clan_presence }}">Clans</a></p>{% endif %}
