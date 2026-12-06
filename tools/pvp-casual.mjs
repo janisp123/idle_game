@@ -27,21 +27,23 @@ export function chooseOpponent(joining, tickets, now, pick = randomInt) {
 }
 
 const shared = {difficulty: 0, str: 1, dex: 1, end: 1, skill: 1};
-function teamFor(snapshot) {
+export function freezeCasualRoster(snapshot) {
   const state = readArenaManager(snapshot);
   if (!state) throw new RangeError("Invalid saved arena roster");
   return {fighters: Object.values(groupSnapshots(state.battleGroup, shared, rules)),
           teamwork: state.teamwork.level, favorites: state.arenaPreferences?.favorites ?? []};
 }
 
-// Takes two fixture saves, no requested winner or NPC fallback. The VPS
-// integration will validate account-bound inputs and run the checked engine.
-export function resolveCasualMatch(first, second, seed) {
+// Takes two server-frozen rosters, never a requested winner or NPC fallback.
+export function resolveFrozenCasualMatch(a, b, seed) {
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff)
     throw new RangeError("Invalid match seed");
-  const a = teamFor(first), b = teamFor(second);
   const arena = choosePreferredGroupArena(a.favorites, seededCombatRandom((seed ^ 0x749ae237) >>> 0), b.favorites);
   const result = resolveTeamBattle(a.fighters, b.fighters, seed, arena,
     {player: a.teamwork, enemy: b.teamwork, groupCombatRules: rules});
   return {arena: arena.id, outcome: result.outcome, reason: result.reason, rounds: result.rounds};
+}
+
+export function resolveCasualMatch(first, second, seed) {
+  return resolveFrozenCasualMatch(freezeCasualRoster(first), freezeCasualRoster(second), seed);
 }

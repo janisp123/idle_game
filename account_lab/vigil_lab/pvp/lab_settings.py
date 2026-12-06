@@ -8,3 +8,5 @@ ROOT_URLCONF = "vigil_lab.pvp.lab_urls"
 # concurrent joins on local SQLite; default in-memory tests skip that case.
 if os.environ.get("VIGIL_PVP_TEST_DB"):
     DATABASES["default"]["TEST"] = {"NAME": os.environ["VIGIL_PVP_TEST_DB"]}
+
+VIGIL_PVP_LAB_RUNNER = True

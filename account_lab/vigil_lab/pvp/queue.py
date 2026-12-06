@@ -1,5 +1,5 @@
 from datetime import timedelta
-from secrets import randbelow
+from secrets import randbelow, randbits
 
 from allauth.account.models import EmailAddress
 from django.db import transaction
@@ -35,7 +35,7 @@ def status(user):
 
 
 @transaction.atomic
-def join(user, pick=randbelow):
+def join(user, pick=randbelow, *, roster=None):
     _claim_queue()
     now = timezone.now()
     Ticket.objects.filter(match__isnull=True, expires_at__lte=now).delete()
@@ -46,20 +46,25 @@ def join(user, pick=randbelow):
     if own:
         # Calling Join again is safe and does not create another ticket.
         own.expires_at = now + QUEUE_TTL
-        own.save(update_fields=["expires_at"])
+        if roster is not None:
+            own.roster = roster
+        own.save(update_fields=["expires_at", "roster"])
     else:
-        own = Ticket.objects.create(user=user, expires_at=now + QUEUE_TTL)
+        own = Ticket.objects.create(user=user, expires_at=now + QUEUE_TTL, roster=roster)
     still_verified = EmailAddress.objects.filter(user_id=OuterRef("user_id"), verified=True,
                                                 email__iexact=OuterRef("user__email"))
     eligible = Ticket.objects.filter(match__isnull=True, expires_at__gt=now, user__is_active=True).filter(
         Exists(still_verified)
     ).exclude(user=user).order_by("user_id")
+    if roster is not None:
+        eligible = eligible.filter(roster__isnull=False)
     size = eligible.count()
     if not size:
         return {"state": "waiting"}
     opponent = eligible[pick(size)]
-    match = Match.objects.create(first=opponent.user, second=user, created_at=now)
-    updated = Ticket.objects.filter(pk__in=[own.pk, opponent.pk], match__isnull=True).update(match=match)
+    match = Match.objects.create(first_id=opponent.user_id, second_id=user.pk, created_at=now,
+                                 seed=randbits(32), first_roster=opponent.roster, second_roster=own.roster)
+    updated = Ticket.objects.filter(pk__in=[own.pk, opponent.pk], match__isnull=True).update(match=match, roster=None)
     if updated != 2:
         raise RuntimeError("PvP queue assignment changed")
     return {"state": "matched", "match": str(match.pk)}

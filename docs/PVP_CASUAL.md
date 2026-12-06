@@ -27,7 +27,7 @@ Do not make either board a prerequisite for the basic casual queue. The first pu
 
 ## Synthetic account queue slice
 
-An isolated Django app is enabled only by `vigil_lab.pvp.lab_settings`. Production settings and routes do not load it. Two-minute waiting tickets are explicitly joined, refreshed, or cancelled. One lock serializes assignment; paired participants reconnect to the same match ID for an hour. Neither queue responses nor the participant-only match lookup expose profile identity. There is no public battle result or real queue yet.
+An isolated Django app is enabled only by `vigil_lab.pvp.lab_settings`. Production settings and routes do not load it. Two-minute waiting tickets are explicitly joined, refreshed, or cancelled. One lock serializes assignment; paired participants reconnect to the same match ID for an hour. Neither queue responses nor the participant-only match lookup expose profile identity. The lab now connects the account queue to one seeded battle and returns the same outcome, in each player’s perspective, to both participants. It has no production endpoints.
 
 In the existing disposable account-lab virtualenv, run from repository root:
 
@@ -37,4 +37,4 @@ VIGIL_DISPOSABLE_ACCOUNTS=1 VIGIL_PVP_TEST_DB="$tmp/test.sqlite3" PYTHONPATH=acc
   python -m django test vigil_lab.pvp.tests --settings=vigil_lab.pvp.lab_settings --noinput
 ```
 
-The account queue tests cover concurrent joins, rejoining/expiry/cancellation, random selection, CSRF, match privacy and absence of game-save writes. SQLite results do not prove the production PostgreSQL lane. Next: freeze only the relevant roster from each account, bind it to the paired match, run the checked engine once, return the result to both participants, and add the Join/Leave UI in the disposable lab. Constrain worker execution before considering production.
+The account queue tests cover concurrent joins, rejoining/expiry/cancellation, random selection, CSRF, match privacy and absence of game-save writes. SQLite results do not prove the production PostgreSQL lane. Seven account-lab tests passed on file-backed SQLite, including frozen roster isolation, no save mutation, one execution on repeated requests, participant-visible results, and terminal worker failure. All three targeted Node tests also passed. Next: add the Join/Leave/result UI and replay flow in the disposable lab. Review the bounded worker/runtime and verify PostgreSQL before considering production.

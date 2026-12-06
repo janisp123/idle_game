@@ -13,6 +13,11 @@ class Match(models.Model):
     first = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     second = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     created_at = models.DateTimeField(db_index=True)
+    seed = models.PositiveBigIntegerField(default=0)
+    first_roster = models.JSONField(null=True)
+    second_roster = models.JSONField(null=True)
+    started_at = models.DateTimeField(null=True)
+    result = models.JSONField(null=True)
 
     class Meta:
         constraints = [models.CheckConstraint(
@@ -23,4 +28,5 @@ class Match(models.Model):
 class Ticket(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     expires_at = models.DateTimeField(db_index=True)
+    roster = models.JSONField(null=True)
     match = models.ForeignKey(Match, on_delete=models.CASCADE, null=True, related_name="tickets")
