@@ -3,16 +3,30 @@ import {GUEST_SAVE_KEY, MANAGER_SAVE_KEY} from "/lab-game/manager-save-key.mjs";
 const rules = document.getElementById("signInRules");
 const rulesKey = "vigil-sign-in-rules-closed";
 if (rules) {
-  let dismissed = false;
+  const hideFor = 24 * 60 * 60 * 1000;
+  const preference = rules.dataset.rulesPreference;
+  const snoozeKey = preference ? "vigil-sign-in-rules-snooze:" + preference : null;
+  let dismissed = false, snoozed = false;
   try { dismissed = sessionStorage.getItem(rulesKey) === rules.dataset.rulesContext; }
   catch { /* Still show the reminder when storage is unavailable. */ }
+  if (snoozeKey) try {
+    const until = Number(localStorage.getItem(snoozeKey));
+    const now = Date.now();
+    snoozed = Number.isSafeInteger(until) && until > now && until <= now + hideFor;
+    if (!snoozed && until) localStorage.removeItem(snoozeKey);
+  } catch { /* Normal session-only Close still works. */ }
   rules.addEventListener("cancel", event => event.preventDefault());
   rules.addEventListener("close", () => {
-    if (rules.returnValue !== "close") return;
+    if (rules.returnValue === "snooze" && snoozeKey) {
+      try {
+        localStorage.setItem(snoozeKey, String(Date.now() + hideFor));
+        return;
+      } catch { /* Fall back to the existing session dismissal. */ }
+    } else if (rules.returnValue !== "close") return;
     try { sessionStorage.setItem(rulesKey, rules.dataset.rulesContext); }
     catch { /* Dismissal still works for this page. */ }
   });
-  if (!dismissed) rules.showModal();
+  if (!dismissed && !snoozed) rules.showModal();
 }
 
 const status = document.querySelector("#accountStatus");

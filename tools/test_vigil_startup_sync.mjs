@@ -68,3 +68,27 @@ test("failed immediate upload prevents automatic logout and retains the settled 
  assert.equal(x.storage.get("manager"),JSON.stringify(x.settled));
  assert.match(x.el("#accountStatus").textContent,/unavailable/);
 });
+
+function openRules({now,account="first",session="session-a",device=new Map(),tab=new Map()}={}){
+ const rules={dataset:{rulesContext:session,rulesPreference:account},shown:false,
+  addEventListener(type,fn){if(type==="close")this.onClose=fn;},
+  showModal(){this.shown=true;}};
+ const area=map=>({getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)});
+ const handling=source.slice(source.indexOf("const rules ="),source.indexOf("\n\nconst status"));
+ vm.runInNewContext(handling,{document:{getElementById:()=>rules},Date:{now:()=>now},localStorage:area(device),sessionStorage:area(tab)});
+ return {shown:rules.shown,choose(value){rules.returnValue=value;rules.onClose();}};
+}
+test("24-hour rules snooze survives a new sign-in, is account-specific and expires",()=>{
+ const now=1_800_000_000_000,device=new Map(),hours=24*60*60*1000;
+ const x=openRules({now,device});assert.equal(x.shown,true);x.choose("snooze");
+ assert.equal(openRules({now:now+hours-1,device,session:"session-b"}).shown,false);
+ assert.equal(openRules({now:now+1000,device,account:"different-account"}).shown,true);
+ assert.equal(openRules({now:now+hours,device,session:"session-c"}).shown,true);
+});
+test("ordinary Close hides the rules for the current sign-in only",()=>{
+ const now=1_800_000_000_000,device=new Map(),tab=new Map();
+ openRules({now,device,tab}).choose("close");
+ assert.equal(device.size,0);
+ assert.equal(openRules({now,device,tab}).shown,false);
+ assert.equal(openRules({now,device,tab,session:"new-sign-in"}).shown,true);
+});

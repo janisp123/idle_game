@@ -46,7 +46,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(confirmation).to_have_attribute("type", "text")
             signup_page.close()
 
-            def login(context, email, page=None, keep_guest=False):
+            def login(context, email, page=None, keep_guest=False, snooze_rules=False):
                 page = page or context.new_page()
                 errors, assets = [], []
                 def log_response(response):
@@ -85,7 +85,7 @@ class AccountBrowserCheck(LiveServerTestCase):
                 expect(rules).to_contain_text("only apply while you’re logged in")
                 page.keyboard.press("Escape")
                 expect(rules).to_be_visible()
-                rules.get_by_role("button", name="Close", exact=True).click()
+                rules.get_by_role("button", name="Hide for 24 hours" if snooze_rules else "Close", exact=True).click()
                 expect(rules).not_to_be_visible()
                 frame = page.frame_locator("#game")
                 if keep_guest:
@@ -145,7 +145,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             desktop.wait_for_url("**/accounts/login/")
             self.assertEqual(desktop.evaluate("fetch('/api/save/').then(r=>r.status)"), 401)
 
-            phone, frame = login(second, "mobile-a@example.test")
+            phone, frame = login(second, "mobile-a@example.test", snooze_rules=True)
             expect(phone.locator("#accountName")).to_have_text("Gold Warden")
             expect(phone.locator("#accountEmail")).not_to_be_visible()
             phone.locator("#accountPanel summary").click()
@@ -158,4 +158,8 @@ class AccountBrowserCheck(LiveServerTestCase):
                 frame.locator("#loginReportDismiss").click()
             frame.locator("#battleGroupHeading").click()
             expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
+            phone.evaluate("sessionStorage.removeItem('vigil-sign-in-rules-closed')")
+            phone.reload()
+            expect(phone.locator("#signInRules")).to_be_attached()
+            expect(phone.locator("#signInRules")).not_to_be_visible()
             browser.close()
