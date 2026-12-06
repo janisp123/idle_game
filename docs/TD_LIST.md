@@ -7,9 +7,13 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 ### Active, in priority order
 
 1. **VIGIL-PUBLIC-NAME-001 — BLOCKED on live release.** [PR #281](https://github.com/janisp123/idle_game/pull/281) remains a draft. One case-insensitive unique public name per account, with a basic profanity check; reuse it for clan activity without asking again. The exact feature and interruption recovery passed in disposable checks. The production database rollout is not live. **Next:** finish the one-time encrypted off-server backup and scoped additive-migration setup, then verify the name feature and unchanged existing saves on VPS HTTPS. Keep routine additive releases automated after enrollment. VPS/security changes, destructive database changes and manual recovery remain separate administrative work. **Added by:** Owner. **Implemented by:** Draft only.
-2. **VIGIL-ONLINE-COUNT-001 — IN_REVIEW.** [PR #271](https://github.com/janisp123/idle_game/pull/271) is open and not live. Show one aggregate online count under Account, deduplicated across devices; do not show names or emails. **Next:** resolve the guest-to-account save handoff found during browser testing and verify before release. **Added by:** Owner. **Implemented by:** Candidate only.
+2. **VIGIL-PRESENCE-001 — IN_REVIEW.** [PR #271](https://github.com/janisp123/idle_game/pull/271) is open and not live. Show one aggregate online count under Account, deduplicated across devices; do not show names or emails. **Next:** resolve the guest-to-account save handoff found during browser testing and verify before release. **Added by:** Owner. **Implemented by:** Candidate only.
 3. **VIGIL-PVP-001 / VIGIL-LEADERBOARD-001 — IN_REVIEW / TODO.** [PR #272](https://github.com/janisp123/idle_game/pull/272) has a disposable real-player PvP candidate; no bots or forced pairing if nobody is waiting. PvP and separate PvP-wins and highest-character-level leaderboards are not verified live. **Next:** review live rollout dependencies and verify rankings use public player names, never emails. **Added by:** Owner. **Implemented by:** Candidate only; no verified live rollout.
 4. **VIGIL-CLAN-INACTIVITY-001 — TODO, not enabled.** The clan setting exists; automated seven-day inactivity cleanup has not been enabled on the VPS. The current clan directory, member lists, and applications do not depend on it. Do not treat the setting as an active cleanup job. **Added by:** Owner. **Implemented by:** Timer not deployed.
+
+### Separate maintenance
+
+- **PAGES-PIN-001 — IN_REVIEW.** [PR #265](https://github.com/janisp123/idle_game/pull/265) fixes the static GitHub Pages alpha publisher without weakening its pinned-action rule. This is separate from VPS deployment. Reconcile the older draft against current main before any merge.
 
 ### Deferred by decision
 
