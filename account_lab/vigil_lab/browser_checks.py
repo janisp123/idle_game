@@ -20,6 +20,19 @@ class AccountBrowserCheck(LiveServerTestCase):
             first = browser.new_context(viewport={"width": 1200, "height": 900})
             second = browser.new_context(**runtime.devices["Pixel 7"])
 
+            def check_game_discord(page):
+                label = page.locator(".vigil-discord > span")
+                expect(label).to_have_text("Game chat and discussions")
+                self.assertFalse(label.evaluate("el => Boolean(el.closest('a'))"))
+                link = page.get_by_role("link", name="Game chat and discussions on Discord (opens in a new tab)", exact=True)
+                expect(link).to_have_css("width", "36px")
+                expect(link).to_have_css("height", "36px")
+                expect(link).to_be_visible()
+                expect(link).to_have_attribute("href", "https://discord.gg/uuZut99uQ4")
+                expect(link).to_have_attribute("target", "_blank")
+                expect(link.locator("svg")).to_be_visible()
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
             def check_account_theme(page):
                 expect(page.locator("main.vigil-auth")).to_have_css("background-color", "rgb(24, 38, 56)")
                 expect(page.locator("body")).to_have_css("font-size", "18px")
@@ -108,6 +121,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(frame.locator("#alphaTools")).not_to_be_visible()
             expect(frame.locator(".manager-top")).not_to_be_visible()
             expect(desktop.locator(".vigil-bar")).to_be_visible()
+            check_game_discord(desktop)
             # A real user action changes the existing game snapshot.
             if frame.locator("#loginReport[open]").count():
                 frame.locator("#loginReportDismiss").click()
@@ -146,6 +160,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             self.assertEqual(desktop.evaluate("fetch('/api/save/').then(r=>r.status)"), 401)
 
             phone, frame = login(second, "mobile-a@example.test", snooze_rules=True)
+            check_game_discord(phone)
             expect(phone.locator("#accountName")).to_have_text("GoldWarden")
             expect(phone.locator("#accountEmail")).not_to_be_visible()
             phone.locator("#accountPanel summary").click()

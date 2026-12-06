@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#101b28">
   <title>The Long Vigil — Play</title>
   <link rel="icon" href="/lab-game/vigil-crest.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/lab-game/account-shell.css">
+  <link rel="stylesheet" href="/lab-game/account-shell.css?v=discord-icon-001">
 </head>
 <body class="vigil-shell">
   <header class="vigil-bar">
     <h1 class="vigil-brand"><img src="/lab-game/vigil-crest.svg" alt="" width="24" height="24">The Long Vigil</h1>
+    {% include "vigil_lab/game_discord_link.html" %}
     <details class="vigil-account" id="accountPanel">
       <summary><span id="accountName">{{ public_player_name|default:request.user.first_name|default:"My account" }}</span></summary>
       <div class="vigil-panel">

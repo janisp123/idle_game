@@ -12,7 +12,14 @@ body.vigil-shell{margin:0;min-height:100vh;min-height:100dvh;height:100vh;height
 .vigil-bar{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:.45rem;width:min(1060px,calc(100% - 24px));margin:0 auto;padding:.25rem .3rem;border-bottom:1px solid #536274}
 .vigil-brand{display:flex;align-items:center;gap:.5rem;font:600 clamp(.86rem,3vw,1rem) Georgia,serif;color:#f2d5a0;margin:0;min-width:0}
 .vigil-brand img{width:24px;height:24px;flex:none}
+.vigil-discord{display:inline-flex;align-items:center;gap:.2rem;color:#cdd4ff;font-size:.81rem}
+.vigil-discord-icon{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border-radius:6px;color:inherit}
+.vigil-discord-icon:hover,.vigil-discord-icon:focus-visible{color:#fff;background:#2c4156}
 .vigil-account{flex:0 1 auto;min-width:0}
+@media (max-width:39rem){
+  .vigil-bar{flex-wrap:wrap;row-gap:0}
+  .vigil-discord{order:1;flex-basis:100%}
+}
 .vigil-account summary,.vigil-panel a,.vigil-panel button{cursor:pointer;min-height:44px;font:inherit;color:#f2d5a0}
 .vigil-account summary{display:flex;align-items:center;gap:.4rem;padding:.3rem .6rem;border:1px solid #687485;border-radius:6px;background:#1a293a;font-size:.81rem;list-style:none}
 .vigil-account summary::-webkit-details-marker{display:none}
