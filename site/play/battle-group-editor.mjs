@@ -6,6 +6,12 @@ import {ROLE_ICONS,renderGroupProgress} from "./battle-group-progress-view.mjs?v
 import {MAIN_CLASS_SKILLS} from "./class-kits.mjs";
 import {classTacticalInfo} from "./class-tactical-info.mjs?v=class-info-002";
 import {CHARACTER_CLASS_PROFILES,CHARACTER_ATTRIBUTE_IDS} from "./character-attributes.mjs";
+import {TACTIC_BALANCE,TACTIC_IDS,tacticActivation} from "./manager-tactics.mjs?v=manager-tactics-001";
+const stanceGuide={
+ aggressive:"Closes distance faster and presses weakened enemies. Favors attack and offensive buffs. Gives up normal retreats and shield interceptions while active.",
+ balanced:"Mixes offense with protection and adapts to the fight. It has neither Aggressive’s speed boost nor Defensive’s stronger shield interception.",
+ defensive:"Favors protection, earlier healing and shield interceptions. Some ranged or reach fighters can back up when there’s room, sometimes giving up an attack."
+};
 const RACE_ICONS=Object.freeze({"human":"●","elf":"❋","dark_elf":"☾","orc":"◆","dwarf":"⬢"});
 const $=id=>document.getElementById(id),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 function choices(host,entries,value,onChoice){
@@ -106,6 +112,23 @@ export function createGroupEditor(onClass,onStance){
  $("mainInfoClose").addEventListener("click",()=>$("mainInfoDialog").close());
  $("classInfoClose").addEventListener("click",()=>$("classInfoDialog").close());
  let current=null,selected=GROUP_IDS[0],draft=null,lastProgress="";
+ const stanceDialog=$("stanceInfoDialog");
+ $("stanceInfoClose").addEventListener("click",()=>stanceDialog.close());
+ $("stanceInfoOpen").addEventListener("click",()=>{
+  const fighter=current?.[selected];
+  if(!fighter||stanceDialog.open)return;
+  $("stanceInfoList").replaceChildren(...TACTIC_IDS.flatMap(id=>{
+   const level=fighter.stances[id].level;
+   const locked=!stanceAllowed(fighter,id);
+   const detail=locked?"Unlocks at character level "+STANCE_UNLOCK_LEVEL:
+    "Mastery "+level+"/"+TACTIC_BALANCE.maxLevel+" · "+Math.round(tacticActivation(level)*1000)/10+"% activation on eligible turns";
+   const dd=node("dd",stanceGuide[id]);
+   const progress=node("small",detail);progress.className="quiet stance-info-mastery";
+   dd.append(progress);
+   return [node("dt",id[0].toUpperCase()+id.slice(1)),dd];
+  }));
+  stanceDialog.showModal();
+ });
  const host=$("fighterButtons");
  for(const id of GROUP_IDS){
   const b=node("button");b.type="button";b.dataset.choice=id;

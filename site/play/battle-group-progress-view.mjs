@@ -1,4 +1,4 @@
-import {GROUP_IDS,activeGroupIds,mainClassUnlocked,specializationUnlocked} from "./battle-group.mjs?v=individual-stats-001";
+import {GROUP_IDS,activeGroupIds,mainClassUnlocked,specializationUnlocked,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL} from "./battle-group.mjs?v=individual-stats-001";
 import {GROUP_CLASSES,RACE_LABELS} from "./battle-group-classes.mjs?v=group-001";
 import {ARMOUR_SLOTS} from "./armour.mjs?v=bal-002";
 import {ITEM_GRADES,equipmentUnlockLevel} from "./smith.mjs?v=gear-a3";
@@ -32,7 +32,7 @@ export function renderGroupProgress(host,group,selected=null){
   const armour=n("p");armour.append(title(r.armour));
   for(const piece of r.pieces)armour.append(" · "+piece.name+": ",gear(piece.item));
   d.append(head,bar,n("p",r.race+" · "+title(r.stance)+" · "+(r.maxXP?Math.floor(100*r.xp/r.maxXP)+"% XP":"Mastered")),weapon,armour);
-  if(r.characterLevel!==null){const cap=tacticRequiredXP(r.characterLevel),bar=n("progress");bar.max=cap||1;bar.value=cap?r.characterXP:1;bar.setAttribute("aria-label","Character experience");d.append(n("p","Character level "+r.characterLevel+(r.characterLevel<20?" · Main class unlocks at 20":r.characterLevel<30?" · Specialization unlocks at 30":" · Specializations unlocked")),bar);}
+  if(r.characterLevel!==null){const cap=tacticRequiredXP(r.characterLevel),bar=n("progress");bar.max=cap||1;bar.value=cap?r.characterXP:1;bar.setAttribute("aria-label","Character experience");d.append(n("p","Character level "+r.characterLevel+(r.characterLevel<MAIN_CLASS_LEVEL?" · Main class unlocks at "+MAIN_CLASS_LEVEL:r.characterLevel<SPECIALIZATION_LEVEL?" · Specialization unlocks at "+SPECIALIZATION_LEVEL:" · Specializations unlocked")),bar);}
   if(selected!==null){const stats=n("div");stats.className="individual-attributes";for(const id of CHARACTER_ATTRIBUTE_IDS){const cell=n("div");cell.dataset.characterAttribute=id;cell.title=CHARACTER_ATTRIBUTE_EFFECTS[id];cell.append(n("strong",id),n("span",String(r.attributes[id].value)));const progress=n("progress");progress.max=100;progress.value=r.attributes[id].progressPercent;progress.setAttribute("aria-label",id+" progress");cell.append(progress);stats.append(cell);}d.append(stats);}
   if(r.nextGrade)d.append(n("p","Next locked grade: "+r.nextGrade.name+" · class Lv "+r.nextGrade.level));
   return d;
