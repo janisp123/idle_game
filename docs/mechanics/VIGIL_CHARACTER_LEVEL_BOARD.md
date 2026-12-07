@@ -19,3 +19,17 @@ board. Remove the public entry immediately on opt-out. Reuse the same account
 identity and verified-name relation; do not expose email, an ID, last seen,
 clan information or any other save fields. No live change, schema merge,
 analytics or PvP work in this slice.
+
+## Offline projection
+
+Explicit consent creates one listing row tied to the permanent public name.
+Opting out removes the row. The same account lock serializes changes with
+save writes; a successful save refreshes only an existing listing and does
+not add players. Malformed or missing roster data does not rank. The fixed
+top 25 sorts by descending Character Level, then earliest listing and a
+stable final tie-break. Queries return only public name and level.
+
+No production URL or opt-in form is wired yet. The save hook stays off
+unless `VIGIL_CHARACTER_LEVEL_BOARD` is enabled. Deploying the new table
+requires its own database approval. No server-authoritative gameplay claim,
+PvP ranking, rewards, email, or save details are included.
