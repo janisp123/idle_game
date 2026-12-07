@@ -6,6 +6,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
+- **FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) implements stance at fighter level 5 and main class at fighter level 10. Specialization stays at 30; Fighting still unlocks roster slots, not these choices. Verify the public VPS separately from the static alpha. **Requested by:** Owner. **Implemented by:** Dot in #291.
+
 1. **VIGIL-PUBLIC-NAME-001 — BLOCKED on live release.** [PR #281](https://github.com/janisp123/idle_game/pull/281) remains a draft. One case-insensitive unique public name per account, with a basic profanity check; reuse it for clan activity without asking again. The exact feature and interruption recovery passed in disposable checks. The production database rollout is not live. **Next:** finish the one-time encrypted off-server backup and scoped additive-migration setup, then verify the name feature and unchanged existing saves on VPS HTTPS. Keep routine additive releases automated after enrollment. VPS/security changes, destructive database changes and manual recovery remain separate administrative work. **Added by:** Owner. **Implemented by:** Draft only.
 2. **VIGIL-PRESENCE-001 — IN_REVIEW.** [PR #271](https://github.com/janisp123/idle_game/pull/271) is open and not live. Show one aggregate online count under Account, deduplicated across devices; do not show names or emails. **Next:** resolve the guest-to-account save handoff found during browser testing and verify before release. **Added by:** Owner. **Implemented by:** Candidate only.
 3. **VIGIL-PVP-001 / VIGIL-LEADERBOARD-001 — IN_REVIEW / TODO.** [PR #272](https://github.com/janisp123/idle_game/pull/272) has a disposable real-player PvP candidate; no bots or forced pairing if nobody is waiting. PvP and separate PvP-wins and highest-character-level leaderboards are not verified live. **Next:** review live rollout dependencies and verify rankings use public player names, never emails. **Added by:** Owner. **Implemented by:** Candidate only; no verified live rollout.
@@ -92,7 +94,7 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 
 ## STAGED-RECRUITMENT-001 — Race, class and specialization stages
 
-- **Goal / acceptance:** Race only before individual level 20; main class at 20; specialization at 30. Grey locked controls, symmetric arena/tower stages, no new save wipe, preserve frozen legacy sessions, max-only 7v7 calibration unchanged.
+- **Goal / acceptance:** Race only before individual level 10; main class at 10; specialization at 30. Grey locked controls, symmetric arena/tower stages, no new save wipe, preserve frozen legacy sessions, max-only 7v7 calibration unchanged.
 - **Status:** PARTIAL — merged #231 (9624c14), all seven workflows and 223 tests passed; Pages verified; natural progression calibration pending.
 - **Added by:** chat.
 - **Requested by:** Owner.
@@ -101,7 +103,7 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 
 ## RECRUITMENT-001 — Gradual character and specialization unlocks
 
-- **Goal / acceptance:** Seven visible slots at Fighting 1/5/10/15/20/25/30; individual character level 20 unlocks main class, 30 unlocks specialization (STAGED-RECRUITMENT-001). Locked slots neither fight, train nor buy gear; matched enemy count and novice restriction. Max-only 7v7 balance unchanged. Reset all pre-recruitment player saves at the new public save epoch; preserve frozen sessions within the new epoch.
+- **Goal / acceptance:** Seven visible slots at Fighting 1/5/10/15/20/25/30; individual character level 10 unlocks main class, 30 unlocks specialization (STAGED-RECRUITMENT-001). Locked slots neither fight, train nor buy gear; matched enemy count and novice restriction. Max-only 7v7 balance unchanged. Reset all pre-recruitment player saves at the new public save epoch; preserve frozen sessions within the new epoch.
 - **Status:** PARTIAL — PR #229 merged 09a38a4; all seven workflows passed, deployed initial 1v1 and visible locked slots verified on 2026-11-28. Full balance calibration pending. Specialization presentation follow-up #230.
 - **Added by:** chat.
 - **Requested by:** Owner.
@@ -249,7 +251,7 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 
 ## TACTIC-INFO-001 — Read-only stance information
 
-- **Goal / acceptance:** Reassess #215 with level-10 stance lock; independent accessible info, current mastery and actual effects, no mutation.
+- **Goal / acceptance:** Reassess #215 with the individual level-5 stance lock; independent accessible info, current mastery and actual effects, no mutation.
 - **Status:** TODO — archived unfinished; S08 UI audit.
 - **Added by:** chat.
 - **Requested by:** Owner.

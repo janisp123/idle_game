@@ -16,6 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from vigil_lab.models import PlayerSave
+from vigil_lab.player_names import claimed_name
 from vigil_lab.views import verified
 
 from .models import MAX_FIGHTING_REQUIREMENT, NAME_LENGTH, NAME_PATTERN, Clan, ClanApplication, ClanMember
@@ -50,6 +51,7 @@ def directory(request):
     return render(request, "vigil_clans/directory.html", {
         "clans": Paginator(clans, 24).get_page(request.GET.get("page")),
         "membership": membership,
+        "player_has_name": bool(claimed_name(request.user.pk)),
         "application": application,
         "max_name": NAME_LENGTH,
         "min_level": MIN_FIGHTING_LEVEL,
@@ -58,8 +60,9 @@ def directory(request):
 
 
 def public_player_name(member):
-    # Old prototype members have no chosen name. Never derive names from email or username.
-    return member.player_name or "Player-" + salted_hmac(
+    # Never publish an unconfirmed old profile label, legacy alias, email or username.
+    claim = getattr(member.account, "vigil_public_name", None)
+    return (claim.display_name if claim else None) or "Player-" + salted_hmac(
         "vigil-clan-player-label", str(member.account_id), algorithm="sha256",
     ).hexdigest()[:10]
 
@@ -71,7 +74,7 @@ def detail(request, clan_id):
     if not verified(request):
         return redirect("account_email_verification_sent")
     clan = get_object_or_404(Clan, pk=clan_id)
-    members = Paginator(clan.members.order_by("pk"), 24).get_page(request.GET.get("page"))
+    members = Paginator(clan.members.select_related("account__vigil_public_name").order_by("pk"), 24).get_page(request.GET.get("page"))
     for member in members:
         member.public_name = public_player_name(member)
     owner = request.user.pk
@@ -79,22 +82,18 @@ def detail(request, clan_id):
     pending = None
     if may_review:
         pending = Paginator(
-            clan.applications.filter(state=ClanApplication.State.PENDING).order_by("pk"), 24,
+            clan.applications.filter(state=ClanApplication.State.PENDING).select_related("account__vigil_public_name").order_by("pk"), 24,
         ).get_page(request.GET.get("applications"))
+        for entry in pending:
+            entry.public_name = public_player_name(entry)
     application = ClanApplication.objects.filter(account_id=owner).first()
     return render(request, "vigil_clans/detail.html", {
         "clan": clan, "members": members, "pending": pending,
         "application": application, "may_review": may_review,
+        "player_has_name": bool(claimed_name(owner)),
         "has_clan": ClanMember.objects.filter(account_id=owner).exists(),
         "max_name": NAME_LENGTH, "max_fighting_requirement": MAX_FIGHTING_REQUIREMENT,
     })
-
-
-def player_name_from(request):
-    names = request.POST.getlist("player_name")
-    if len(names) == 1 and re.fullmatch(NAME_PATTERN, names[0]):
-        return names[0]
-    return None
 
 
 def post_error(request, message):
@@ -112,9 +111,10 @@ def create(request):
     if len(names) != 1 or re.fullmatch(NAME_PATTERN, names[0]) is None:
         return post_error(request, "Use 1–24 letters or numbers. No spaces or symbols.")
     name = names[0]
-    player_name = player_name_from(request)
+    player_name = claimed_name(request.user.pk)
     if player_name is None:
-        return post_error(request, "Choose a public player name with 1–24 letters or numbers.")
+        messages.error(request, "Set your public player name once in Account.")
+        return redirect("/account-lab/#accountPanel")
     owner = request.user.pk
     with transaction.atomic():
         account_lock(owner)
@@ -142,9 +142,10 @@ def create(request):
 def apply(request, clan_id):
     if not verified(request):
         return redirect("account_email_verification_sent")
-    player_name = player_name_from(request)
+    player_name = claimed_name(request.user.pk)
     if player_name is None:
-        return post_error(request, "Choose a public player name with 1–24 letters or numbers.")
+        messages.error(request, "Set your public player name once in Account.")
+        return redirect("/account-lab/#accountPanel")
     applicant = request.user.pk
     with transaction.atomic():
         account_lock(applicant)
@@ -208,7 +209,7 @@ def decide(request, clan_id, application_id):
             if ClanMember.objects.filter(account_id=candidate).exists():
                 application.delete()
                 return post_error(request, "That player has already joined a clan.")
-            ClanMember.objects.create(clan=clan, account_id=candidate, player_name=application.player_name)
+            ClanMember.objects.create(clan=clan, account_id=candidate, player_name=claimed_name(candidate) or "")
             application.delete()
             messages.success(request, "Application accepted.")
         else:

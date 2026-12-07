@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **2026-12-07, FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) records the gameplay-only owner request and checks. Stance at individual level 5, main class at 10, specialization still 30. Frozen old battles retain their original rules, and the previous build still reads post-change saves. Check the PR and separate VPS release receipt before claiming live status.
+
 Observed 2026-12-05 at repository `idle_game`, before this docs update. Fetch `main` and the matching PR/receipt before making changes.
 
 - **Production:** [The Long Vigil](https://idlegame.paegle.dev/), with guest play and verified accounts. [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not proof of the account/VPS release.

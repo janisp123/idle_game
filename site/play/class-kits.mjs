@@ -1,5 +1,6 @@
 // CLASS-KITS-001 complete 31-class candidate: immutable class-specific data, no persistence or UI.
 import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
+import {frozenMainClassLevel,SPECIALIZATION_LEVEL} from "./fighter-unlocks.mjs";
 export const KIT_RULES_VERSION=3;
 const strike=(id,name,cooldown,scale,extra={})=>({id,name,type:"strike",cooldown,scale,...extra});
 const utility=(id,name,type,cooldown,extra={})=>({id,name,type,cooldown,...extra});
@@ -91,7 +92,7 @@ export const MAIN_CLASS_SKILLS=Object.freeze(Object.fromEntries(Object.entries({
  Scavenger:basicStrike("basic_crushing_blow","Crushing Blow",1.20,"Strike and briefly open the enemy guard.",{effect:"open"}),
  Artisan:basicUtility("basic_reinforce","Reinforce","ward","Protect yourself when injured.",{amount:.18,threshold:.80})
 }).map(([id,ability])=>[id,Object.freeze(ability)])));
-export const mainClassSkill=a=>kitActor(a)&&a.novice&&Number.isInteger(a.recruitLevel)&&a.recruitLevel>=20&&a.recruitLevel<30?MAIN_CLASS_SKILLS[GROUP_CLASSES[a.classId]?.mainClass]??null:null;
+export const mainClassSkill=a=>kitActor(a)&&a.novice&&Number.isInteger(a.recruitLevel)&&a.recruitLevel>=frozenMainClassLevel(a)&&a.recruitLevel<SPECIALIZATION_LEVEL?MAIN_CLASS_SKILLS[GROUP_CLASSES[a.classId]?.mainClass]??null:null;
 if(Object.values(GROUP_CLASSES).some(c=>!MAIN_CLASS_SKILLS[c.mainClass]))throw Error("Incomplete main class skill registry");
 export const pilotKit=a=>kitActor(a)&&!a.novice?([7,8,9,10].includes(a.groupCombatRules)?CONTROL_CLASS_KITS:CLASS_KITS)[a.classId]??null:null;
 export const classMasteryStrength=level=>.5+.5*(level-1)/49;

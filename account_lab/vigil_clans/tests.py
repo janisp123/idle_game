@@ -4,11 +4,12 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from vigil_lab.models import PlayerSave
+from vigil_lab.player_names import claim_player_name
 from .models import Clan, ClanApplication, ClanMember
 
 
 class ClanPreviewTests(TestCase):
-    def account(self, username, level=None, verified=True):
+    def account(self, username, level=None, verified=True, public_name=None):
         email = username + "@example.test"
         user = get_user_model().objects.create_user(username=username, email=email)
         EmailAddress.objects.update_or_create(
@@ -18,10 +19,12 @@ class ClanPreviewTests(TestCase):
             PlayerSave.objects.create(owner=user, revision=1, snapshot={
                 "arenaOnly": True, "coins": 0, "skills": {"fighting": {"level": level}},
             })
+        if verified and public_name is not False:
+            claim_player_name(user.pk, public_name or ('Vigil' + username))
         return user
 
     def post_create(self, name):
-        return self.client.post(reverse("vigil_clans:create"), {"name": name, "player_name": "Captain"}, follow=True)
+        return self.client.post(reverse("vigil_clans:create"), {"name": name}, follow=True)
 
     def test_create_at_level_ten_is_free_and_save_unchanged(self):
         alice = self.account("alice", 10)
@@ -56,8 +59,8 @@ class ClanPreviewTests(TestCase):
         self.assertEqual(Clan.objects.count(), 1)
 
     def test_application_requires_leader_approval_and_roster_is_public_name_only(self):
-        alice = self.account("alicePrivate", 10)
-        bob = self.account("bobPrivate", 1)
+        alice = self.account("alicePrivate", 10, public_name="Captain")
+        bob = self.account("bobPrivate", 1, public_name="Scout")
         outsider = self.account("outsiderPrivate", 1)
         self.client.force_login(alice)
         self.post_create("AshVigil")
@@ -65,7 +68,7 @@ class ClanPreviewTests(TestCase):
         urls = {key: reverse("vigil_clans:" + key, args=[clan.pk]) for key in ("detail", "apply")}
         self.client.force_login(bob)
         self.assertContains(self.client.get(reverse("vigil_clans:directory")), "AshVigil")
-        page = self.client.post(urls["apply"], {"player_name": "Scout"}, follow=True)
+        page = self.client.post(urls["apply"], {"player_name": "IgnoredAlias"}, follow=True)
         self.assertContains(page, "Your application is pending")
         self.assertFalse(ClanMember.objects.filter(account=bob).exists())
         self.assertContains(self.client.post(urls["apply"], {"player_name": "Scout"}, follow=True),
@@ -97,8 +100,6 @@ class ClanPreviewTests(TestCase):
         clan = Clan.objects.get()
         apply = reverse("vigil_clans:apply", args=[clan.pk])
         self.client.force_login(scout)
-        bad = self.client.post(apply, {"player_name": scout.email}, follow=True)
-        self.assertContains(bad, "Choose a public player name")
         self.client.post(apply, {"player_name": "Scout"})
         entry = ClanApplication.objects.get(account=scout)
         decide = reverse("vigil_clans:decide", args=[clan.pk, entry.pk])
@@ -212,3 +213,20 @@ class ClanPreviewTests(TestCase):
             self.assertFalse(ClanMember.objects.filter(account=idle).exists())
             self.assertEqual(clan.members.count(), 4)
             self.assertEqual(PlayerSave.objects.get(owner=idle).revision, 1)
+
+    def test_account_name_is_required_and_an_unclaimed_request_cannot_supply_an_alias(self):
+        leader = self.account("leader", 10)
+        pending = self.account("pending", 10, public_name=False)
+        self.client.force_login(leader)
+        self.post_create("AshVigil")
+        clan = Clan.objects.get()
+        self.client.force_login(pending)
+        directory = self.client.get(reverse("vigil_clans:directory"))
+        self.assertContains(directory, "Set your public player name in Account")
+        self.assertNotContains(directory, 'name="player_name"')
+        found = self.client.post(reverse("vigil_clans:create"), {"name": "Other", "player_name": "Spoof"})
+        apply = self.client.post(reverse("vigil_clans:apply", args=[clan.pk]), {"player_name": "Spoof"})
+        self.assertEqual(found["Location"], "/account-lab/#accountPanel")
+        self.assertEqual(apply["Location"], "/account-lab/#accountPanel")
+        self.assertFalse(ClanApplication.objects.filter(account=pending).exists())
+        self.assertEqual(Clan.objects.count(), 1)
