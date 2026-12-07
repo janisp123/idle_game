@@ -14,12 +14,11 @@ const exact=(o,keys)=>record(o)&&Object.keys(o).length===keys.length&&keys.every
 const levelValid=s=>record(s)&&Number.isInteger(s.level)&&s.level>=1&&s.level<=50&&count(s.xp)&&s.xp<=tacticRequiredXP(s.level);
 const skill=()=>({level:1,xp:0});
 export const RECRUIT_LEVELS=Object.freeze([1,5,10,15,20,25,30]);
-export const STANCE_UNLOCK_LEVEL=10;
+import {STANCE_UNLOCK_LEVEL,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL} from "./fighter-unlocks.mjs";
+export {STANCE_UNLOCK_LEVEL,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL};
 export const stanceUnlocked=m=>!m.recruitment||m.recruitment.level>=STANCE_UNLOCK_LEVEL;
 export const stanceAllowed=(m,stance)=>m.recruitment?.active!==false&&validTactic(stance)&&(stance==="balanced"||stanceUnlocked(m));
 export const effectiveGroupStance=m=>stanceUnlocked(m)?m.stance:"balanced";
-export const MAIN_CLASS_LEVEL=20;
-export const SPECIALIZATION_LEVEL=30;
 export const mainClassUnlocked=m=>!m.recruitment||m.recruitment.level>=MAIN_CLASS_LEVEL;
 export const activeGroupIds=g=>GROUP_IDS.filter(id=>g[id].recruitment?.active!==false);
 export const recruitmentEnabled=g=>g[GROUP_IDS[0]].recruitment!==undefined;
@@ -110,7 +109,7 @@ export function groupSnapshots(group,shared,rules=3,staffEquipment=true){
   }
   const kit=trainingKit(armour,loadout,equipment),effects=trainingEffects(kit,loadout,expertise);
   const stance=effectiveGroupStance(m),attrs=[4,5,6,7,8,9,10].includes(rules)?characterAttributes(c.id,p.attributeEffortActive):null;
-  return [id,{name:"Member "+(i+1),...(!specializationUnlocked(m)?{novice:true}:{}),...(m.recruitment?{recruitLevel:m.recruitment.level}:{}),classId:c.id,race:c.race,role:c.role,classLevel:p.mastery.level,tactic:stance,tacticLevel:m.stances[stance].level,
+  return [id,{name:"Member "+(i+1),...(!specializationUnlocked(m)?{novice:true}:{}),...(m.recruitment?{recruitLevel:m.recruitment.level,earlyUnlocks:true}:{}),classId:c.id,race:c.race,role:c.role,classLevel:p.mastery.level,tactic:stance,tacticLevel:m.stances[stance].level,
    difficulty:shared.difficulty,...(attrs?{attributes:attrs,str:attrs.STR,dex:attrs.DEX,end:attrs.CON,skill:p.mastery.level}:{str:shared.str,dex:shared.dex,end:shared.end,skill:shared.skill}),loadout,trainingKit:kit,
    gear:{...armourStats(armour,loadout),gearDefense:effects.gearDefense},gearAttack:effects.gearAttack,condition:effects.condition}];
  }));

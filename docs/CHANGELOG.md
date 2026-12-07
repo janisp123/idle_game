@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-07 — FIGHTER-UNLOCKS-001 STARTED (dot)
+
+Owner approved earlier individual fighter unlocks: stance at 5, main class at 10. Branch `fix/fighter-unlocks-5-10`, base `64dbc198`. Fresh main still uses 10 and 20. Specialization, Fighting-based roster slots, save format and XP curves stay unchanged. [PR #291](https://github.com/janisp123/idle_game/pull/291) updates battle rules and all lock labels. Focused recruitment and offline progress tests passed locally. Comparing the previous build against the candidate preserved frozen combat and payouts across eight seeds; the previous build can still read a post-update save. Browser checks run in GitHub CI (local Chromium executable unavailable). Next: verify CI, merge under the existing gameplay gate, and distinguish the static alpha from the VPS release.
+
 ## 2026-11-29 — ACCOUNT-ENTRY-001 STARTED (chat)
 
 Owner approved landing-to-sign-in preparation for future persistent accounts. Branch `feature/account-entry-preview`, baseline db04236ffe3626332c9968215f29ed4224ac533d. Preserve existing artwork and game; prepare a credential-free account preview with explicit local alpha access. No real account API, database, credentials, save changes or live server deployment. Infrastructure acceptance and secure persistence remain prerequisites. Candidate pushed: site/account/index.html and account.css, landing Play and closing links, static validation and real Chromium mobile/desktop flow checks. No inputs, scripts, data collection or changes to game save logic. Draft PR #258; CI pending, no merge/deployment. Next: inspect final checks and resolve infrastructure release prerequisites.
