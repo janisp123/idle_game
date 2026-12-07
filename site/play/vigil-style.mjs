@@ -3,6 +3,20 @@ const key = "vigil-visual-style-v1";
 const control = document.querySelector("#vigilStyle");
 const meta = document.querySelector('meta[name="theme-color"]');
 
+// Hosted play already has an account panel outside the game iframe. Keep
+// the same button and listener, but leave it in place for standalone play.
+function placeControlInAccount() {
+  if (!control || window.parent === window) return;
+  let shell;
+  try { shell = window.parent.document; } catch { return; }
+  if (shell.querySelector("#game") !== window.frameElement) return;
+  const panel = shell.querySelector("#accountPanel .vigil-panel");
+  const emailRow = panel?.querySelector("#accountEmail")?.closest("p");
+  if (!emailRow) return;
+  panel.querySelector("#vigilStyle")?.remove();
+  emailRow.after(control);
+}
+
 function apply(value) {
   const grim = value === "grim";
   document.documentElement.dataset.vigilTheme = grim ? "grim" : "blue";
@@ -17,6 +31,7 @@ let initial;
 try { initial = localStorage.getItem(key); } catch { /* Browser storage is optional. */ }
 apply(initial);
 if (control) {
+  placeControlInAccount();
   control.hidden = false;
   control.addEventListener("click", () => {
     const next = document.documentElement.dataset.vigilTheme === "grim" ? "blue" : "grim";
