@@ -38,6 +38,7 @@ body.vigil-shell{margin:0;min-height:100vh;min-height:100dvh;height:100vh;height
 .vigil-name-editor button{flex:none}
 .vigil-shell :is(summary,button,a,input):focus-visible{outline:2px solid #f1c987;outline-offset:2px}
 .vigil-save-alert{margin:0;text-align:center;padding:.4rem .8rem;background:#552d33;color:#fff4ed;font-size:.85rem}
+.vigil-save-alert.vigil-save-info{background:#223349;color:#d9e1eb}
 #guestSaveChoice{text-align:center;padding:.4rem}
 #guestSaveChoice button{min-height:44px;color:#f2d5a0;cursor:pointer;margin:.25rem}
 #game{display:block;width:100%;flex:1 1 0;min-height:0;border:0;background:#101b28}
