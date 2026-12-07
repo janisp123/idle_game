@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-07 — TACTIC-INFO-001 STARTED (dot)
+
+Owner requested a clear combat stance info button. Branch `fix/combat-stance-info`, base `4558d1b`; consult archived #215 and the current combat rules. Scope: a read-only guide for the selected fighter and correct the stale class-unlock label in the same view. No combat tuning, save or account changes. Next: connect the dialog and check accessibility and unchanged selection.
+
 ## 2026-12-07 — FIGHTER-UNLOCKS-001 STARTED (dot)
 
 Owner approved earlier individual fighter unlocks: stance at 5, main class at 10. Branch `fix/fighter-unlocks-5-10`, base `64dbc198`. Fresh main still uses 10 and 20. Specialization, Fighting-based roster slots, save format and XP curves stay unchanged. [PR #291](https://github.com/janisp123/idle_game/pull/291) updates battle rules and all lock labels. Focused recruitment and offline progress tests passed locally. Comparing the previous build against the candidate preserved frozen combat and payouts across eight seeds; the previous build can still read a post-update save. Browser checks run in GitHub CI (local Chromium executable unavailable). Next: verify CI, merge under the existing gameplay gate, and distinguish the static alpha from the VPS release.
