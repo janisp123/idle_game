@@ -27,9 +27,23 @@ function apply(value) {
   }
 }
 
-let initial;
-try { initial = localStorage.getItem(key); } catch { /* Browser storage is optional. */ }
-apply(initial);
+function applyStoredStyle() {
+  let stored;
+  try { stored = localStorage.getItem(key); } catch { return false; }
+  apply(stored);
+  return true;
+}
+
+if (!applyStoredStyle()) apply(null);
+window.addEventListener("storage", (event) => {
+  if (event.key === key || event.key === null) {
+    applyStoredStyle();
+  }
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) applyStoredStyle();
+});
+
 if (control) {
   placeControlInAccount();
   control.hidden = false;

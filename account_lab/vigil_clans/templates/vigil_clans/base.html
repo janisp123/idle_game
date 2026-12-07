@@ -1,43 +1,54 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-vigil-theme="blue">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b131f">
+  <script type="module" src="/lab-game/vigil-style.mjs?v=clan-style-001"></script>
   <title>Clans | The Long Vigil</title>
   <style>
-    :root{color-scheme:dark;font:100%/1.45 system-ui,sans-serif;background:#101114;color:#eee8dd;
-      --edge:#817151;--line:#494331;--gold:#e5c992;--muted:#bbb1a0;--well:#141419}
+    :root{color-scheme:dark;font:100%/1.45 system-ui,sans-serif;
+      --void:#0b131f;--text:#e5e7e8;--edge:#8b8067;--line:#485565;--accent:#ead7a8;
+      --muted:#bdc9d4;--well:#111c2a;--panel:#202f40;--inset:#111a27;
+      --bar-top:#30465a;--bar-base:#152334;--row:#172534;--row-alt:#202f40;
+      --control-top:#34475d;--control-base:#1b2b3d;--hover:#3c5269;--focus:#d6e9ff;
+      background:var(--void);color:var(--text)}
+    :root[data-vigil-theme="grim"]{
+      --void:#101013;--text:#eee8dd;--edge:#66605b;--line:#3d3939;--accent:#d7b87b;
+      --muted:#c4bdba;--well:#17171b;--panel:#202025;--inset:#101013;
+      --bar-top:#302f34;--bar-base:#17171b;--row:#1b1b20;--row-alt:#252429;
+      --control-top:#302f34;--control-base:#202025;--hover:#433b3b;--focus:#ffe8ba}
     *{box-sizing:border-box}
     body{margin:0 auto;padding:clamp(.65rem,3vw,1.5rem);max-width:48rem}
-    a{color:var(--gold);text-underline-offset:.18em}
-    .window{border:1px solid var(--edge);background:#222126;box-shadow:0 12px 35px #0008,inset 0 0 0 2px #0e0e11}
+    a{color:var(--accent);text-underline-offset:.18em}
+    .window{border:1px solid var(--edge);background:var(--panel);box-shadow:0 12px 35px #0008,inset 0 0 0 2px var(--inset)}
     .window-header{display:flex;align-items:center;justify-content:space-between;gap:.7rem;
-      padding:.35rem .7rem;border-bottom:1px solid var(--edge);background:linear-gradient(#273247,#18202d)}
-    .window-title{color:#f1ddbb;font-family:Georgia,serif;letter-spacing:.08em;text-transform:uppercase}
+      padding:.35rem .7rem;border-bottom:1px solid var(--edge);background:linear-gradient(var(--bar-top),var(--bar-base))}
+    .window-title{color:var(--accent);font-family:Georgia,serif;letter-spacing:.08em;text-transform:uppercase}
     .window-header a{display:inline-flex;align-items:center;min-height:44px;font-size:.88rem}
     .window-body{padding:clamp(.55rem,2.4vw,1.05rem)}
-    h1,h2{color:var(--gold);font-family:Georgia,serif;margin:0}
+    h1,h2{color:var(--accent);font-family:Georgia,serif;margin:0}
     h1{font-size:clamp(1.35rem,5vw,2rem);overflow-wrap:anywhere}
     h2{font-size:1.13rem} p{margin:.45rem 0;color:var(--muted)}
     .identity{display:flex;align-items:center;gap:.75rem;padding:.65rem;
-      border:1px solid var(--line);background:linear-gradient(#2c292b,#1d1b20)}
+      border:1px solid var(--line);background:linear-gradient(var(--panel),var(--well))}
     .crest{flex:0 0 2.2rem;display:grid;place-items:center;min-height:2.2rem;
-      color:var(--gold);border:1px solid var(--edge);box-shadow:inset 0 0 0 2px #342f28;background:#161620}
+      color:var(--accent);border:1px solid var(--edge);box-shadow:inset 0 0 0 2px var(--line);background:var(--well)}
     .identity p{font-size:.87rem;margin:.13rem 0 0}
     section,details{margin-top:.7rem;border:1px solid var(--line);background:var(--well)}
     section{padding:.7rem} details section{margin:0;border:0;border-top:1px solid var(--line)}
     .roster{padding:0}
     .roster h2{padding:.6rem .7rem}
     .inset-list{margin:0;border-top:1px solid var(--edge)}
-    .inset-list li,.inset-table tr{background:#1b1b20;border-bottom:1px solid var(--line)}
-    .inset-list li:nth-child(even),.inset-table tbody tr:nth-child(even){background:#202026}
+    .inset-list li,.inset-table tr{background:var(--row);border-bottom:1px solid var(--line)}
+    .inset-list li:nth-child(even),.inset-table tbody tr:nth-child(even){background:var(--row-alt)}
     .inset-list li:last-child,.inset-table tbody tr:last-child{border-bottom:0}
     .inset-table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
-    .inset-table th{color:#eddbb6;background:#2c2929;padding:.35rem .7rem;font-size:.83rem}
+    .inset-table th{color:var(--accent);background:var(--panel);padding:.35rem .7rem;font-size:.83rem}
     .inset-table td{padding:.45rem .7rem;overflow-wrap:anywhere}
     .inset-table :is(th,td):last-child{width:6.25rem}
     .role-tag{color:var(--muted);font-size:.86rem}
-    .role-tag.leader{color:var(--gold)}
+    .role-tag.leader{color:var(--accent)}
     ol{list-style:none;padding:0}
     li,nav{display:flex;align-items:center;justify-content:space-between;gap:.55rem;flex-wrap:wrap}
     li{padding:.3rem .6rem} li>a{min-height:44px;display:inline-flex;align-items:center}
@@ -45,14 +56,19 @@
     .tabs a{min-height:44px;display:inline-flex;align-items:center;padding:0 .6rem;text-decoration:none}
     label{display:block;margin:.4rem 0} span{overflow-wrap:anywhere}
     input,button,select{font:inherit;padding:.45rem .7rem;max-width:100%;min-height:44px;border-radius:0}
-    summary{cursor:pointer;min-height:44px;padding:.65rem;color:var(--gold);background:#222126}
+    summary{cursor:pointer;min-height:44px;padding:.65rem;color:var(--accent);background:var(--panel)}
+    .clan-create{display:grid;justify-items:start;gap:.65rem;max-width:24rem}
+    .clan-create label{margin:0}
+    .clan-create input[type=hidden]{display:none}
+    .clan-create input:not([type=hidden]){width:100%;min-width:0;background:var(--void);
+      border:1px solid var(--edge);color:var(--text)}
     input[type=checkbox]{min-height:0}
-    button,select,.tabs a{color:#f0dfc0;border:1px solid var(--edge);background:linear-gradient(#333440,#1e202b)}
-    button:hover,.tabs a:hover,summary:hover{background:#343e50}
-    :is(button,input,select,a,summary):focus-visible{outline:2px solid #ffe8ba;outline-offset:3px}
+    button,select,.tabs a{color:var(--text);border:1px solid var(--edge);background:linear-gradient(var(--control-top),var(--control-base))}
+    button:hover,.tabs a:hover,summary:hover{background:var(--hover)}
+    :is(button,input,select,a,summary):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
     .page-nav{padding:.25rem .7rem}
     .page-nav:empty{display:none}
-    [role=status]{padding:.5rem .7rem;border:1px solid var(--edge);color:var(--gold)}
+    [role=status]{padding:.5rem .7rem;border:1px solid var(--edge);color:var(--accent)}
     @media(min-width:45rem){.identity{padding:.85rem}.window-body{padding:1rem 1.15rem}}
   </style>
 </head>
