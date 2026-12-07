@@ -71,6 +71,7 @@ const MAIN_GUIDES=Object.freeze({
 });
 function openMainInfo(race,id){
  const a=MAIN_CLASS_SKILLS[id],g=MAIN_GUIDES[id],dialog=$("mainInfoDialog"),paths=groupSpecializations(race,id);
+ $("mainInfoUnlockLevel").textContent=MAIN_CLASS_LEVEL;
  $("mainInfoHeading").textContent=RACE_LABELS[race]+" "+id;
  $("mainInfoRole").textContent=g[0];$("mainInfoStrong").textContent=g[1];$("mainInfoWeak").textContent=g[2];
  $("mainInfoSkill").textContent=a.name;

@@ -15,6 +15,7 @@ const profiles=Object.freeze({
  "Scepter":spec("light_bolt","magic",2,6),"Mace":spec("hex_bolt","magic",2,7),
  "Sword":spec("sword","slashing",0,8)
 });
+import {SPECIALIZATION_LEVEL} from "./fighter-unlocks.mjs";
 export function validGroupSnapshot(s,staffEquipment){
  if(!isGroupClass(s?.classId))return false;
  const c=GROUP_CLASSES[s.classId];
@@ -24,8 +25,8 @@ export function validGroupSnapshot(s,staffEquipment){
  const recruit=s.recruitLevel;
  return allowedLoadout&&s.race===c.race&&s.role===c.role&&
   Number.isInteger(s.classLevel)&&s.classLevel>=1&&s.classLevel<=50&&
-  (s.novice===undefined||s.novice===true)&&
-  (recruit===undefined||Number.isInteger(recruit)&&recruit>=1&&recruit<=50&&Boolean(s.novice)===(recruit<30));
+  (s.novice===undefined||s.novice===true)&&(s.earlyUnlocks===undefined||s.earlyUnlocks===true&&recruit!==undefined)&&
+  (recruit===undefined||Number.isInteger(recruit)&&recruit>=1&&recruit<=50&&Boolean(s.novice)===(recruit<SPECIALIZATION_LEVEL));
 }
 export function classWeapon(a){
  const c=GROUP_CLASSES[a.classId];
