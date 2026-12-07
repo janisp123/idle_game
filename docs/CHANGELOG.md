@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-07 — RACE-EMBLEMS-001 preview (dot)
+
+A shared SVG set identifies the five races in the picker and in both arena rosters. Base race is independent of the existing class-role and stance icons; no save or combat changes. Removed the redundant stale specialization text from the Battle Group introduction. Draft for design review; no merge or deployment.
+
 ## 2026-12-07 — TACTIC-INFO-001 STARTED (dot)
 
 Owner requested a clear combat stance info button. Branch `fix/combat-stance-info`, base `4558d1b`; consult archived #215 and the current combat rules. Scope: a read-only guide for the selected fighter and correct the stale class-unlock label in the same view. No combat tuning, save or account changes. [PR #292](https://github.com/janisp123/idle_game/pull/292) implements a single mobile-sized comparison button readable while stances are locked. The progress card now uses the same unlock constants as the editor. Browser CI checks content, locked accessibility, unchanged save and layout.
