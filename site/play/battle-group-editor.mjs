@@ -1,6 +1,6 @@
 // Button-only three-step selection. A race/main-class draft never spends
 // coins or changes the active class until the player chooses a specialization.
-import {GROUP_IDS,RECRUIT_LEVELS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,STANCE_UNLOCK_LEVEL,stanceAllowed,effectiveGroupStance,mainClassUnlocked,specializationUnlocked,basicRace,basicClass} from "./battle-group.mjs?v=individual-stats-001";
+import {GROUP_IDS,RECRUIT_LEVELS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,STANCE_UNLOCK_LEVEL,stanceAllowed,effectiveGroupStance,mainClassUnlocked,specializationUnlocked,basicRace,basicClass,raceSelection} from "./battle-group.mjs?v=individual-stats-001";
 import {GROUP_CLASSES,GROUP_RACES,RACE_LABELS,groupMainClasses,groupSpecializations} from "./battle-group-classes.mjs?v=group-001";
 import {ROLE_ICONS,renderGroupProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {MAIN_CLASS_SKILLS} from "./class-kits.mjs";
@@ -123,7 +123,7 @@ export function createGroupEditor(onClass,onStance){
   }
   const m=group[selected],c=GROUP_CLASSES[m.selected],r=draft?.race??c.race,k=draft?.main??c.mainClass,novice=!specializationUnlocked(m),raceOnly=!mainClassUnlocked(m);
   choices(race,GROUP_RACES.map(id=>[id,RACE_ICONS[id]+" "+RACE_LABELS[id]]),r,id=>{
-   if(id!==r){if(novice){const next=basicRace(id);draft=null;onClass(selected,next);return;}draft={race:id,main:groupMainClasses(id)[0]};render(current);}
+   if(id!==r){if(m.recruitment){const next=raceSelection(m,id);draft=null;onClass(selected,next);return;}draft={race:id,main:groupMainClasses(id)[0]};render(current);}
   });
   mainChoices(main,r,groupMainClasses(r).map(id=>[id,raceOnly?"🔒 "+id+" · Unlock Lv "+MAIN_CLASS_LEVEL:novice?id+" · "+MAIN_CLASS_SKILLS[id].name:id]),raceOnly?null:k,id=>{if(raceOnly)return;if(novice){const next=basicClass(r,id);draft=null;if(next.id!==m.selected)onClass(selected,next);else render(current);return;}draft={race:r,main:id};render(current);});
   main.dataset.locked=String(raceOnly);
