@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newArenaManager,enterArena,readArenaManager,chooseArenaClass,chooseArenaStance} from "../site/play/arena-manager.mjs";
-import {GROUP_IDS,activeGroupIds,initialRecruitGroup,syncRecruitment,mainClassUnlocked,specializationUnlocked,basicRace,normalizeRecruitChoices,selectGroupClass,selectGroupStance,stanceUnlocked,groupSnapshots,awardGroupPractice,activateGroupPractice,previewGroupUpgrade,maxRecruitment} from "../site/play/battle-group.mjs";
+import {GROUP_IDS,activeGroupIds,initialRecruitGroup,syncRecruitment,mainClassUnlocked,specializationUnlocked,basicRace,raceSelection,normalizeRecruitChoices,selectGroupClass,selectGroupStance,stanceUnlocked,groupSnapshots,awardGroupPractice,activateGroupPractice,previewGroupUpgrade,maxRecruitment} from "../site/play/battle-group.mjs";
 import {startGroupSession,groupCombatAtTime,settleGroupSession,GROUP_BOUT_MS} from "../site/play/battle-group-timeline.mjs";
 import {tacticRequiredXP} from "../site/play/manager-tactics.mjs";
 import {buildBattlePreview,arenaRosterSlots} from "../site/play/arena-presentation.mjs";
@@ -19,6 +19,7 @@ test("character specialization gate remains unlocked on switching, max benchmark
  let g=initialRecruitGroup();assert.throws(()=>selectGroupClass(g,"member1","human","Knight","grimwarden"));
  g=selectGroupClass(g,"member1","orc","Raider","ragebreaker");assert.equal(g.member1.recruitment.level,1);
  assert.throws(()=>selectGroupClass(g,"member1","orc","Monk","ironfist"));
+ g=selectGroupClass(g,"member1","human","Knight","oathkeeper");
  g=syncRecruitment(g,30);
  g.member1.recruitment={active:true,level:9,xp:tacticRequiredXP(9)};
  g.member1.classes[g.member1.selected].mastery.level=50;
@@ -95,7 +96,8 @@ test("stance unlock is individual Lv 5, not Fighting level or class mastery",()=
  assert.throws(()=>selectGroupStance(g,"member2","defensive"),/locked stance/);
  g=selectGroupStance(g,"member1","defensive");
  g=selectGroupClass(g,"member1","orc","Raider","ragebreaker");
- assert.equal(g.member1.stance,"defensive");assert.deepEqual(g.member1.stances.defensive,earned);
+ assert.equal(stanceUnlocked(g.member1),false);
+ assert.equal(g.member1.stance,"balanced");assert.deepEqual(g.member1.stances.defensive,earned);
 });
 test("arena and tower rivals share stance gate; already frozen old bouts keep their choices",()=>{
  let g=initialRecruitGroup();g.member1.recruitment.level=4;
@@ -149,4 +151,55 @@ test("seven visible arena positions for both sides at every recruitment threshol
  const legacy={players:[{number:1},{number:2}],group:false};
  assert.deepEqual(arenaRosterSlots(legacy,"players"),legacy.players.map(fighter=>({fighter})));
  assert.deepEqual(arenaRosterSlots(null,"players"),[]);
+});
+
+test("legacy slot level stays with its current race; race and class training stay separate through a browser save",()=>{
+ let s=enterArena(newArenaManager(now,true),now,rand,now).state;
+ const fighter=s.battleGroup.member1;
+ fighter.recruitment={active:true,level:10,xp:123};
+ fighter.classes.oathkeeper.mastery={level:4,xp:99};
+ // Pretend the old shared-level build also saved an Orc class record.
+ const record=selectGroupClass(initialRecruitGroup(),"member1","orc","Raider","ragebreaker").member1.classes.ragebreaker;
+ fighter.classes.ragebreaker={...record,mastery:{level:2,xp:15}};
+ const old=readArenaManager(JSON.stringify(s));
+ assert.deepEqual(old.battleGroup.member1.recruitment,{active:true,level:10,xp:123});
+ assert.equal(old.battleGroup.member1.raceProgress,undefined);
+ assert.throws(()=>chooseArenaClass(old,"member1","orc","Monk","ironfist",now,rand),/locked/);
+ s=chooseArenaClass(old,"member1","orc","Raider","ragebreaker",now,rand).state;
+ assert.deepEqual(s.battleGroup.member1.recruitment,{active:true,level:1,xp:0});
+ assert.equal(s.battleGroup.member1.classes.ragebreaker.mastery.level,2);
+ assert.equal(s.battleGroup.member1.classes.oathkeeper.mastery.level,4);
+ assert.equal(raceSelection(s.battleGroup.member1,"human").id,"oathkeeper");
+ const read=readArenaManager(JSON.stringify(s));
+ assert.ok(read);
+ assert.deepEqual(read.battleGroup.member1.raceProgress.human,{level:10,xp:123,selected:"oathkeeper"});
+ // An older tab preserved unknown fields but applied its former shared-level
+ // race switch. Reload repairs the selection, without moving either XP bar.
+ const stale=structuredClone(read);stale.battleGroup.member1.selected="oathkeeper";
+ const repaired=readArenaManager(JSON.stringify(stale));
+ assert.equal(repaired.battleGroup.member1.selected,"ragebreaker");
+ assert.deepEqual(repaired.battleGroup.member1.recruitment,{active:true,level:1,xp:0});
+ assert.deepEqual(repaired.battleGroup.member1.raceProgress,read.battleGroup.member1.raceProgress);
+ assert.deepEqual(repaired.battleGroup.member1.classes,read.battleGroup.member1.classes);
+ s=chooseArenaClass(read,"member1","human","Knight","oathkeeper",now,rand).state;
+ assert.deepEqual(s.battleGroup.member1.recruitment,{active:true,level:10,xp:123});
+ assert.equal(s.battleGroup.member1.classes.oathkeeper.mastery.xp,99);
+ assert.deepEqual(s.battleGroup.member1.raceProgress.orc,{level:1,xp:0,selected:"ragebreaker"});
+});
+test("finishing a frozen bout after a race change credits the race that fought",()=>{
+ let g=initialRecruitGroup();
+ g.member1.recruitment.level=10;
+ g=selectGroupClass(g,"member1","human","Warrior","blademaster");
+ const snapshot=groupSnapshots(g,shared,10);
+ g=selectGroupClass(g,"member1","orc","Raider","ragebreaker");
+ const ms=Object.fromEntries(GROUP_IDS.map(id=>[id,id==="member1"?100:0]));
+ const trained=awardGroupPractice(g,snapshot,ms);
+ assert.deepEqual(trained.member1.recruitment,{active:true,level:1,xp:0});
+ assert.ok(trained.member1.raceProgress.human.xp>0);
+ assert.ok(trained.member1.classes.blademaster.mastery.xp>0);
+ assert.equal(trained.member1.classes.ragebreaker.mastery.xp,0);
+ assert.equal(raceSelection(trained.member1,"human").id,"blademaster");
+ const back=selectGroupClass(trained,"member1","human","Warrior","blademaster");
+ assert.equal(back.member1.recruitment.xp,trained.member1.raceProgress.human.xp);
+ assert.equal(raceSelection(back.member1,"orc").id,"ragebreaker");
 });

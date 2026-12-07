@@ -399,6 +399,11 @@ try{
     assert.equal(unlocked,true,"level 30 restores active specialization styling and selection");
     await evaluate('document.querySelector("#specialClassChoice [data-choice=grimwarden]").click()');
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member1.selected==="grimwarden"`),"level 30 specialization choice saved");
+    await evaluate('document.querySelector("#raceChoice [data-choice=orc]").click()');
+    await until(()=>evaluate(`(()=>{const m=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member1;return m.selected==="ragebreaker"&&m.recruitment.level===1&&m.raceProgress.human.level===30})()`),"new Orc race starts at level 1");
+    assert.equal(await evaluate('[...document.querySelectorAll("#mainClassChoice [data-choice],#specialClassChoice [data-choice]")].every(b=>b.disabled)'),true,"untrained Orc cannot pick a main or specialized class");
+    await evaluate('document.querySelector("#raceChoice [data-choice=human]").click()');
+    await until(()=>evaluate(`(()=>{const m=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member1;return m.selected==="grimwarden"&&m.recruitment.level===30&&m.raceProgress.orc.level===1})()`),"returning to Human restores its specialization and level");
     await shot("specialization-unlocked-"+width);
     // Inject a full-roster regression fixture directly into the new test namespace; production never imports retired saves.
     const legacySave=await evaluate(`(async()=>{const m=await import("/play/arena-manager.mjs");return JSON.stringify(m.enterArena(m.newArenaManager(${fixedNow}),${fixedNow},()=>.5).state)})()`);

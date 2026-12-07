@@ -6,6 +6,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
+- **FIGHTER-RACE-XP-001 (IN REVIEW):** [PR #293](https://github.com/janisp123/idle_game/pull/293) keeps a fighter’s race level/XP separate from other races in the same slot. Preserve the existing level on the current race; keep existing class mastery and gear. Fighting continues to unlock roster slots, not race-level choices. **Requested by:** Owner. **Implemented by:** Draft only.
+
 - **FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) implements stance at fighter level 5 and main class at fighter level 10. Specialization stays at 30; Fighting still unlocks roster slots, not these choices. Verify the public VPS separately from the static alpha. **Requested by:** Owner. **Implemented by:** Dot in #291.
 
 1. **VIGIL-PUBLIC-NAME-001 — BLOCKED on live release.** [PR #281](https://github.com/janisp123/idle_game/pull/281) remains a draft. One case-insensitive unique public name per account, with a basic profanity check; reuse it for clan activity without asking again. The exact feature and interruption recovery passed in disposable checks. The production database rollout is not live. **Next:** finish the one-time encrypted off-server backup and scoped additive-migration setup, then verify the name feature and unchanged existing saves on VPS HTTPS. Keep routine additive releases automated after enrollment. VPS/security changes, destructive database changes and manual recovery remain separate administrative work. **Added by:** Owner. **Implemented by:** Draft only.
