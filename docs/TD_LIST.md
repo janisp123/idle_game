@@ -252,7 +252,7 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 ## TACTIC-INFO-001 — Read-only stance information
 
 - **Goal / acceptance:** Reassess #215 with the individual level-5 stance lock; independent accessible info, current mastery and actual effects, no mutation.
-- **Status:** TODO — archived unfinished; S08 UI audit.
+- **Status:** [PR #292](https://github.com/janisp123/idle_game/pull/292) restores the archived guide as one comparison dialog, with each fighter’s mastery and unlock state. No combat or save changes; track live status in the PR.
 - **Added by:** chat.
 - **Requested by:** Owner.
 - **Implemented by:** Not yet.

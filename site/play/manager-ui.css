@@ -76,3 +76,11 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 #tacticButtons button[data-locked=true]{min-height:44px;overflow-wrap:anywhere;white-space:normal}
 /* Locked slots are presentation only, never battle-fighter elements. */
 .arena-roster .arena-slot-locked{background:#272727;border:1px solid #555;border-radius:3px;color:#b5b5b5;min-width:0;text-align:center;grid-template-columns:1fr;align-content:center;min-height:42px}.arena-roster .arena-slot-locked strong{font-size:11px;line-height:1;color:inherit}.arena-roster .arena-slot-locked .group-class-label{color:inherit}
+
+/* One comparison button leaves the three stance choices at full width. */
+.stance-heading{display:flex;align-items:center;gap:8px;margin:6px 0}
+.stance-heading h3{margin:0}
+#stanceInfoOpen{box-sizing:border-box;min-width:44px;min-height:44px;width:44px;padding:4px;font-size:19px}
+#stanceInfoDialog{box-sizing:border-box;max-height:calc(100dvh - 24px);overflow:auto}
+#stanceInfoDialog h2{margin:0 0 6px}
+.stance-info-mastery{display:block;margin-top:3px}

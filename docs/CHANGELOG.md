@@ -2,7 +2,7 @@
 
 ## 2026-12-07 — TACTIC-INFO-001 STARTED (dot)
 
-Owner requested a clear combat stance info button. Branch `fix/combat-stance-info`, base `4558d1b`; consult archived #215 and the current combat rules. Scope: a read-only guide for the selected fighter and correct the stale class-unlock label in the same view. No combat tuning, save or account changes. Next: connect the dialog and check accessibility and unchanged selection.
+Owner requested a clear combat stance info button. Branch `fix/combat-stance-info`, base `4558d1b`; consult archived #215 and the current combat rules. Scope: a read-only guide for the selected fighter and correct the stale class-unlock label in the same view. No combat tuning, save or account changes. [PR #292](https://github.com/janisp123/idle_game/pull/292) implements a single mobile-sized comparison button readable while stances are locked. The progress card now uses the same unlock constants as the editor. Browser CI checks content, locked accessibility, unchanged save and layout.
 
 ## 2026-12-07 — FIGHTER-UNLOCKS-001 STARTED (dot)
 
