@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **2026-12-07, FIGHTER-RACE-XP-001 (STARTED):** Owner approved independent race XP per fighter slot and keeping each existing slot’s recorded character level/XP on its current race. Existing class mastery, gear and saves are retained. Current task is offline implementation and focused verification, not merge or deployment. Branch `fix/independent-race-progression`, base `ba55e16`.
+
 - **2026-12-07, FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) records the gameplay-only owner request and checks. Stance at individual level 5, main class at 10, specialization still 30. Frozen old battles retain their original rules, and the previous build still reads post-change saves. Check the PR and separate VPS release receipt before claiming live status.
 
 Observed 2026-12-05 at repository `idle_game`, before this docs update. Fetch `main` and the matching PR/receipt before making changes.
