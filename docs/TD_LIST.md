@@ -15,6 +15,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 7. **VIGIL-ARENA-MATCHMAKING-001 — TODO.** Improve automatic Fighting opponents: the owner reports frequent one-sided matches, including six level-1 enemies against six level 2–9 fighters (a 100% victory with +1 coin in the supplied example). Investigate why the opponent generator produces these lineups; use effective team strength (levels, gear, and composition), not headcount alone, to make wildly mismatched fights less common. Allow occasional smaller or larger enemy teams where the matchup is still reasonable. Keep this separate from real-player PvP and the deferred XP rebalance. **Added by:** Owner. **Implemented by:** Not yet.
 
+8. **VIGIL-EARLY-BUILD-CHOICES-001 — TODO.** Unlock Combat Stance at individual fighter level 5 and Main Class at individual fighter level 10 so players can plan their builds earlier. Leave specialization unlocks, XP requirements, and team-slot unlocks unchanged. Keep displayed requirements and actual eligibility in sync; preserve existing builds and saves. This is separate from the deferred XP rebalance. **Added by:** Owner. **Implemented by:** Not yet.
+
 ### Separate maintenance
 
 - **PAGES-PIN-001 — IN_REVIEW.** [PR #265](https://github.com/janisp123/idle_game/pull/265) fixes the static GitHub Pages alpha publisher without weakening its pinned-action rule. This is separate from VPS deployment. Reconcile the older draft against current main before any merge.
