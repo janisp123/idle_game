@@ -48,3 +48,28 @@ class ClanConcurrentApprovalTest(TransactionTestCase):
         ])
         self.assertEqual(clan.members.filter(account=recruit).count(), 1)
         self.assertFalse(ClanApplication.objects.filter(account=recruit).exists())
+
+
+@skipUnless(connection.vendor == "postgresql", "requires disposable PostgreSQL")
+class PlayerNameRaceTest(TransactionTestCase):
+    def test_two_accounts_cannot_claim_case_variants_simultaneously(self):
+        from vigil_lab.models import PublicPlayerName
+        from vigil_lab.player_names import NameClaimError, claim_player_name
+
+        users = [get_user_model().objects.create_user(username=f"user{i}") for i in range(2)]
+        barrier = Barrier(2, timeout=5)
+
+        def claim(pair):
+            user, name = pair
+            try:
+                barrier.wait()
+                return claim_player_name(user.pk, name).lower()
+            except NameClaimError as exc:
+                return str(exc)
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            result = list(pool.map(claim, zip(users, ["IronWarden", "ironwarden"])))
+        self.assertCountEqual(result, ["ironwarden", "player_name_taken"])
+        self.assertEqual(PublicPlayerName.objects.filter(canonical_name="ironwarden").count(), 1)
