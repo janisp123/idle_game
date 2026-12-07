@@ -14,3 +14,4 @@ class PublicPlayerName(models.Model):
     )
     display_name = models.CharField(max_length=24)
     canonical_name = models.CharField(max_length=24, unique=True)
+    fighting_board_visible = models.BooleanField(default=False)

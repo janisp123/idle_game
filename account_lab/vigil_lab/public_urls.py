@@ -3,7 +3,7 @@ from allauth.account.views import LoginView, SignupView
 from django.conf import settings
 from django.urls import include, path, re_path
 
-from . import views
+from . import leaderboard, views
 from .pilot_urls import build_identity, health
 
 urlpatterns = [
@@ -14,6 +14,7 @@ urlpatterns = [
     path("account-lab/", views.play, name="account_play"),
     path("account-lab/client.mjs", views.lab_client),
     path("api/save/", views.save),
+    path("leaderboard/", leaderboard.fighting_leaderboard, name="fighting_leaderboard"),
     path("health/", health),
     path("health/build/", build_identity),
     re_path(r"^lab-game/(?P<path>.+)$", views.game_file),

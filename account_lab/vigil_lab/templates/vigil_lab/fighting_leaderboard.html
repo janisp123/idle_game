@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-vigil-theme="blue">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b131f">
+  <title>Fighting leaderboard | The Long Vigil</title>
+  <link rel="stylesheet" href="/lab-game/manager-ui.css">
+  <link rel="stylesheet" href="/lab-game/fantasy-ui.css">
+  <link rel="stylesheet" href="/lab-game/vigil-grimdark.css">
+  <script type="module" src="/lab-game/vigil-style.mjs"></script>
+  <style>
+    .manager-shell{max-width:38rem}
+    .leaderboard{width:100%;border-collapse:collapse;text-align:left}
+    .leaderboard :is(th,td){padding:.55rem;border-bottom:1px solid #687c90;overflow-wrap:anywhere}
+    .leaderboard :is(th,td):nth-child(2){width:100%}
+    .leaderboard :is(th,td):last-child{text-align:right}
+    .manager-card a,.manager-top a{color:inherit;text-underline-offset:.2em}
+    .manager-top a{display:inline-flex;align-items:center;min-height:44px}
+    .board-preference{margin-bottom:1rem}
+  </style>
+</head>
+<body>
+  <header class="manager-top"><a href="/account-lab/">Back to the game</a></header>
+  <main class="manager-shell">
+    <section class="manager-card">
+      <h1>Fighting leaderboard</h1>
+      <p class="quiet">Top 50 by synced Fighting level. Alpha standings are for fun, with no rewards.</p>
+      <div class="board-preference">
+        {% if player %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="profile_context" value="{{ profile_context }}">
+          {% if player.fighting_board_visible %}
+          <p>Your public name and Fighting level are shared here when you have a synced level.</p>
+          <button type="submit" name="visibility" value="hide">Hide me from the rankings</button>
+          {% else %}
+          <p>You’re not listed. Only your public name and Fighting level will be shown if you join.</p>
+          <button type="submit" name="visibility" value="show">Show me in the rankings</button>
+          {% endif %}
+        </form>
+        {% else %}
+        <p><a href="/account-lab/#accountPanel">Set your public player name</a> to join the rankings.</p>
+        {% endif %}
+      </div>
+      {% if ranks %}
+      <table class="leaderboard" aria-label="Fighting level rankings">
+        <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Level</th></tr></thead>
+        <tbody>
+        {% for name, level in ranks %}
+          <tr><td>{{ forloop.counter }}</td><th scope="row">{{ name }}</th><td>{{ level }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>No players have shared a synced Fighting level yet.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
