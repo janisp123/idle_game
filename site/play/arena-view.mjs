@@ -1,5 +1,6 @@
 // Compact arena view; no strike log, HP bar, reward mutation or scheduler.
 import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots} from "./arena-presentation.mjs?v=raid-001";
+import {raceEmblem} from "./race-emblems.mjs";
 const NS="http://www.w3.org/2000/svg";
 const icons={
  dagger:"M5 21l4-4M6 14l4 4M8 16 18 3l3 0-1 4-10 11",staff:"M5 22 17 6M17 6a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",wand:"M4 21 16 9M16 3v4M16 11v4M10 9h4M18 9h4",scepter:"M12 22V8M9 8h6M12 1 16 5 12 9 8 5Z",axe:"M5 22 17 3M12 8c1-4 4-6 8-6l1 8c-4 2-7 1-9-2Z",gauntlets:"M4 11V7l2-2 2 2V4l2-1 2 2 2-2 2 2 2-1 2 3v6l-4 7H8Z",mace:"M7 22 15 9M13 3l4-1 4 4-1 4-4 1-4-4Z",
@@ -41,7 +42,7 @@ function token(id,label,value){
 function fighter(f){
  const card=node("div");card.className="battle-fighter";
  const head=node("div");head.className="arena-fighter-icons";head.append(token(f.className?f.role:f.weapon,f.className??f.weaponName));
- if(f.className){card.classList.add("group-fighter");if(f.tactic)head.append(token(f.tactic,f.tactic));const label=node("span",f.className+" · "+f.classLevel);label.className="group-class-label";card.append(node("strong",String(f.number)),head,label);return card;}
+ if(f.className){card.classList.add("group-fighter");const race=raceEmblem(f.race);if(race)head.prepend(race);if(f.tactic)head.append(token(f.tactic,f.tactic));const label=node("span",f.className+" · "+f.classLevel);label.className="group-class-label";card.append(node("strong",String(f.number)),head,label);return card;}
  if(f.family)head.append(token(f.family,f.armourName+" armour"));
  if(f.tactic)head.append(token(f.tactic,f.tactic[0].toUpperCase()+f.tactic.slice(1)+" tactic"));
  const row=node("div");row.className="arena-fighter-stats";

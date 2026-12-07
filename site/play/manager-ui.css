@@ -84,3 +84,9 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 #stanceInfoDialog{box-sizing:border-box;max-height:calc(100dvh - 24px);overflow:auto}
 #stanceInfoDialog h2{margin:0 0 6px}
 .stance-info-mastery{display:block;margin-top:3px}
+
+/* Race identifiers are independent of class/stance and legible without colour. */
+#raceChoice button{display:flex;align-items:center;justify-content:center;gap:4px;padding-inline:4px}
+.race-emblem{display:block;flex:none;width:22px;height:22px}
+.group-fighter .arena-fighter-icons .race-emblem{width:18px;height:18px}
+.group-fighter .arena-fighter-icons{column-gap:3px}

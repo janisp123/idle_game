@@ -17,7 +17,7 @@ function fighter(snapshot,v,index){
   const pieces=snapshot.trainingKit?.armour;
   const family=typeof snapshot.armour==="string"?snapshot.armour:pieces?
     new Set(Object.values(pieces)).size===1?Object.values(pieces)[0]:"mixed":null;
-  return {number:index+1,className:snapshot.recruitLevel!==undefined&&snapshot.recruitLevel<frozenMainClassLevel(snapshot)?RACE_LABELS[snapshot.race]:snapshot.novice?GROUP_CLASSES[snapshot.classId]?.mainClass:GROUP_CLASSES[snapshot.classId]?.name,role:snapshot.role,classLevel:snapshot.classLevel,weapon:snapshot.loadout,weaponName:snapshot.loadout==="staff"?STAFF_LABEL:COMBAT_LOADOUTS[snapshot.loadout].name,
+  return {number:index+1,race:snapshot.race??null,className:snapshot.recruitLevel!==undefined&&snapshot.recruitLevel<frozenMainClassLevel(snapshot)?RACE_LABELS[snapshot.race]:snapshot.novice?GROUP_CLASSES[snapshot.classId]?.mainClass:GROUP_CLASSES[snapshot.classId]?.name,role:snapshot.role,classLevel:snapshot.classLevel,weapon:snapshot.loadout,weaponName:snapshot.loadout==="staff"?STAFF_LABEL:COMBAT_LOADOUTS[snapshot.loadout].name,
     family,armourName:family?title(family):null,tactic:snapshot.tactic??null,
     hp:v.maxHP,armour:v.maxArmour};
 }

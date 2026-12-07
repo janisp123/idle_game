@@ -12,15 +12,17 @@ const stanceGuide={
  balanced:"Mixes offense with protection and adapts to the fight. It has neither Aggressive’s speed boost nor Defensive’s stronger shield interception.",
  defensive:"Favors protection, earlier healing and shield interceptions. Some ranged or reach fighters can back up when there’s room, sometimes giving up an attack."
 };
-const RACE_ICONS=Object.freeze({"human":"●","elf":"❋","dark_elf":"☾","orc":"◆","dwarf":"⬢"});
+import {raceEmblem} from "./race-emblems.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
-function choices(host,entries,value,onChoice){
+function choices(host,entries,value,onChoice,decorate){
  const key=JSON.stringify(entries);
  if(host.dataset.options!==key){
   const focused=document.activeElement?.dataset?.choice;
   const restore=host.contains(document.activeElement);
   host.replaceChildren(...entries.map(([id,label])=>{
-   const b=node("button",label);b.type="button";b.dataset.choice=id;return b;
+   const b=node("button",label);b.type="button";b.dataset.choice=id;
+   if(decorate)b.prepend(decorate(id));
+   return b;
   }));
   host.dataset.options=key;
   if(restore){[...host.children].find(b=>b.dataset.choice===focused)?.focus();}
@@ -145,9 +147,9 @@ export function createGroupEditor(onClass,onStance){
    if(b.textContent!==label)b.textContent=label;b.setAttribute("aria-pressed",String(id===selected));b.title=label;
   }
   const m=group[selected],c=GROUP_CLASSES[m.selected],r=draft?.race??c.race,k=draft?.main??c.mainClass,novice=!specializationUnlocked(m),raceOnly=!mainClassUnlocked(m);
-  choices(race,GROUP_RACES.map(id=>[id,RACE_ICONS[id]+" "+RACE_LABELS[id]]),r,id=>{
+  choices(race,GROUP_RACES.map(id=>[id,RACE_LABELS[id]]),r,id=>{
    if(id!==r){if(m.recruitment){const next=raceSelection(m,id);draft=null;onClass(selected,next);return;}draft={race:id,main:groupMainClasses(id)[0]};render(current);}
-  });
+  },id=>raceEmblem(id,{decorative:true}));
   mainChoices(main,r,groupMainClasses(r).map(id=>[id,raceOnly?"🔒 "+id+" · Unlock Lv "+MAIN_CLASS_LEVEL:novice?id+" · "+MAIN_CLASS_SKILLS[id].name:id]),raceOnly?null:k,id=>{if(raceOnly)return;if(novice){const next=basicClass(r,id);draft=null;if(next.id!==m.selected)onClass(selected,next);else render(current);return;}draft={race:r,main:id};render(current);});
   main.dataset.locked=String(raceOnly);
   for(const b of main.querySelectorAll("[data-choice]")){b.disabled=raceOnly;b.dataset.locked=String(raceOnly);const ability=MAIN_CLASS_SKILLS[b.dataset.choice];b.title=ability.name+" — "+ability.description+" Cooldown: "+ability.cooldown+" rounds."; }
