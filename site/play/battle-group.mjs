@@ -29,7 +29,7 @@ const RACE_BASICS=Object.freeze({human:"oathkeeper",elf:"grovewarden",dark_elf:"
 export const basicRace=race=>GROUP_CLASSES[RACE_BASICS[race]];
 // The current race owns recruitment.level/xp, including on old saves that
 // had only that one pair. Other races are stored sparsely per fighter.
-function raceSelection(m,race){
+export function raceSelection(m,race){
  const current=GROUP_CLASSES[m.selected];
  if(!m.recruitment||current.race===race)return current;
  const previous=m.raceProgress?.[race];
@@ -37,20 +37,29 @@ function raceSelection(m,race){
  const desired=GROUP_CLASSES[previous.selected];
  return previous.level<SPECIALIZATION_LEVEL?basicClass(race,desired.mainClass):desired;
 }
-export {raceSelection};
+function raceAnchorMismatch(m){
+ return m.raceProgressAnchor!==undefined&&GROUP_CLASSES[m.raceProgressAnchor].race!==GROUP_CLASSES[m.selected].race;
+}
+function recoverRaceAnchor(m){
+ // Previous game builds preserve this metadata but still allow slot-wide
+ // race switching. Do not let a stale tab move the active XP to a different
+ // race or make the whole save unopenable. Its class/gear records are intact.
+ return raceAnchorMismatch(m)?{...m,selected:m.raceProgressAnchor}:m;
+}
 function validRaceProgress(m){
- const p=m.raceProgress;
- return p===undefined||Boolean(m.recruitment?.active&&record(p)&&
-  Object.entries(p).every(([race,entry])=>GROUP_RACES.includes(race)&&race!==GROUP_CLASSES[m.selected].race&&
+ const p=m.raceProgress,anchor=m.raceProgressAnchor;
+ if(p===undefined)return anchor===undefined;
+ return Boolean(m.recruitment?.active&&record(p)&&isGroupClass(anchor)&&Object.hasOwn(m.classes,anchor)&&
+  Object.entries(p).every(([race,entry])=>GROUP_RACES.includes(race)&&race!==GROUP_CLASSES[anchor].race&&
    exact(entry,["level","xp","selected"])&&levelValid(entry)&&
    isGroupClass(entry.selected)&&GROUP_CLASSES[entry.selected].race===race&&Object.hasOwn(m.classes,entry.selected)));
 }
 export function normalizeRecruitChoices(g){
  if(!recruitmentEnabled(g))return g;
  return Object.fromEntries(GROUP_IDS.map(id=>{
-  const m=g[id],c=GROUP_CLASSES[m.selected],next=!mainClassUnlocked(m)?basicRace(c.race):!specializationUnlocked(m)?basicClass(c.race,c.mainClass):c;
+  const m=recoverRaceAnchor(g[id]),c=GROUP_CLASSES[m.selected],next=!mainClassUnlocked(m)?basicRace(c.race):!specializationUnlocked(m)?basicClass(c.race,c.mainClass):c;
   const stance=effectiveGroupStance(m);
-  return [id,next.id===m.selected&&stance===m.stance?m:{...m,stance,...(next.id===m.selected?{}:{selected:next.id,classes:{...m.classes,[next.id]:m.classes[next.id]??freshProgress(next.id)}})}];
+  return [id,next.id===m.selected&&stance===m.stance?m:{...m,stance,...(next.id===m.selected?{}:{selected:next.id,...(m.raceProgress?{raceProgressAnchor:next.id}:{}),classes:{...m.classes,[next.id]:m.classes[next.id]??freshProgress(next.id)}})}];
  }));
 }
 export function initialRecruitGroup(){const g=initialBattleGroup();return Object.fromEntries(GROUP_IDS.map((id,i)=>{const m=g[id],c=GROUP_CLASSES[m.selected],base=basicRace(c.race).id;return [id,{...m,selected:base,classes:{[base]:freshProgress(base)},recruitment:{active:i===0,...skill()}}];}));}
@@ -93,9 +102,9 @@ function migrateProgress(p,id){
 }
 export function migrateGroupAttributes(group){
  requireGroup(group);
- if(GROUP_IDS.every(id=>Object.entries(group[id].classes).every(([classId,p])=>
+ if(GROUP_IDS.every(id=>!raceAnchorMismatch(group[id])&&Object.entries(group[id].classes).every(([classId,p])=>
   p.attributeEffort!==undefined&&Object.hasOwn(p.equipment,GROUP_CLASSES[classId].loadout))))return group;
- return Object.fromEntries(GROUP_IDS.map(id=>{const m=group[id];return [id,{...m,classes:Object.fromEntries(Object.entries(m.classes).map(([classId,p])=>[classId,migrateProgress(p,classId)]))}];}));
+ return Object.fromEntries(GROUP_IDS.map(id=>{const m=recoverRaceAnchor(group[id]);return [id,{...m,classes:Object.fromEntries(Object.entries(m.classes).map(([classId,p])=>[classId,migrateProgress(p,classId)]))}];}));
 }
 function requireMember(id){if(!GROUP_IDS.includes(id))throw new RangeError("Unknown member");}
 export function initialBattleGroup(){
@@ -114,7 +123,7 @@ export function selectGroupClass(group,member,race,mainClass,classId){
   next.stance=effectiveGroupStance(next);
  }
  if(!mainClassUnlocked(next)&&basicRace(race).id!==classId||!specializationUnlocked(next)&&basicClass(race,mainClass).id!==classId)throw new RangeError("Character or specialization locked");
- return {...group,[member]:{...next,selected:classId,classes:{...next.classes,[classId]:next.classes[classId]??freshProgress(classId)}}};
+ return {...group,[member]:{...next,selected:classId,...(next.raceProgress?{raceProgressAnchor:classId}:{}),classes:{...next.classes,[classId]:next.classes[classId]??freshProgress(classId)}}};
 }
 export function selectGroupStance(group,member,stance){
  requireGroup(group);requireMember(member);if(!stanceAllowed(group[member],stance))throw new RangeError("Invalid or locked stance");
@@ -161,7 +170,7 @@ function awardRacePractice(m,c,ms){
  // A bout may finish after a race change. Its frozen class identifies the
  // race that did the work; do not credit the newly selected race.
  const saved=m.raceProgress?.[c.race]??{...skill(),selected:c.id};
- return {raceProgress:{...m.raceProgress,[c.race]:awardSkill(saved,ms,RECRUIT_PRACTICE_RATE)}};
+ return {raceProgressAnchor:m.selected,raceProgress:{...m.raceProgress,[c.race]:awardSkill(saved,ms,RECRUIT_PRACTICE_RATE)}};
 }
 export function awardGroupPractice(group,snapshots,productiveMs){
  requireGroup(group);if(!snapshots||!Object.keys(snapshots).length||!Object.keys(snapshots).every((id,i)=>id===GROUP_IDS[i])||!exact(productiveMs,GROUP_IDS))throw new RangeError("Invalid frozen practice");

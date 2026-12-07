@@ -173,6 +173,14 @@ test("legacy slot level stays with its current race; race and class training sta
  const read=readArenaManager(JSON.stringify(s));
  assert.ok(read);
  assert.deepEqual(read.battleGroup.member1.raceProgress.human,{level:10,xp:123,selected:"oathkeeper"});
+ // An older tab preserved unknown fields but applied its former shared-level
+ // race switch. Reload repairs the selection, without moving either XP bar.
+ const stale=structuredClone(read);stale.battleGroup.member1.selected="oathkeeper";
+ const repaired=readArenaManager(JSON.stringify(stale));
+ assert.equal(repaired.battleGroup.member1.selected,"ragebreaker");
+ assert.deepEqual(repaired.battleGroup.member1.recruitment,{active:true,level:1,xp:0});
+ assert.deepEqual(repaired.battleGroup.member1.raceProgress,read.battleGroup.member1.raceProgress);
+ assert.deepEqual(repaired.battleGroup.member1.classes,read.battleGroup.member1.classes);
  s=chooseArenaClass(read,"member1","human","Knight","oathkeeper",now,rand).state;
  assert.deepEqual(s.battleGroup.member1.recruitment,{active:true,level:10,xp:123});
  assert.equal(s.battleGroup.member1.classes.oathkeeper.mastery.xp,99);
