@@ -14,3 +14,20 @@ class PublicPlayerName(models.Model):
     )
     display_name = models.CharField(max_length=24)
     canonical_name = models.CharField(max_length=24, unique=True)
+
+
+class CharacterLevelListing(models.Model):
+    """The presence of one row records explicit public listing consent."""
+
+    player_name = models.OneToOneField(PublicPlayerName, on_delete=models.CASCADE)
+    level = models.PositiveSmallIntegerField(null=True)
+    listed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["-level", "listed_at", "id"], name="vigil_level_rank_idx")]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(level__isnull=True) | models.Q(level__gte=1, level__lte=50),
+                name="vigil_level_listing_range",
+            )
+        ]

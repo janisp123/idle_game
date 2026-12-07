@@ -13,6 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.static import serve
 
+from .leaderboard_projection import update_listed_level
 from .models import PlayerSave
 from .player_names import NameClaimError, claim_player_name, claimed_name, name_error
 BASE = Path(__file__).resolve().parents[2]
@@ -80,6 +81,8 @@ def save(request):
         record.revision += 1
         record.snapshot = snapshot
         record.save(update_fields=["revision", "snapshot"])
+        if getattr(settings, "VIGIL_CHARACTER_LEVEL_BOARD", False):
+            update_listed_level(owner, snapshot)
     return JsonResponse({"revision": record.revision})
 
 
