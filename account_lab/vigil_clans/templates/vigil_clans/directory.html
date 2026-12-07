@@ -28,7 +28,7 @@
     {% if level >= min_level and not player_has_name %}
     <p><a href="/account-lab/#accountPanel">Set your public player name in Account</a> before founding a clan.</p>
     {% elif level >= min_level %}
-    <form action="{% url 'vigil_clans:create' %}" method="post">{% csrf_token %}
+    <form class="clan-create" action="{% url 'vigil_clans:create' %}" method="post">{% csrf_token %}
       <label for="clan-name">Clan name</label>
       <input id="clan-name" name="name" maxlength="{{ max_name }}" pattern="[A-Za-z0-9]+" required>
       <button type="submit">Create clan</button>
