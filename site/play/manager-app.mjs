@@ -12,7 +12,6 @@ import {cloneRewardGrade} from "./clone-opponents.mjs?v=npc-parity-001";
 import {ALPHA_TOOLS_ENABLED,alphaTime,parseAlphaClock,setAlphaSpeed,advanceAlphaClock,alphaMaxStats,alphaGrantCoins,ALPHA_DAY_MS} from "./alpha-tools.mjs?v=individual-stats-001";
 
 import {activeGroupIds} from "./battle-group.mjs?v=group-001";
-import {renderGroupProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {GROUP_ARENAS} from "./arenas.mjs?v=bal-002";
 import {preferenceUnlockAt} from "./arena-preferences.mjs";
 const accountLab=window.parent!==window&&location.pathname==="/lab-game/index.html";
@@ -24,16 +23,28 @@ const savedLabel=guestPlay?"Guest progress · not saved to an account":"Saved lo
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB"),title=s=>s[0].toUpperCase()+s.slice(1);
 let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),feed=[],loginLines=[],loginSummary="No return rewards yet.",blocked=false;
 const now=()=>alphaTime(clock,Date.now());
-function showFighterProgress(number){
+let inspectedCharacter=0,sheetOpener=null;
+function showFighterProgress(number,opener=null){
  const group=state?.battleGroup,id=group&&activeGroupIds(group)[number-1];
  if(!id)return;
- renderGroupProgress($("arenaFighterProgress"),group,id);
+ inspectedCharacter=number;sheetOpener=opener;
+ $("characterClassOptions").hidden=false;
  $("arenaFighterDialog").showModal();
+ $("arenaFighterDialog").scrollTop=0;
+ editor.select(id);
 }
+$("arenaFighterDialog").addEventListener("close",()=>{
+ if($("arenaFighterDialog").open)return;
+ if(sheetOpener?.isConnected){sheetOpener.focus({preventScroll:true});return;}
+ $("arenaPlayers").querySelector('[data-arena-character="'+inspectedCharacter+'"]')?.focus({preventScroll:true});
+});
 const arenaView=createArenaView(showFighterProgress),fightHistory=createArenaFightHistory();
 import {towerProgress,TOWER_ATTEMPT_MS} from "./endless-tower.mjs";
 const raidView=createRaidView(level=>choose((s,t)=>startArenaRaid(s,level,t)));
 const editor=createGroupEditor((id,c)=>choose((s,t)=>chooseArenaClass(s,id,c.race,c.mainClass,c.id,t)),(id,stance)=>choose((s,t)=>chooseArenaStance(s,id,stance,t)));
+$("battleGroupCharacterOpen").addEventListener("click",event=>{
+ if(state?.battleGroup)showFighterProgress(activeGroupIds(state.battleGroup).indexOf(editor.selectedId())+1,event.currentTarget);
+});
 const node=(tag,content)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;return n;};
 function text(id,value){$(id).textContent=value;}
 function meter(id,skill){const p=$(id);p.max=xpToNextLevel(skill.level);p.value=skill.xp;}

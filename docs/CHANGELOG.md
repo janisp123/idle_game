@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-08 — ARENA-CHARACTER-CLASS-SHEET-001 STARTED (dot)
+
+Owner chose immediately visible class and specialization choices in the own-character sheet. Reuse the existing editor and unlock gates, with one instance of the controls in Character progress, and retain a Battle Group shortcut when the Arena roster is unavailable. Plan: verify visible layout on mobile, class changes for only the tapped slot, frozen fight unchanged, and Back/focus behavior. Separate preview; no live changes.
+
 ## 2026-12-08 — ARENA-ANALYTICS-OFF-001 (dot)
 
 Owner requested removing Battle Analytics and disabling its work, not merely hiding the panel. The public Arena no longer imports the renderer or aggregates matchup analytics; settlement still counts the outcomes needed for rewards, rank, practice and replays. Historical analytics fields remain readable for save compatibility. Non-public developer fixtures may still collect analytics explicitly. This accompanies the fighter-card shortcut; no database or saved-progress migration.
