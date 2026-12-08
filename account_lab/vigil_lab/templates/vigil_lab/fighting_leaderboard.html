@@ -11,9 +11,11 @@
   <script type="module" src="/lab-game/vigil-style.mjs"></script>
   <style>
     .manager-shell{max-width:38rem}
+    .manager-card h1{font-size:clamp(1.5rem,5vw,2rem);line-height:1.15;margin:0 0 .55rem}
     .leaderboard{width:100%;border-collapse:collapse;text-align:left}
-    .leaderboard :is(th,td){padding:.55rem;border-bottom:1px solid #687c90;overflow-wrap:anywhere}
-    .leaderboard :is(th,td):nth-child(2){width:100%}
+    .leaderboard :is(th,td){padding:.55rem .4rem;border-bottom:1px solid #687c90;vertical-align:baseline}
+    .leaderboard :is(th,td):nth-child(2){width:100%;overflow-wrap:anywhere}
+    .leaderboard :is(th,td):is(:first-child,:last-child){white-space:nowrap;font-variant-numeric:tabular-nums}
     .leaderboard :is(th,td):last-child{text-align:right}
     .manager-card a,.manager-top a{color:inherit;text-underline-offset:.2em}
     .manager-top a{display:inline-flex;align-items:center;min-height:44px}
