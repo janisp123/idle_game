@@ -1,0 +1,103 @@
+// Display only. Every position and arrow is derived from the completed fight's
+// event snapshots. No new combat, random choices, or saved replay state.
+export function arenaReplayFrame(events,requested){
+ const index=Math.max(0,Math.min(events.length-1,Number.isFinite(requested)?Math.trunc(requested):0));
+ const event=events[index],positions=event?.vitals??{},before=events[index-1]?.vitals??positions,arrows=[];
+ for(const [id,to] of Object.entries(positions)){
+  const from=before[id];
+  if(from&&(from.x!==to.x||from.y!==to.y))arrows.push({kind:"move",from,to});
+ }
+ const from=positions[event?.actor],to=positions[event?.target];
+ if(from&&to&&event.damage>0)arrows.push({kind:"damage",from,to,amount:event.damage});
+ if(from&&to&&event.healing>0)arrows.push({kind:"heal",from,to,amount:event.healing});
+ return {index,event,positions,before,arrows};
+}
+const NS="http://www.w3.org/2000/svg",TILE=40;
+const colors={move:"#f2d284",damage:"#ff7777",heal:"#78e6a3"};
+const svg=(name,attrs={})=>{
+ const el=document.createElementNS(NS,name);
+ for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+ return el;
+};
+const center=p=>({x:(p.x+.5)*TILE,y:(p.y+.5)*TILE});
+function drawArrow({kind,from,to,amount}){
+ const a=center(from),b=center(to),color=colors[kind],same=a.x===b.x&&a.y===b.y;
+ const group=svg("g",{"data-action":kind});
+ if(same)group.append(svg("circle",{cx:b.x,cy:b.y,r:16,fill:"none",stroke:color,"stroke-width":3}));
+ else{
+  const length=Math.hypot(b.x-a.x,b.y-a.y),dx=(b.x-a.x)/length,dy=(b.y-a.y)/length;
+  group.append(svg("line",{x1:a.x+dx*9,y1:a.y+dy*9,x2:b.x-dx*14,y2:b.y-dy*14,
+   stroke:color,"stroke-width":kind==="move"?2.5:3.5,"stroke-dasharray":kind==="move"?"4 3":"none",
+   "marker-end":"url(#arenaReplayArrow-"+kind+")"}));
+ }
+ if(amount!==undefined){
+  const n=svg("text",{x:b.x+(same?0:(a.x-b.x)*.34),y:Math.max(14,b.y+(a.y-b.y)*.34-9),
+   fill:color,class:"arena-replay-amount"});
+  n.textContent=(kind==="heal"?"+":"−")+amount;group.append(n);
+ }
+ return group;
+}
+export function createArenaReplay(get,caption){
+ const board=get("arenaReplayBoard"),layer=svg("g"),tokens=new Map(),seek=get("arenaReplaySeek");
+ let fight=null,index=0,timer=null;
+ function stop(){
+  if(timer!==null)clearInterval(timer);
+  timer=null;get("arenaReplayPlay").textContent="Play";
+ }
+ function draw(requested){
+  if(!fight)return;
+  const frame=arenaReplayFrame(fight.events,requested);
+  index=frame.index;
+  for(const [id,token] of tokens){
+   const spot=frame.positions[id],p=center(spot),ko=!spot.hp;
+   token.group.style.transform="translate("+p.x+"px,"+p.y+"px)";
+   token.group.setAttribute("class","arena-replay-token"+(ko?" knocked-out":""));
+   token.group.style.visibility=ko&&!(frame.before[id]?.hp>0)?"hidden":"visible";
+   token.hp.setAttribute("width",24*spot.hp/spot.maxHP);
+   token.title.textContent=fight.names[id]+": "+spot.hp+"/"+spot.maxHP+" HP";
+  }
+  layer.replaceChildren(...frame.arrows.map(drawArrow));
+  const last=fight.events.length-1;
+  seek.value=index;seek.setAttribute("aria-valuetext",index===0?"Starting formation":"Step "+index+" of "+last);
+  get("arenaReplayStep").textContent=index===0?"Starting formation · Step 0 of "+last:"Step "+index+" of "+last;
+  get("arenaReplayCaption").textContent=index===0?"Both teams are in their starting positions.":
+   index===last?fight.explanation:caption(frame.event,fight,index);
+  get("arenaReplayBack").disabled=index===0;get("arenaReplayNext").disabled=index===last;
+  if(index===last)stop();
+ }
+ get("arenaReplayBack").addEventListener("click",()=>{stop();draw(index-1);});
+ get("arenaReplayNext").addEventListener("click",()=>{stop();draw(index+1);});
+ seek.addEventListener("input",()=>{stop();draw(Number(seek.value));});
+ get("arenaReplayPlay").addEventListener("click",()=>{
+  if(timer!==null){stop();return;}
+  if(!fight)return;
+  if(index===fight.events.length-1)draw(0);
+  get("arenaReplayPlay").textContent="Pause";timer=setInterval(()=>draw(index+1),750);
+ });
+ return {
+  open(next){
+   stop();fight=next;tokens.clear();
+   const d=svg("defs"),tiles=svg("g"),units=svg("g");
+   for(const [kind,color] of Object.entries(colors)){
+    const marker=svg("marker",{id:"arenaReplayArrow-"+kind,viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:5,markerHeight:5,orient:"auto"});
+    marker.append(svg("path",{d:"M0 0L8 4 0 8Z",fill:color}));d.append(marker);
+   }
+   for(let y=0;y<fight.boardHeight;y++)for(let x=0;x<fight.boardWidth;x++){
+    tiles.append(svg("rect",{x:x*TILE,y:y*TILE,width:TILE,height:TILE,
+     class:"arena-replay-tile "+((x+y)%2?"dark-tile":"light-tile")}));
+   }
+   for(const fighter of fight.formation){
+    const player=fighter.side==="player",number=Number(fighter.id.split(":")[1])+1;
+    const group=svg("g",{"data-fighter":fighter.id}),title=svg("title"),hp=svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#f1eee1"});
+    const label=svg("text",{y:4,class:"arena-replay-label"});
+    label.textContent=(player?"Y":"E")+number;
+    group.append(title,svg("circle",{r:14,fill:player?"#23537a":"#7b4036",stroke:player?"#b2d8fa":"#ffd0bd","stroke-width":2}),
+     svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#171721"}),hp,label);
+    tokens.set(fighter.id,{group,title,hp});units.append(group);
+   }
+   board.setAttribute("viewBox","0 0 "+fight.boardWidth*TILE+" "+fight.boardHeight*TILE);
+   board.replaceChildren(d,tiles,units,layer);seek.max=fight.events.length-1;draw(0);
+  },
+  close(){stop();fight=null;tokens.clear();board.replaceChildren();layer.replaceChildren();}
+ };
+}

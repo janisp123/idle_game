@@ -7,7 +7,7 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=arena-details-001">
+<link rel="stylesheet" href="./manager-ui.css?v=arena-replay-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
@@ -65,7 +65,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=arena-details-001"></script>
+<script type="module" src="./manager-app.mjs?v=arena-replay-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -95,7 +95,7 @@
 <section id="raidBattle" hidden aria-labelledby="raidHeading"><h3 id="raidHeading"></h3><p id="raidTerrain" class="quiet"></p><div class="raid-match"><div><h3>Your team</h3><div id="raidPlayers" class="raid-team"></div></div><div><h3>Monsters</h3><div id="raidBoss"></div><div id="raidMinions" class="raid-crew"></div></div></div><p id="raidTimer" class="quiet"></p><progress id="raidProgress" max="100" value="0" aria-label="Raid time limit"></progress></section>
 <section id="towerFight" hidden><h3 id="towerFightStatus" role="status"></h3><progress id="towerFightProgress" max="100" value="0" aria-label="Tower battle progress"></progress></section>
 <p id="battleResult" class="quiet arena-last-result" aria-live="polite">No completed battles yet.</p>
-<button id="arenaFightLatest" type="button" disabled>Show battle details</button>
+<div class="arena-replay-entry"><button id="arenaFightLatest" type="button" disabled>Show battle details</button></div>
 </section>
 <details id="battleGroupPanel" class="manager-card" aria-labelledby="battleGroupHeading">
 <summary id="battleGroupHeading">Battle Group</summary><p class="quiet">Recruit characters at Fighting levels 1, 5, 10, 15, 20, 25 and 30. Each race keeps its own progress.</p>
@@ -145,13 +145,25 @@
 <form method="dialog"><button autofocus>Close battle details</button></form>
 <h2 id="arenaFightHeading">Battle details</h2><p id="arenaFightSummary" class="quiet"></p>
 <p id="arenaFightWhy"></p>
+<section class="arena-replay" aria-label="Battle replay">
+<p class="arena-replay-legend"><span>Your team (Y)</span> · <span>Enemy (E)</span> · <span>Red: damage</span> · <span>Green: heal</span> · <span>Dashed: move</span></p>
+<svg id="arenaReplayBoard" role="img" aria-label="Arena grid with recorded fighter positions" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="arena-replay-controls">
+<button id="arenaReplayBack" type="button">← Previous</button>
+<button id="arenaReplayPlay" type="button">Play</button>
+<button id="arenaReplayNext" type="button">Next →</button>
+</div>
+<label id="arenaReplayStep" for="arenaReplaySeek">Starting formation</label>
+<input id="arenaReplaySeek" type="range" min="0" max="0" value="0">
+<p id="arenaReplayCaption" aria-live="polite"></p>
+</section>
 <details id="arenaFightFormation"><summary>Starting formations and fighter totals</summary>
 <div class="fight-formations"><section><h3>Your team</h3><ul id="arenaFightPlayerFormation"></ul></section>
 <section><h3>Enemy team</h3><ul id="arenaFightEnemyFormation"></ul></section></div></details>
-<h3>Step by step</h3>
+<details id="arenaFightText"><summary>Full event log</summary>
 <div class="line"><button id="arenaFightPrev" type="button">Previous</button><button id="arenaFightNext" type="button">Next</button></div>
 <p id="arenaFightPage" class="quiet" aria-live="polite"></p>
-<ol id="arenaFightEvents" class="arena-fight-events"></ol>
+<ol id="arenaFightEvents" class="arena-fight-events"></ol></details>
 </dialog>
 <dialog id="loginReport" aria-labelledby="loginReportHeading"><h2 id="loginReportHeading">Last login report</h2><p id="loginReportSummary"></p><ul id="loginReportBody" class="progress-feed"></ul><button id="loginReportDismiss" type="button" autofocus>Continue</button></dialog>
 <dialog id="stanceInfoDialog" aria-labelledby="stanceInfoHeading">

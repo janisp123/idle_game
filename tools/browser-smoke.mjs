@@ -504,6 +504,18 @@ try{
       timeline:document.getElementById("arenaFightEvents").textContent};})()`);
     assert.equal(fightDetails.open,true);assert.ok(fightDetails.overflow<=2);assert.match(fightDetails.why,/won|Draw/);
     assert.deepEqual(fightDetails.teams,[7,7]);assert.match(fightDetails.timeline,/Round 1/);
+    const replay=await evaluate(`(()=>{const $=id=>document.getElementById(id),b=$("arenaReplayBoard");
+      const entry=$("arenaFightLatest").getBoundingClientRect(),card=entry.x+entry.width/2-$("arenaFightLatest").parentElement.getBoundingClientRect().x;
+      const start=$("arenaReplayCaption").textContent,backAtStart=$("arenaReplayBack").disabled;
+      $("arenaReplayNext").click();const after=$("arenaReplayStep").textContent,slider=$("arenaReplaySeek").value;
+      $("arenaReplayBack").click();const back=$("arenaReplaySeek").value;
+      $("arenaReplayPlay").click();const playing=$("arenaReplayPlay").textContent;$("arenaReplayPlay").click();
+      return {fighters:b.querySelectorAll("[data-fighter]").length,tiles:b.querySelectorAll(".arena-replay-tile").length,
+        centered:Math.abs(card-$("arenaFightLatest").parentElement.getBoundingClientRect().width/2)<2,
+        start,backAtStart,after,slider,back,playing,paused:$("arenaReplayPlay").textContent,textCollapsed:!$("arenaFightText").open};})()`);
+    assert.equal(replay.fighters,14);assert.ok(replay.tiles>=56);assert.equal(replay.centered,true);
+    assert.match(replay.start,/starting positions/);assert.equal(replay.backAtStart,true);assert.match(replay.after,/Step 1 of/);
+    assert.equal(replay.slider,"1");assert.equal(replay.back,"0");assert.equal(replay.playing,"Pause");assert.equal(replay.paused,"Play");assert.equal(replay.textCollapsed,true);
     await evaluate('document.querySelector("#arenaFightDialog form button").click()');
     await evaluate('document.getElementById("progressPanel").open=true;document.querySelector("#arenaFightList button").click()');
     assert.equal(await evaluate('document.getElementById("arenaFightDialog").open'),true);
