@@ -90,3 +90,9 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 .race-emblem{display:block;flex:none;width:22px;height:22px}
 .group-fighter .arena-fighter-icons .race-emblem{width:18px;height:18px}
 .group-fighter .arena-fighter-icons{column-gap:3px}
+
+.arena-team-buffs{font-size:.75rem;line-height:1.35;overflow-wrap:anywhere;margin:.55rem 0 0;text-align:center}
+#arenaFightList{display:grid;gap:.3rem;list-style:none;padding:0}
+#arenaFightList button{width:100%;text-align:left;min-height:44px}
+.arena-fight-events{font-size:.875rem;line-height:1.4;padding-inline-start:1.6rem;overflow-wrap:anywhere}
+.arena-fight-events li+li{margin-block-start:.45em}

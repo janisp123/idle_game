@@ -7,7 +7,7 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=arena-roster-001">
+<link rel="stylesheet" href="./manager-ui.css?v=arena-history-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
@@ -81,7 +81,7 @@
 <p id="arenaNext" class="quiet"></p>
 <details id="arenaPreferencePanel"><summary>★ Preferred environments</summary><p class="quiet">Star exactly three of eight. Each becomes 22.5% likely instead of 12.5%; the other five become 6.5%. Save once every 24 hours. Changes apply to the next battle.</p><div id="arenaPreferenceChoices" class="choice-grid two" role="group" aria-label="Preferred environments"></div><button id="arenaPreferenceSave" type="button" disabled>Save three favorites</button><p id="arenaPreferenceStatus" class="quiet" role="status">Loading environments…</p></details>
 <div id="battleFighters" class="arena-match" data-phase="preparing">
-  <div class="arena-side"><h3>Your team</h3><div id="arenaPlayers" class="arena-roster"></div></div>
+  <div class="arena-side"><h3>Your team</h3><div id="arenaPlayers" class="arena-roster"></div><p class="quiet arena-team-buffs"><strong>Your party buffs:</strong> <span id="arenaBuffs">None active</span></p></div>
   <div class="arena-center">
     <div id="arenaEnvironmentIcon" class="arena-environment-icon" aria-hidden="true"></div>
     <p id="arenaEnvironment">—</p>
@@ -90,10 +90,8 @@
     <strong id="battlePercent" class="arena-percent">0%</strong>
     <p id="arenaReward" class="arena-reward" hidden></p>
   </div>
-  <div class="arena-side"><h3>Enemy team</h3><div id="arenaEnemies" class="arena-roster"></div></div>
+  <div class="arena-side"><h3>Enemy team</h3><div id="arenaEnemies" class="arena-roster"></div><p class="quiet arena-team-buffs"><strong>Enemy party buffs:</strong> <span id="arenaEnemyBuffs">None active</span></p></div>
 </div>
-<p class="quiet"><strong>Your party buffs:</strong> <span id="arenaBuffs">None active</span></p>
-<p class="quiet"><strong>Enemy party buffs:</strong> <span id="arenaEnemyBuffs">None active</span></p>
 <section id="raidBattle" hidden aria-labelledby="raidHeading"><h3 id="raidHeading"></h3><p id="raidTerrain" class="quiet"></p><div class="raid-match"><div><h3>Your team</h3><div id="raidPlayers" class="raid-team"></div></div><div><h3>Monsters</h3><div id="raidBoss"></div><div id="raidMinions" class="raid-crew"></div></div></div><p id="raidTimer" class="quiet"></p><progress id="raidProgress" max="100" value="0" aria-label="Raid time limit"></progress></section>
 <section id="towerFight" hidden><h3 id="towerFightStatus" role="status"></h3><progress id="towerFightProgress" max="100" value="0" aria-label="Tower battle progress"></progress></section>
 <p id="battleResult" class="quiet arena-last-result" aria-live="polite">No completed battles yet.</p>
@@ -117,6 +115,10 @@
 <div id="groupProgressOverview" hidden></div>
 <p id="latestProgress" class="quiet">No completed rewards yet.</p>
 <ul id="progressFeed" class="progress-feed" aria-label="Recent committed progress"></ul>
+<h3>Recent Arena fights</h3>
+<p id="arenaFightNote" class="quiet">Up to ten fights from this session, including fights caught up on return. Logs clear when the game reloads.</p>
+<ol id="arenaFightList" aria-label="Recent Arena fight logs"></ol>
+<p id="arenaFightEmpty" class="quiet">No completed fights to show yet.</p>
 </details>
 <details id="battleAnalyticsPanel" class="manager-card stats-card" aria-labelledby="battleAnalyticsHeading">
 <summary id="battleAnalyticsHeading">Battle Analytics</summary>
@@ -138,6 +140,12 @@
 </div>
 <footer>Local browser alpha · The Long Vigil</footer>
 </main>
+<dialog id="arenaFightDialog" aria-labelledby="arenaFightHeading">
+<h2 id="arenaFightHeading">Fight log</h2><p id="arenaFightSummary" class="quiet"></p>
+<ol id="arenaFightEvents" class="arena-fight-events"></ol>
+<div class="line"><button id="arenaFightPrev" type="button">Previous</button><button id="arenaFightNext" type="button">Next</button></div>
+<p id="arenaFightPage" class="quiet"></p><form method="dialog"><button autofocus>Close fight log</button></form>
+</dialog>
 <dialog id="loginReport" aria-labelledby="loginReportHeading"><h2 id="loginReportHeading">Last login report</h2><p id="loginReportSummary"></p><ul id="loginReportBody" class="progress-feed"></ul><button id="loginReportDismiss" type="button" autofocus>Continue</button></dialog>
 <dialog id="stanceInfoDialog" aria-labelledby="stanceInfoHeading">
 <h2 id="stanceInfoHeading">Combat stances</h2>

@@ -288,3 +288,10 @@ Construct-themed hammer strike grants personal protection; no separate pet actor
 In new arena bouts, tower attempts and clan raids, dedicated support buffs reach every other living party member regardless of position or class. Buffs from different supports add together and expire independently. Recasts from the same fighter do not duplicate; combined ward mitigation is capped at 80% to prevent immunity. Spell recovery bonuses still only affect spells. Damage, healing, durations, cooldowns and incidental effects on heals are unchanged. Frozen older encounters and the legacy personal raid retain their old rules.
 
 The arena shows each team's active party buffs separately, using the same frozen round. Percentages are the largest active attack or ward bonus on a living party member, not the sum across all players. The line clears in recovery and does not change combat or settlement.
+
+Each team's buffs are shown below its own Arena roster. Progress → Recent
+Arena fights keeps the latest ten completed arena fights available in the
+current game session, including offline fights settled on return. Opening a
+log reads events from that exact frozen fight. The log does not add fields to
+saves, request player data or change settlement. A reload clears the session's
+log list.
