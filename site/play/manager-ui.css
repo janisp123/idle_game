@@ -96,3 +96,11 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 #arenaFightList button{width:100%;text-align:left;min-height:44px}
 .arena-fight-events{font-size:.875rem;line-height:1.4;padding-inline-start:1.6rem;overflow-wrap:anywhere}
 .arena-fight-events li+li{margin-block-start:.45em}
+
+#arenaFightDialog{width:min(48rem,calc(100% - 1.5rem));max-height:90dvh;overflow:auto;box-sizing:border-box}
+#arenaFightLatest{min-height:44px}
+#arenaFightDialog>form{display:flex;justify-content:flex-end}
+.fight-formations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+.fight-formations ul{padding-inline-start:1.2rem}
+.fight-formations li{margin-block:.45em;overflow-wrap:anywhere}
+.fight-formations li span{display:block;font-size:.875rem}

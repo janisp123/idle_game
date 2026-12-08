@@ -202,7 +202,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       if(!target)continue;
       a.targetId=target.id;
       const active=activeWeapon(a),bow=bowActive(a);
-      const ctx={terrain,roll,speedRoll,record,intercept:(x,y,range)=>intercept(x,y,actors,round,chance[y.side],decision,range),move:(x,y,retreat)=>move(x,y,actors,height,width,retreat,decision,terrain)};
+      const ctx={terrain,roll,speedRoll,record,explainStrikes:levels.explainStrikes===true,intercept:(x,y,range)=>intercept(x,y,actors,round,chance[y.side],decision,range),move:(x,y,retreat)=>move(x,y,actors,height,width,retreat,decision,terrain)};
       // Open-field archers may spend a READY action on spacing; never free movement during recovery.
       if(geometryActor(a)&&terrain.id==="open_field"&&a.role==="ranged"&&a.activeTactic!=="aggressive"&&a.recovery===0&&a.retreats>0){
         const threat=other(actors,a).find(e=>!activeWeapon(e).ranged&&distance(a,e)===0&&mobility(a)>=mobility(e)+TACTICS.retreatLead);
@@ -243,7 +243,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       if(silenced(a)&&active.type==="magic"){record(a,null,"silenced");continue;}
       const actual=intercept(a,target,actors,round,chance[target.side],decision);
       if(actual!==target)record(actual,a,"intercept",{protected:target.id});
-      resolveStrike(a,actual,{active,bow,distance:Math.min(2,distance(a,actual)),terrain,roll,speedRoll,record,
+      resolveStrike(a,actual,{active,bow,distance:Math.min(2,distance(a,actual)),terrain,roll,speedRoll,record,explainStrikes:ctx.explainStrikes,
         interruptApproach:b=>{b.approach=0;},onBleed:(source,b)=>{b.bleedSource=source.id;}});
     }
     if(buffTimeline){buffTimeline.push(partySupportReadout(actors));enemyBuffTimeline.push(partySupportReadout(actors,"enemy"));}

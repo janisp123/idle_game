@@ -498,6 +498,16 @@ try{
     const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
     assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);if(setup.coins)assert.match(verdict.reward,new RegExp("\\+"+setup.coins));
     await shot("arena-result-"+width);
+    await evaluate('document.getElementById("arenaFightLatest").click()');
+    const fightDetails=await evaluate(`(()=>{const d=document.getElementById("arenaFightDialog");return {open:d.open,overflow:d.scrollWidth-d.clientWidth,
+      why:document.getElementById("arenaFightWhy").textContent,teams:["arenaFightPlayerFormation","arenaFightEnemyFormation"].map(id=>document.getElementById(id).childElementCount),
+      timeline:document.getElementById("arenaFightEvents").textContent};})()`);
+    assert.equal(fightDetails.open,true);assert.ok(fightDetails.overflow<=2);assert.match(fightDetails.why,/won|Draw/);
+    assert.deepEqual(fightDetails.teams,[7,7]);assert.match(fightDetails.timeline,/Round 1/);
+    await evaluate('document.querySelector("#arenaFightDialog form button").click()');
+    await evaluate('document.getElementById("progressPanel").open=true;document.querySelector("#arenaFightList button").click()');
+    assert.equal(await evaluate('document.getElementById("arenaFightDialog").open'),true);
+    await evaluate('document.querySelector("#arenaFightDialog form button").click();document.getElementById("progressPanel").open=false;');
     // Analytics must count the committed result even while collapsed.
     const analytics=await evaluate(`(()=>{const p=document.getElementById("battleAnalyticsPanel"),a=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).groupAnalytics;return {open:p.open,visible:document.getElementById("battleAnalyticsBody").checkVisibility(),outcomes:a.all.outcomes,coins:a.all.coins};})()`);
     assert.equal(analytics.open,false);assert.equal(analytics.visible,false);assert.equal(analytics.outcomes.reduce((a,b)=>a+b,0),1);assert.equal(analytics.coins,setup.coins);

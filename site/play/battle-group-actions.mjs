@@ -103,7 +103,7 @@ export function tryClassAction(a,target,actors,round,ctx){
  let hit=0;
  const attack={...weapon,power:weapon.power,damageScale:config.scale*s};
  resolveStrike(a,actual,{active:attack,bow:weapon===WEAPONS.bow,distance:Math.min(2,distance(a,actual)),terrain:ctx.terrain,roll:ctx.roll,speedRoll:ctx.speedRoll,
-  record:(x,y,t,e={})=>{if(x===a&&y===actual)hit+=e.damage??0;ctx.record(x,y,t,{ability:effect,...e});},interruptApproach:b=>{b.approach=0;},onBleed:(x,b)=>{b.bleedSource=x.id;}});
+  explainStrikes:ctx.explainStrikes, record:(x,y,t,e={})=>{if(x===a&&y===actual)hit+=e.damage??0;ctx.record(x,y,t,{ability:effect,...e});},interruptApproach:b=>{b.approach=0;},onBleed:(x,b)=>{b.bleedSource=x.id;}});
  if(hit){
   if(config.open)actual.guardOpen=Math.max(actual.guardOpen,2);
   if(config.weaken)status(actual,"classWeaken","weakenUntil",B.weaken*s,round);
