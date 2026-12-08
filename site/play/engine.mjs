@@ -509,14 +509,16 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
  const result=()=>({...totals,session,battleGroup:group,teamwork,practiceMs,...(clan?{alphaClan:clan,clanDonation}:{}),expertise:old?.expertise??state.expertise,autoFight:state.autoFight,
   ...(old?.team?{team:old.team,managerTactics:old.managerTactics}:{}),...(old?.analytics?{analytics:old.analytics}:{}),...(groupAnalytics.length?{groupAnalytics}:{})});
  const bonusChanged=[4,5,6,7,8,9,10].includes(session.groupCombatRules)&&JSON.stringify(session.raidBonus??null)!==JSON.stringify(bonus);
- const switchInstincts=state.arenaOnly===true&&session.classInstincts!==true;
- if(online||switchInstincts||bonusChanged||!state.arenaOnly&&(JSON.stringify(session.players)!==JSON.stringify(desired)||session.teamworkLevel!==teamwork.level)){
+ // An offline return settles the saved timeline as-is. The first live boundary
+ // adopts the new aligned rules and snapshots together.
+ const switchInstincts=online&&state.arenaOnly===true&&session.classInstincts!==true;
+ if(online||bonusChanged||!state.arenaOnly&&(JSON.stringify(session.players)!==JSON.stringify(desired)||session.teamworkLevel!==teamwork.level)){
   const remaining=(GROUP_BOUT_MS-session.elapsedMs%GROUP_BOUT_MS)%GROUP_BOUT_MS;
   if(elapsedMs<remaining){run(elapsedMs);return result();}
   if(remaining)run(remaining);
   const {raidBonus:oldBonus,stanceGate,...rest}=session;
   const oldRatio=groupCoinRatio(session);
-  const refreshPlayers=online||switchInstincts||!state.arenaOnly;
+  const refreshPlayers=online||!state.arenaOnly;
   const frozenPlayers=refreshPlayers?{players:desired,staffEquipment:true,teamworkLevel:teamwork.level,...(recruitmentEnabled(group)?{recruitment:true}:{})}:stanceGate===undefined?{}:{stanceGate};
   session={...rest,...frozenPlayers,...(switchInstincts?{classInstincts:true}:{}),...(online?{groupCombatRules:rules,...(state.arenaOnly?{partyWideBuffs:true,arenaTactics:ARENA_TACTICS_VERSION}:{}),...(arenaFavorites!==undefined?{arenaFavorites:[...arenaFavorites]}:{})}:{}),...([4,5,6,7,8,9,10].includes(online?rules:session.groupCombatRules)&&bonus?{raidBonus:bonus}:{})};
   if(online&&clanBuild){session={...session,clanSnapshot:clanBuild};session.coinRemainder=Math.floor(session.coinRemainder*groupCoinRatio(session)/oldRatio);}

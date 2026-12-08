@@ -125,7 +125,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             # A real user action changes the existing game snapshot.
             if frame.locator("#loginReport[open]").count():
                 frame.locator("#loginReportDismiss").click()
-            frame.locator("#battleGroupHeading").click()
+            frame.locator("#arenaPlayers button[data-arena-character=\"1\"]").click()
             alternate = frame.locator('#raceChoice button:not([aria-pressed="true"])').first
             race_id = alternate.get_attribute("data-choice")
             self.assertRegex(race_id, r"^[a-z0-9-]+$")
@@ -135,14 +135,16 @@ class AccountBrowserCheck(LiveServerTestCase):
             choice_text = choice.inner_text()
             choice.click()
             expect(choice).to_have_attribute("aria-pressed", "true")
+            frame.get_by_role("button", name="Back", exact=True).click()
             landing = desktop.get_by_text("Log in to save progress")
             landing.click()
             desktop.get_by_role("link", name="Log in", exact=True).click()
             desktop, frame = login(first, "mobile-a@example.test", desktop, keep_guest=True)
             if frame.locator("#loginReport[open]").count():
                 frame.locator("#loginReportDismiss").click()
-            frame.locator("#battleGroupHeading").click()
+            frame.locator("#arenaPlayers button[data-arena-character=\"1\"]").click()
             expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
+            frame.get_by_role("button", name="Back", exact=True).click()
             expect(desktop.locator("#accountEmail")).not_to_be_visible()
             desktop.locator("#accountPanel summary").click()
             expect(desktop.locator("#accountEmail")).to_have_text("mobile-a@example.test")
@@ -173,8 +175,9 @@ class AccountBrowserCheck(LiveServerTestCase):
             self.assertEqual(recovered["snapshot"]["managerVersion"], stored["snapshot"]["managerVersion"])
             if frame.locator("#loginReport[open]").count():
                 frame.locator("#loginReportDismiss").click()
-            frame.locator("#battleGroupHeading").click()
+            frame.locator("#arenaPlayers button[data-arena-character=\"1\"]").click()
             expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
+            frame.get_by_role("button", name="Back", exact=True).click()
             phone.evaluate("sessionStorage.removeItem('vigil-sign-in-rules-closed')")
             phone.reload()
             expect(phone.locator("#signInRules")).to_be_attached()

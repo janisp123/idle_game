@@ -79,7 +79,7 @@ for(const [label,make] of [["fresh",fresh],["maxed",maxed]]){
    const scheduled=settleGroupSession(s.combatSession,d*day,cache);
    assert.deepEqual(next.combatSession,scheduled.session,"exact offline combat cursor, rank, and reward carry");
    assert.equal(next.coins-s.coins+next.alphaClan.donated-s.alphaClan.donated,scheduled.coins,"exact arena payout including clan share");
-   assert.deepEqual(next.battleGroup,awardGroupPractice(s.battleGroup,s.combatSession.players,scheduled.practiceMs),
+   assert.deepEqual(next.battleGroup,awardGroupPractice(s.battleGroup,s.combatSession.players,scheduled.practiceMs,s.combatSession.classInstincts===true),
     "roster practice up to each independent cap, no offline class upgrade");
    assert.equal(next.teamwork.level,s.teamwork.level,"Teamwork does not upgrade offline");
    const replay=settleManagerOffline(read(next),next.settledAtMs,rand).state;
