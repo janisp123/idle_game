@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-08 — KEEP-ACCOUNT-ASSET-PIN (dot)
+
+The static publisher pins the entire `account_lab` tree, including test-only files. Keep browser journeys that exercise public UI in `tools/`; run them from disposable account CI. A routine game release must compare the exact candidate account tree to the live backend before moving `vps-release`. Do not change server policy to ship a UI update.
+
 ## 2026-12-08 — CHARACTER-INSTINCTS-001 (dot)
 
 Race, class, gear and XP share the clicked character sheet. Remove the Battle Group, Progress and stance UI; stop collecting public fight-history ranges. New battles use existing class/role decisions and do not activate or train stances. Older frozen battles and saves remain readable.
