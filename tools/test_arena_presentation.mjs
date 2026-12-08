@@ -240,3 +240,19 @@ test("Arena fighter progress has a dedicated dialog without duplicating the Prog
  assert.doesNotMatch(html,/id="groupProgressOverview"/);
  assert.match(html,/id="arenaFightList"/);
 });
+
+test("class choices are immediately inside Character progress, not Battle Group",()=>{
+ const html=readFileSync(new URL("../site/play/index.html",import.meta.url),"utf8");
+ const group=html.split('<details id="battleGroupPanel"')[1].split('</details>')[0];
+ const sheet=html.split('<dialog id="arenaFighterDialog"')[1].split('</dialog>')[0];
+ assert.doesNotMatch(group,/id="(?:mainClassChoice|specialClassChoice)"/);
+ assert.match(sheet,/id="characterClassOptions"/);
+ assert.match(sheet,/id="mainClassChoice"/);assert.match(sheet,/id="specialClassChoice"/);
+ assert.ok(sheet.indexOf('id="mainClassChoice"')<sheet.indexOf('id="arenaFighterProgress"'));
+});
+
+test("class info controls use a font-safe label rather than a circled glyph",()=>{
+ const editor=readFileSync(new URL("../site/play/battle-group-editor.mjs",import.meta.url),"utf8");
+ assert.doesNotMatch(editor,/node\("button","ⓘ"\)/);
+ assert.match(editor,/class-info-mark/);
+});

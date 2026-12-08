@@ -14,6 +14,11 @@ const stanceGuide={
 };
 import {raceEmblem} from "./race-emblems.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+function classInfoButton(){
+ const button=node("button");button.type="button";button.className="class-info-button";
+ const mark=node("span","i");mark.className="class-info-mark";mark.setAttribute("aria-hidden","true");
+ button.append(mark);return button;
+}
 function choices(host,entries,value,onChoice,decorate){
  const key=JSON.stringify(entries);
  if(host.dataset.options!==key){
@@ -52,7 +57,7 @@ function specializationChoices(host,entries,value,onChoice){
   host.replaceChildren(...entries.map(([id,label])=>{
    const wrap=node("div");wrap.className="specialization-option";
    const select=node("button",label);select.type="button";select.dataset.choice=id;
-   const info=node("button","ⓘ");info.type="button";info.dataset.classInfo=id;info.className="class-info-button";
+   const info=classInfoButton();info.dataset.classInfo=id;
    info.setAttribute("aria-label","Information about "+GROUP_CLASSES[id].name);info.onclick=()=>openClassInfo(id);
    wrap.append(select,info);return wrap;
   }));
@@ -89,7 +94,7 @@ function openMainInfo(race,id){
   const row=node("div");row.className="specialization-option main-path";
   const detail=node("div"),name=node("strong",c.name+" · "+c.role),summary=node("p",classTacticalInfo(c.id,8).summary);
   detail.append(name,summary);
-  const info=node("button","ⓘ");info.type="button";info.className="class-info-button";info.dataset.pathInfo=c.id;info.setAttribute("aria-label","Information about "+c.name);info.onclick=()=>openClassInfo(c.id);
+  const info=classInfoButton();info.dataset.pathInfo=c.id;info.setAttribute("aria-label","Information about "+c.name);info.onclick=()=>openClassInfo(c.id);
   row.append(detail,info);return row;
  }));
  if(!dialog.open)dialog.showModal();
@@ -101,7 +106,7 @@ function mainChoices(host,race,entries,value,onChoice){
   host.replaceChildren(...entries.map(([id,label])=>{
    const wrap=node("div");wrap.className="specialization-option";
    const select=node("button",label);select.type="button";select.dataset.choice=id;
-   const info=node("button","ⓘ");info.type="button";info.dataset.mainInfo=id;info.className="class-info-button";
+   const info=classInfoButton();info.dataset.mainInfo=id;
    info.setAttribute("aria-label","Information about "+RACE_LABELS[race]+" "+id);info.onclick=()=>openMainInfo(race,id);
    wrap.append(select,info);return wrap;
   }));
@@ -167,7 +172,19 @@ export function createGroupEditor(onClass,onStance){
    if(b.textContent!==label)b.textContent=label;
    b.setAttribute("aria-pressed",String(!locked&&stance===effectiveGroupStance(m)));
   }
-  const key=JSON.stringify([selected,m]);if(key!==lastProgress){renderGroupProgress($("selectedClassProgress"),group,selected);lastProgress=key;}
+  const dialog=$("arenaFighterDialog"),own=dialog.open&&!$("characterClassOptions").hidden;
+  if(own){
+   const key=JSON.stringify([selected,m]);
+   if(key!==lastProgress){renderGroupProgress($("arenaFighterProgress"),group,selected);lastProgress=key;}
+  }else lastProgress="";
  }
- return {render,reset(){selected=GROUP_IDS[0];draft=null;lastProgress="";}};
+ return {
+  render,selectedId:()=>selected,
+  select(id){
+   if(!current?.[id]||current[id].recruitment?.active===false)return;
+   if(id!==selected){selected=id;draft=null;}
+   lastProgress="";render(current);
+  },
+  reset(){selected=GROUP_IDS[0];draft=null;lastProgress="";}
+ };
 }

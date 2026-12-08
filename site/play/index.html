@@ -7,7 +7,7 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=arena-analytics-off-001">
+<link rel="stylesheet" href="./manager-ui.css?v=character-class-sheet-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
@@ -25,7 +25,7 @@
     "./team-timeline.mjs?v=group-004": "./team-timeline.mjs?v=arena-analytics-off-001",
     "./battle-group-timeline.mjs?v=raid-001": "./battle-group-timeline.mjs?v=arena-analytics-off-001",
     "./arenas.mjs?v=bal-002": "./arenas.mjs?v=staff-001",
-    "./battle-group-editor.mjs?v=individual-stats-001": "./battle-group-editor.mjs?v=stance-unlock-001",
+    "./battle-group-editor.mjs?v=individual-stats-001": "./battle-group-editor.mjs?v=character-class-sheet-001",
     "./battle-group-progress-view.mjs?v=individual-stats-001": "./battle-group-progress-view.mjs?v=gear-class-001",
     "./battle-group.mjs?v=individual-stats-001": "./battle-group.mjs?v=staff-001",
     "./battle-group.mjs?v=group-001": "./battle-group.mjs?v=staff-001",
@@ -68,7 +68,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=arena-analytics-off-001"></script>
+<script type="module" src="./manager-app.mjs?v=character-class-sheet-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -109,12 +109,10 @@
 <div id="fighterButtons" class="group-slots" role="group" aria-label="Choose character"></div>
 <div class="group-selectors">
 <h3 id="raceHeading">Race</h3><div id="raceChoice" class="choice-grid three" role="group" aria-labelledby="raceHeading"></div>
-<h3 id="mainClassHeading">Main class</h3><div id="mainClassChoice" class="choice-grid two" role="group" aria-labelledby="mainClassHeading"></div>
-<h3 id="specialClassHeading">Specialization</h3><div id="specialClassChoice" class="choice-grid two" role="group" aria-labelledby="specialClassHeading"></div>
-<p id="classChoiceStatus" class="quiet" aria-live="polite"></p>
+
 </div>
 <div class="stance-heading"><h3>Combat stance</h3><button id="stanceInfoOpen" type="button" aria-label="About combat stances" aria-haspopup="dialog" aria-controls="stanceInfoDialog">ⓘ</button></div><div id="tacticButtons" class="choice-grid three" role="group" aria-label="Choose combat stance"></div>
-<div id="selectedClassProgress"></div>
+<button id="battleGroupCharacterOpen" type="button" aria-haspopup="dialog" aria-controls="arenaFighterDialog">Character progress</button>
 <p class="quiet">Only active classes train and upgrade. Changes take effect in the next battle. Tanks draw enemy attention first; healers prioritize wounded tanks.</p>
 </details>
 <details id="progressPanel" class="manager-card" aria-labelledby="progressHeading">
@@ -144,8 +142,13 @@
 <footer>Local browser alpha · The Long Vigil</footer>
 </main>
 <dialog id="arenaFighterDialog" aria-labelledby="arenaFighterHeading">
-<form method="dialog"><button autofocus>Close fighter progress</button></form>
-<h2 id="arenaFighterHeading">Fighter progress</h2>
+<form method="dialog"><button autofocus>Back</button></form>
+<h2 id="arenaFighterHeading">Character progress</h2>
+<div id="characterClassOptions" class="group-selectors" hidden>
+<h3 id="mainClassHeading">Main class</h3><div id="mainClassChoice" class="choice-grid two" role="group" aria-labelledby="mainClassHeading"></div>
+<h3 id="specialClassHeading">Specialization</h3><div id="specialClassChoice" class="choice-grid two" role="group" aria-labelledby="specialClassHeading"></div>
+<p id="classChoiceStatus" class="quiet" aria-live="polite"></p>
+</div>
 <div id="arenaFighterProgress"></div>
 </dialog>
 <dialog id="arenaFightDialog" aria-labelledby="arenaFightHeading">
