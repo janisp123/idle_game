@@ -1,18 +1,16 @@
 import {xpToNextLevel} from "./engine.mjs?v=raid-001";
 import {newArenaManager,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,chooseArenaStance,startArenaRaid,startArenaTower,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
 import {createGroupEditor} from "./battle-group-editor.mjs?v=individual-stats-001";
-import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
 import {GUEST_SAVE_KEY} from "./manager-save-key.mjs";
 import {MANAGER_SAVE_KEY,MANAGER_CLOCK_KEY,RETIRED_MANAGER_KEYS} from "./manager-migration.mjs?v=individual-stats-001";
 import {ITEM_GRADES} from "./smith.mjs?v=gear-a3";
-import {createArenaFightHistory} from "./arena-fight-history.mjs?v=arena-live-001";
 import {createArenaView} from "./arena-view.mjs?v=raid-002";
 import {createRaidView} from "./raid-view.mjs?v=raid-002";
 import {cloneRewardGrade} from "./clone-opponents.mjs?v=npc-parity-001";
 import {ALPHA_TOOLS_ENABLED,alphaTime,parseAlphaClock,setAlphaSpeed,advanceAlphaClock,alphaMaxStats,alphaGrantCoins,ALPHA_DAY_MS} from "./alpha-tools.mjs?v=individual-stats-001";
 
 import {activeGroupIds} from "./battle-group.mjs?v=group-001";
-import {renderGroupProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
+import {renderGroupProgress,renderArenaOpponentProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {GROUP_ARENAS} from "./arenas.mjs?v=bal-002";
 import {preferenceUnlockAt} from "./arena-preferences.mjs";
 const accountLab=window.parent!==window&&location.pathname==="/lab-game/index.html";
@@ -21,42 +19,34 @@ const managerStorage=accountLab?sessionStorage:localStorage;
 const guestPlay=accountLab&&new URLSearchParams(location.search).get("mode")==="guest";
 const saveKey=guestPlay?GUEST_SAVE_KEY:MANAGER_SAVE_KEY;
 const savedLabel=guestPlay?"Guest progress · not saved to an account":"Saved locally";
-const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB"),title=s=>s[0].toUpperCase()+s.slice(1);
-let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),feed=[],loginLines=[],loginSummary="No return rewards yet.",blocked=false;
+const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB");
+let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),blocked=false;
 const now=()=>alphaTime(clock,Date.now());
+let inspectedCharacter=0,inspectedTeam="arenaPlayers";
 function showFighterProgress(number){
  const group=state?.battleGroup,id=group&&activeGroupIds(group)[number-1];
  if(!id)return;
+ inspectedTeam="arenaPlayers";inspectedCharacter=number;
  renderGroupProgress($("arenaFighterProgress"),group,id);
  $("arenaFighterDialog").showModal();
 }
-const arenaView=createArenaView(showFighterProgress),fightHistory=createArenaFightHistory();
+function showOpponentProgress(details){
+ if(!details)return;
+ inspectedTeam="arenaEnemies";inspectedCharacter=details.number;
+ renderArenaOpponentProgress($("arenaFighterProgress"),details);
+ $("arenaFighterDialog").showModal();
+}
+$("arenaFighterDialog").addEventListener("close",()=>{
+ if($("arenaFighterDialog").open)return;
+ $(inspectedTeam).querySelector('[data-arena-character="'+inspectedCharacter+'"]')?.focus({preventScroll:true});
+});
+const arenaView=createArenaView(showFighterProgress,showOpponentProgress);
 import {towerProgress,TOWER_ATTEMPT_MS} from "./endless-tower.mjs";
 const raidView=createRaidView(level=>choose((s,t)=>startArenaRaid(s,level,t)));
 const editor=createGroupEditor((id,c)=>choose((s,t)=>chooseArenaClass(s,id,c.race,c.mainClass,c.id,t)),(id,stance)=>choose((s,t)=>chooseArenaStance(s,id,stance,t)));
 const node=(tag,content)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;return n;};
 function text(id,value){$(id).textContent=value;}
 function meter(id,skill){const p=$(id);p.max=xpToNextLevel(skill.level);p.value=skill.xp;}
-function renderList(host,rows){host.replaceChildren(...rows.flatMap(([a,b])=>[node("span",a),node("strong",String(b))]));}
-function reportLines(out){
- const lines=[];if(out.towerFinished){const r=out.towerFinished;lines.push("Tower floor "+r.floor+" · "+r.outcome+(r.coins?" · +"+fmt(r.coins)+" coins":""));}if(out.clanRaidResult){const r=out.clanRaidResult;lines.push("Clan Raid "+r.level+" · "+r.outcome+" · "+r.groups+" groups ("+r.simulatedAllies+" simulated)");}if(out.raidFinished){const r=out.raidFinished;lines.push("Raid Lv "+r.level+" · "+(r.outcome==="victory"?"Victory · +"+fmt(r.coins)+" coins · blessing awarded or refreshed if eligible":"Defeat"));}const sum={bouts:0,victories:0,defeats:0,doubleDeaths:0,coins:0};
- for(const r of out.reports??[])for(const k of Object.keys(sum))sum[k]+=r?.arena?.[k]??0;
- const clanDonation=(out.reports??[]).reduce((n,r)=>n+(r?.clanDonation??0),0);
- if(sum.bouts)lines.push(sum.bouts+" battles · "+sum.victories+" wins · "+sum.defeats+" losses · "+sum.doubleDeaths+" draws · +"+fmt(sum.coins-clanDonation)+" coins");
- if(clanDonation)lines.push("Clan warehouse +"+fmt(clanDonation)+" coins (automatic contribution)");
- if(out.levelsGained?.fighting)lines.push("Fighting +"+out.levelsGained.fighting+" level(s)");
- if(out.teamworkLevelGained)lines.push("Teamwork +"+out.teamworkLevelGained+" level(s)");
- const grouped=new Map();
- for(const u of out.autoEquipment?.upgrades??[])grouped.set(u.member+":"+u.classId+":"+u.itemId,u);
- for(const u of grouped.values()){const c=GROUP_CLASSES[u.classId];lines.push(u.member+" · "+c.name+" · "+(u.itemId===c.loadout?c.weaponLabel:u.itemId.replace(":"," "))+" → "+ITEM_GRADES[u.to.grade]+" "+title(u.to.quality));}
- if(out.autoEquipment?.spent)lines.push("Equipment spent "+fmt(out.autoEquipment.spent)+" coins");
- return lines;
-}
-function publish(out,entry=false,opening=state?.coins??0){
- const lines=reportLines(out);
- if(lines.length){feed=[...lines.reverse(),...feed].slice(0,30);text("latestProgress",feed[0]);$("progressFeed").replaceChildren(...feed.map(x=>node("li",x)));}
- if(entry){loginLines=reportLines(out);loginSummary="Coins: "+fmt(opening)+" → "+fmt(out.state.coins)+". "+(loginLines.length?"Committed progress since last save.":"No new completed rewards.");}
-}
 let preferenceDraft=null,preferenceSavedKey=null;
 function renderPreferences(){
  const saved=state.arenaPreferences, key=JSON.stringify(saved??null);
@@ -98,27 +88,25 @@ function savedClock(raw){
 function commit(out,entry=false,newClock=clock){
  if(blocked)throw Error("Save cannot be read. Original data retained.");
  const current=managerStorage.getItem(saveKey);
- if(current!==stored){const newer=retireTestClan(readArenaManager(current));if(!newer)throw Error("Save changed in another tab");const nextClock=savedClock(current);state=newer;arenaView.reset();fightHistory.reset();stored=current;clock=nextClock;lastVisible=false;render();return false;}
+ if(current!==stored){const newer=retireTestClan(readArenaManager(current));if(!newer)throw Error("Save changed in another tab");const nextClock=savedClock(current);state=newer;arenaView.reset();stored=current;clock=nextClock;lastVisible=false;render();return false;}
  const savedState=retireTestClan(out.state);
  const serialized=JSON.stringify({...savedState,managerClock:newClock});
  if(!out.state.arenaOnly||!readArenaManager(serialized))throw Error("Candidate save failed validation");
  if(newClock!==null&&!parseAlphaClock(newClock))throw Error("Candidate clock failed validation");
  // No separate clock write: quota failure leaves both old values intact.
  managerStorage.setItem(saveKey,serialized);stored=serialized;
- const before=state,opening=state?.coins??0;state=savedState;clock=newClock;
- arenaView.committed(before,out,entry);fightHistory.commit(out.reports);publish(out,entry,opening);render();text("saveStatus",savedLabel);return true;
+ const before=state;state=savedState;clock=newClock;
+ arenaView.committed(before,out,entry);render();text("saveStatus",savedLabel);return true;
 }
 function settleForAction(){return lastVisible&&document.visibilityState!=="hidden"?settleArenaLive(state,now()):enterArena(state,now());}
 function choose(action){enqueue(()=>{if(!state||blocked)return;if(!lastVisible){if(!commit(enterArena(state,now()),true))return;}const out=action(state,now());if(commit(out))lastVisible=document.visibilityState!=="hidden";});}
-$("loginReportReopen").addEventListener("click",()=>{text("loginReportSummary",loginSummary);$("loginReportBody").replaceChildren(...loginLines.map(x=>node("li",x)));$("loginReport").showModal();});
-$("loginReportDismiss").addEventListener("click",()=>$("loginReport").close());
 $("alphaTools").hidden=accountLab||!ALPHA_TOOLS_ENABLED;
 function alpha(fn,description){if(accountLab)return;enqueue(()=>{if(!state||blocked)return;const base=settleForAction();if(!commit(base))return;const out=fn(state);if(commit(out,Boolean(out.entry),out.clock??clock))text("alphaStatus",description);});}
 $("alphaCoins").addEventListener("click",()=>alpha(s=>{const r=alphaGrantCoins(s,s.settledAtMs);return {state:r.state};},"Test credit added."));
 $("alphaMaxStats").addEventListener("click",()=>alpha(s=>{return alphaMaxStats(s,"none",s.settledAtMs,Math.random,"none");},"Six-month benchmark applied to selected character attributes and equipment."));
 $("alphaDay").addEventListener("click",()=>alpha(s=>{const c=advanceAlphaClock(clock,Date.now(),ALPHA_DAY_MS);return {...enterArena(s,alphaTime(c,Date.now())),clock:c,entry:true};},"24 hours simulated."));
 $("alphaSpeed").addEventListener("click",()=>alpha(s=>({state:s,clock:setAlphaSpeed(clock,Date.now(),clock?.speed===10?1:10)}),"Test speed changed."));
-$("alphaReset").addEventListener("click",()=>{if(!accountLab&&confirm("Reset this manager save?"))enqueue(()=>{stored=managerStorage.getItem(saveKey);blocked=false;feed=[];loginLines=[];editor.reset();arenaView.reset();fightHistory.reset();$("progressFeed").replaceChildren();const t=Date.now();commit(enterArena(newArenaManager(t,true),t),false,null);});});
+$("alphaReset").addEventListener("click",()=>{if(!accountLab&&confirm("Reset this manager save?"))enqueue(()=>{stored=managerStorage.getItem(saveKey);blocked=false;editor.reset();arenaView.reset();const t=Date.now();commit(enterArena(newArenaManager(t,true),t),false,null);});});
 function tick(){if(document.visibilityState==="hidden"){lastVisible=false;return;}enqueue(()=>{if(!state||blocked)return;const out=settleForAction();if(commit(out,!lastVisible))lastVisible=true;});}
 document.addEventListener("visibilitychange",()=>{lastVisible=false;if(document.visibilityState!=="hidden")tick();});
 window.addEventListener("pagehide",()=>{lastVisible=false;});
