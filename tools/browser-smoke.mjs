@@ -500,6 +500,21 @@ try{
       noDuplicate:!document.querySelector("#battleResult,#arenaFightLatest")
     };})()`);
     assert.equal(starting.frame,0);assert.equal(starting.tokens,14);assert.ok(starting.visible&&starting.noDuplicate);
+    const fighterProgress=await evaluate(`(()=>{const $=id=>document.getElementById(id),
+      cards=[...$("arenaPlayers").querySelectorAll('button[aria-controls="arenaFighterDialog"]')],
+      dialog=$("arenaFighterDialog"),body=$("arenaFighterProgress"),close=dialog.querySelector("form button"),
+      old=localStorage.getItem(${JSON.stringify(managerKey)});
+      const read=(button)=>{button.focus();button.querySelector(".arena-fighter-icons").click();
+       const data={open:dialog.open,heading:body.querySelector(".vigil-class-identity strong")?.textContent,
+        classXP:!!body.querySelector('progress[aria-label$=" class experience"]'),hasGear:!!body.querySelector("[data-gear-grade]"),
+        single:body.querySelectorAll(".stat-section").length===1,overflow:dialog.scrollWidth-dialog.clientWidth};
+       close.click();return {...data,closed:!dialog.open,returnsFocus:document.activeElement===button};};
+      return {cards:cards.length,cardsFit:cards.every(c=>c.getBoundingClientRect().height>=44),first:read(cards[0]),second:read(cards[1]),
+        noEnemyButton:!$("arenaEnemies").querySelector("button"),unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
+    assert.equal(fighterProgress.cards,7);assert.ok(fighterProgress.cardsFit&&fighterProgress.noEnemyButton&&fighterProgress.unchanged);
+    for(const [i,d] of [fighterProgress.first,fighterProgress.second].entries()){
+      assert.match(d.heading,new RegExp(" "+(i+1)+" · "));assert.ok(d.open&&d.closed&&d.returnsFocus&&d.single&&d.classXP&&d.hasGear&&d.overflow<=2);
+    }
     await evaluate(`Date.now=()=>${fixedNow+25000}`);
     await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"live Arena advances before settlement");
     const midway=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard"),s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {

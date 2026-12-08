@@ -7,7 +7,7 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=arena-live-001">
+<link rel="stylesheet" href="./manager-ui.css?v=arena-fighter-progress-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
@@ -49,7 +49,7 @@
     "./raid-rules.mjs?v=raid-002": "./raid-rules.mjs?v=staged-recruitment-20261128-2",
     "./raid-encounters.mjs?v=raid-002": "./raid-encounters.mjs?v=staff-001",
     "./raid-session.mjs": "./raid-session.mjs?v=staff-001",
-    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-live-001",
+    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-fighter-progress-001",
     "./manager-migration.mjs?v=individual-stats-001": "./manager-migration.mjs?v=staged-recruitment-20261128-2",
     "./alpha-tools.mjs?v=individual-stats-001": "./alpha-tools.mjs?v=staged-recruitment-20261128-2",
     "./endless-tower.mjs": "./endless-tower.mjs?v=staff-001",
@@ -67,7 +67,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=arena-live-001"></script>
+<script type="module" src="./manager-app.mjs?v=arena-fighter-progress-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -119,7 +119,6 @@
 <details id="progressPanel" class="manager-card" aria-labelledby="progressHeading">
 <summary id="progressHeading">Progress</summary>
 <button id="loginReportReopen" type="button" class="secondary">Last login report</button>
-<div id="groupProgressOverview" hidden></div>
 <p id="latestProgress" class="quiet">No completed rewards yet.</p>
 <ul id="progressFeed" class="progress-feed" aria-label="Recent committed progress"></ul>
 <h3>Recent Arena fights</h3>
@@ -147,6 +146,11 @@
 </div>
 <footer>Local browser alpha · The Long Vigil</footer>
 </main>
+<dialog id="arenaFighterDialog" aria-labelledby="arenaFighterHeading">
+<form method="dialog"><button autofocus>Close fighter progress</button></form>
+<h2 id="arenaFighterHeading">Fighter progress</h2>
+<div id="arenaFighterProgress"></div>
+</dialog>
 <dialog id="arenaFightDialog" aria-labelledby="arenaFightHeading">
 <form method="dialog"><button autofocus>Close battle details</button></form>
 <h2 id="arenaFightHeading">Battle details</h2><p id="arenaFightSummary" class="quiet"></p>

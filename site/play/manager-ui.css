@@ -100,8 +100,11 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 .arena-fight-events{font-size:.875rem;line-height:1.4;padding-inline-start:1.6rem;overflow-wrap:anywhere}
 .arena-fight-events li+li{margin-block-start:.45em}
 
-#arenaFightDialog{width:min(48rem,calc(100% - 1.5rem));max-height:90dvh;overflow:auto;box-sizing:border-box}
-#arenaFightDialog>form{display:flex;justify-content:flex-end}
+:is(#arenaFightDialog,#arenaFighterDialog){width:min(48rem,calc(100% - 1.5rem));max-height:90dvh;overflow:auto;box-sizing:border-box}
+:is(#arenaFightDialog,#arenaFighterDialog)>form{display:flex;justify-content:flex-end}
+#arenaFighterDialog{max-width:30rem}
+#arenaFighterDialog form button,.arena-fighter-inspect{min-height:44px}
+.arena-fighter-inspect:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .fight-formations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
 .fight-formations ul{padding-inline-start:1.2rem}
 .fight-formations li{margin-block:.45em;overflow-wrap:anywhere}

@@ -1,4 +1,5 @@
 import test from "node:test";
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {BOUT_MS} from "../site/play/combat.mjs";
 import {teamCombatAtTime,startTeamSession,settleTeamSession} from "../site/play/team-timeline.mjs";
@@ -231,4 +232,11 @@ test("live Arena uses the exact frozen group snapshots without changing the sess
   ...r.enemies.map((f,i)=>["enemy:"+i,"enemy",f.role])
  ]);
  assert.equal(JSON.stringify(session),before);
+});
+
+test("Arena fighter progress has a dedicated dialog without duplicating the Progress roster",()=>{
+ const html=readFileSync(new URL("../site/play/index.html",import.meta.url),"utf8");
+ assert.match(html,/<dialog id="arenaFighterDialog" aria-labelledby="arenaFighterHeading">/);
+ assert.doesNotMatch(html,/id="groupProgressOverview"/);
+ assert.match(html,/id="arenaFightList"/);
 });

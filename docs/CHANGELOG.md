@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-08 — ARENA-FIGHTER-PROGRESS-001 STARTED (dot)
+
+Owner requested individual class and gear progress from the fighter icons in the live Arena roster. From the approved live-board base `d8d0890`, make each active player fighter's entire card a tap target and render the existing single-fighter stats and gear in one read-only modal. Remove the duplicate roster from Progress; keep its rewards, login report and ten fight replays. Test two distinct fighters, touch targets, closing, and no progress writes in Chromium. No enemy disclosure, combat changes or account changes.
+
 ## 2026-12-08 — ARENA-LIVE-001 STARTED (dot)
 
 Owner approved replacing the static Arena display with the live replay-style grid and removing the redundant last-battle summary there. Progress keeps the ten-fight replay list. Base `2902b8f`. Plan: expose the exact preview's event snapshots, reuse one SVG renderer for current and completed fights, drive current frames from the existing bout clock, and verify clock, settlement, history, and mobile layout. No rules, save format, accounts, or other modes change.
