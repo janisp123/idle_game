@@ -7,7 +7,7 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=arena-live-001">
+<link rel="stylesheet" href="./manager-ui.css?v=arena-analytics-off-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
@@ -15,14 +15,15 @@
 <script type="importmap">
 {
   "imports": {
-    "./engine.mjs?v=raid-001": "./engine.mjs?v=arena-tactics-001",
-    "./engine.mjs?v=individual-stats-001": "./engine.mjs?v=arena-tactics-001",
-    "./engine.mjs?v=kits-001": "./engine.mjs?v=arena-tactics-001",
+    "./engine.mjs?v=raid-001": "./engine.mjs?v=arena-analytics-off-001",
+    "./engine.mjs?v=individual-stats-001": "./engine.mjs?v=arena-analytics-off-001",
+    "./engine.mjs?v=kits-001": "./engine.mjs?v=arena-analytics-off-001",
     "./arena-manager.mjs?v=raid-001": "./arena-manager.mjs?v=staged-recruitment-20261128-2",
-    "./manager-lanes.mjs?v=raid-001": "./manager-lanes.mjs?v=arena-tactics-001",
-    "./manager-lanes.mjs?v=individual-stats-001": "./manager-lanes.mjs?v=arena-tactics-001",
+    "./manager-lanes.mjs?v=raid-001": "./manager-lanes.mjs?v=arena-analytics-off-001",
+    "./manager-lanes.mjs?v=individual-stats-001": "./manager-lanes.mjs?v=arena-analytics-off-001",
     "./arena-presentation.mjs?v=raid-001": "./arena-presentation.mjs?v=arena-live-001",
-    "./battle-group-timeline.mjs?v=raid-001": "./battle-group-timeline.mjs?v=arena-tactics-001",
+    "./team-timeline.mjs?v=group-004": "./team-timeline.mjs?v=arena-analytics-off-001",
+    "./battle-group-timeline.mjs?v=raid-001": "./battle-group-timeline.mjs?v=arena-analytics-off-001",
     "./arenas.mjs?v=bal-002": "./arenas.mjs?v=staff-001",
     "./battle-group-editor.mjs?v=individual-stats-001": "./battle-group-editor.mjs?v=stance-unlock-001",
     "./battle-group-progress-view.mjs?v=individual-stats-001": "./battle-group-progress-view.mjs?v=gear-class-001",
@@ -40,8 +41,8 @@
     "./group-counter-rules.mjs": "./group-counter-rules.mjs?v=staged-recruitment-20261128-2",
     "./stat-combat.mjs": "./stat-combat.mjs?v=staged-recruitment-20261128-2",
     "./arena-preferences.mjs": "./arena-preferences.mjs?v=staged-recruitment-20261128-2",
-    "./engine.mjs?v=npc-parity-001": "./engine.mjs?v=arena-tactics-001",
-    "./engine.mjs?v=arena-only-001": "./engine.mjs?v=arena-tactics-001",
+    "./engine.mjs?v=npc-parity-001": "./engine.mjs?v=arena-analytics-off-001",
+    "./engine.mjs?v=arena-only-001": "./engine.mjs?v=arena-analytics-off-001",
     "./team-combat.mjs?v=raid-002": "./team-combat.mjs?v=arena-tactics-001",
     "./alpha-clan.mjs": "./alpha-clan.mjs?v=staged-recruitment-20261128-2",
     "./clan-raid.mjs": "./clan-raid.mjs?v=staff-001",
@@ -49,7 +50,7 @@
     "./raid-rules.mjs?v=raid-002": "./raid-rules.mjs?v=staged-recruitment-20261128-2",
     "./raid-encounters.mjs?v=raid-002": "./raid-encounters.mjs?v=staff-001",
     "./raid-session.mjs": "./raid-session.mjs?v=staff-001",
-    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-live-001",
+    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-analytics-off-001",
     "./manager-migration.mjs?v=individual-stats-001": "./manager-migration.mjs?v=staged-recruitment-20261128-2",
     "./alpha-tools.mjs?v=individual-stats-001": "./alpha-tools.mjs?v=staged-recruitment-20261128-2",
     "./endless-tower.mjs": "./endless-tower.mjs?v=staff-001",
@@ -67,7 +68,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=arena-live-001"></script>
+<script type="module" src="./manager-app.mjs?v=arena-analytics-off-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -119,17 +120,12 @@
 <details id="progressPanel" class="manager-card" aria-labelledby="progressHeading">
 <summary id="progressHeading">Progress</summary>
 <button id="loginReportReopen" type="button" class="secondary">Last login report</button>
-<div id="groupProgressOverview" hidden></div>
 <p id="latestProgress" class="quiet">No completed rewards yet.</p>
 <ul id="progressFeed" class="progress-feed" aria-label="Recent committed progress"></ul>
 <h3>Recent Arena fights</h3>
 <p id="arenaFightNote" class="quiet">Up to ten fights from this session, including fights caught up on return. Logs clear when the game reloads.</p>
 <ol id="arenaFightList" aria-label="Recent Arena fight logs"></ol>
 <p id="arenaFightEmpty" class="quiet">No completed fights to show yet.</p>
-</details>
-<details id="battleAnalyticsPanel" class="manager-card stats-card" aria-labelledby="battleAnalyticsHeading">
-<summary id="battleAnalyticsHeading">Battle Analytics</summary>
-<div class="choice-grid two" id="battleAnalyticsScope"></div><div id="battleAnalyticsBody"></div>
 </details>
 <details id="alphaClanPanel" class="manager-card stats-card" aria-labelledby="clanHeading"><summary id="clanHeading">✦ Clan</summary><p class="quiet">Join or found a real clan from your account. Guest play does not join any clan automatically.</p><a id="openRealClans" href="https://idlegame.paegle.dev/clans/" target="_blank" rel="noopener noreferrer">Open clan directory ↗</a>
 <details id="clanWarsPanel" class="future-clan-panel" aria-labelledby="clanWarsHeading"><summary id="clanWarsHeading">Clan Wars <span class="future-status">Coming soon</span></summary><p class="quiet">Clan-versus-clan warfare is not available yet.</p></details></details>
@@ -147,6 +143,11 @@
 </div>
 <footer>Local browser alpha · The Long Vigil</footer>
 </main>
+<dialog id="arenaFighterDialog" aria-labelledby="arenaFighterHeading">
+<form method="dialog"><button autofocus>Close fighter progress</button></form>
+<h2 id="arenaFighterHeading">Fighter progress</h2>
+<div id="arenaFighterProgress"></div>
+</dialog>
 <dialog id="arenaFightDialog" aria-labelledby="arenaFightHeading">
 <form method="dialog"><button autofocus>Close battle details</button></form>
 <h2 id="arenaFightHeading">Battle details</h2><p id="arenaFightSummary" class="quiet"></p>

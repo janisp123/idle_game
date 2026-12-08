@@ -11,8 +11,8 @@ import {teamBoutMs,fasterTeamSession} from "./team-timeline.mjs?v=group-004";
 import {GROUP_TIMELINE_VERSION} from "./battle-group-timing.mjs";
 import {startGroupSession} from "./battle-group-timeline.mjs?v=raid-001";
 import {initialBattleGroup,initialRecruitGroup,syncRecruitment,normalizeRecruitChoices,validBattleGroup,migrateGroupAttributes,selectGroupClass,selectGroupStance,upgradeBattleGroup,previewGroupUpgrade} from "./battle-group.mjs?v=group-001";
-import {blankGroupAnalytics,validGroupAnalytics,accumulateGroupAnalytics} from "./battle-group-analytics.mjs?v=group-004";
-import {blankBattleAnalytics,validBattleAnalytics,accumulateBattleAnalytics} from "./battle-analytics.mjs?v=npc-parity-001";
+import {blankGroupAnalytics,validGroupAnalytics} from "./battle-group-analytics.mjs?v=group-004";
+import {blankBattleAnalytics,validBattleAnalytics} from "./battle-analytics.mjs?v=npc-parity-001";
 import {WORK_ROTATION,ingredientReserve,rotateManagerWork,rotationTravelMs} from "./activity-rotation.mjs?v=npc-parity-001";
 import {blankArmourRequests,validArmourRequests,requestArmourSet,selectManagerWeapon,automateManagerEquipment,managerEquipmentPreview} from "./manager-equipment.mjs?v=npc-parity-001";
 
@@ -106,7 +106,7 @@ function laneTime(before,after){
 function pair(s,end,random,online){
   if(s.arenaOnly){
     const a=settleManagerLane(s,end,random,online),c=a.state,combatMs=a.report?.productiveMs??0;
-    const next={...c,battleGroup:syncRecruitment(c.battleGroup,c.skills.fighting.level),settledAtMs:online?c.settledAtMs:end,battleAnalytics:accumulateBattleAnalytics(s.battleAnalytics,a.report?.arena?.analytics??[]),groupAnalytics:accumulateGroupAnalytics(s.groupAnalytics,a.report?.arena?.groupAnalytics??[])};
+    const next={...c,battleGroup:syncRecruitment(c.battleGroup,c.skills.fighting.level),settledAtMs:online?c.settledAtMs:end};
     const reports=[a.report].filter(r=>r&&(r.completed||r.arena));
     return {state:next,reports,report:reports.at(-1),effort:{combatMs,workMs:0,overlap:0,combatTime:combatMs,workTime:0}};
   }

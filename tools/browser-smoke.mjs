@@ -348,7 +348,7 @@ try{
     const script=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(url)}){localStorage.removeItem(${JSON.stringify(managerKey)});localStorage.removeItem("idle-game-manager-clock-v2");localStorage.setItem("idle-game-manager-v1","retired player progress");localStorage.setItem("idle-game-manager-clock-v1","retired clock");localStorage.setItem(${JSON.stringify(saveKey)},"retired prototype progress");localStorage.setItem("idle-game-alpha-clock-v1","retired prototype clock");localStorage.setItem("unrelated-storage-test","keep");Date.now=()=>${fixedNow};}`});
     await send("Page.navigate",{url});
     await until(async()=>{const status=await evaluate(`({ready:document.getElementById("saveStatus")?.getAttribute("data-game-ready"),notice:document.getElementById("migrationNotice")?.textContent,status:document.getElementById("saveStatus")?.textContent})`);if(status?.status==="Progress not saved")throw Error(status.notice);if(runtimeErrors.length)throw Error(runtimeErrors.at(-1));return status?.ready==="true";},"manager loaded "+width);
-    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("details#battleGroupPanel,details#progressPanel,details#battleAnalyticsPanel,details#alphaClanPanel,details#pvpPanel,details#leaderboardPanel,details#endlessTowerPanel,details#raidPanel,details#worldBossesPanel"), panel => panel.id)'),["battleGroupPanel","progressPanel","battleAnalyticsPanel","alphaClanPanel","pvpPanel","leaderboardPanel","endlessTowerPanel","raidPanel","worldBossesPanel"],"game panels follow the requested reading order");
+    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("details#battleGroupPanel,details#progressPanel,details#alphaClanPanel,details#pvpPanel,details#leaderboardPanel,details#endlessTowerPanel,details#raidPanel,details#worldBossesPanel"), panel => panel.id)'),["battleGroupPanel","progressPanel","alphaClanPanel","pvpPanel","leaderboardPanel","endlessTowerPanel","raidPanel","worldBossesPanel"],"game panels follow the requested reading order");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:script.identifier});
     await evaluate('document.getElementById("battleGroupPanel").open=true');
     const locked=await evaluate(`(()=>({slots:[...document.querySelectorAll("#fighterButtons button")].map(b=>[b.disabled,b.textContent]),main:[...document.querySelectorAll("#mainClassChoice [data-choice]")].every(b=>b.disabled&&b.dataset.locked==="true"&&b.textContent.includes("Unlock Lv 10")&&b.getAttribute("aria-pressed")==="false"),special:[...document.querySelectorAll("#specialClassChoice [data-choice]")].every(b=>b.disabled&&b.dataset.locked==="true"&&b.getAttribute("aria-pressed")==="false"&&b.textContent.includes("Unlock Lv 30")&&getComputedStyle(b).backgroundColor==="rgb(39, 39, 39)"&&getComputedStyle(b).color==="rgb(181, 181, 181)"&&b.getBoundingClientRect().height>=44),players:document.getElementById("arenaPlayers").children.length,enemies:document.getElementById("arenaEnemies").children.length}))()`);
@@ -457,9 +457,9 @@ try{
     await evaluate('document.querySelector("#battleGroupPanel > summary").click()');
     assert.equal(await evaluate('!document.getElementById("battleGroupPanel").open && !document.getElementById("specialClassChoice").checkVisibility()'),true);
     await evaluate(`Date.now=()=>${fixedNow+10000}`);
-    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0)===1`),"first ten-second bout committed");
+    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"first ten-second bout committed");
     await evaluate(`Date.now=()=>${fixedNow+20000}`);
-    await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));if(document.getElementById("saveStatus").textContent==="Progress not saved")throw Error(document.getElementById("migrationNotice").textContent);return s.groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0)===2&&s.arenaOnly&&s.managerWork===undefined&&s.skills.hunting.xp===0&&Object.values(s.items).every(v=>v===0)&&s.skills.fighting.xp>0&&document.querySelectorAll(".battle-fighter").length===14;})()`),"manager combat only");
+    await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));if(document.getElementById("saveStatus").textContent==="Progress not saved")throw Error(document.getElementById("migrationNotice").textContent);return s.combatSession.prizeCursor===2&&s.arenaOnly&&s.managerWork===undefined&&s.skills.hunting.xp===0&&Object.values(s.items).every(v=>v===0)&&s.skills.fighting.xp>0&&document.querySelectorAll(".battle-fighter").length===14;})()`),"manager combat only");
     const arena=await evaluate(`(()=>({phase:document.getElementById("battleFighters").dataset.phase,percent:document.getElementById("battleCalculation").value,environment:document.getElementById("arenaEnvironment").textContent,bars:document.querySelectorAll(".battle-fighter progress").length,players:document.getElementById("arenaPlayers").children.length,enemies:document.getElementById("arenaEnemies").children.length,icons:document.querySelectorAll(".arena-match svg").length,overflow:document.documentElement.scrollWidth-innerWidth}))()`);
     assert.ok(["calculating","resolved"].includes(arena.phase));assert.ok(arena.percent>=0&&arena.percent<=100);assert.notEqual(arena.environment,"—");assert.equal(arena.bars,0);assert.equal(arena.players,7);assert.equal(arena.enemies,7);assert.equal(await evaluate('document.querySelectorAll(".arena-slot-locked").length'),0);assert.ok(arena.icons>=29);assert.ok(arena.overflow<=2);
     await shot("manager-"+width);
@@ -500,6 +500,21 @@ try{
       noDuplicate:!document.querySelector("#battleResult,#arenaFightLatest")
     };})()`);
     assert.equal(starting.frame,0);assert.equal(starting.tokens,14);assert.ok(starting.visible&&starting.noDuplicate);
+    const fighterProgress=await evaluate(`(()=>{const $=id=>document.getElementById(id),
+      cards=[...$("arenaPlayers").querySelectorAll('button[aria-controls="arenaFighterDialog"]')],
+      dialog=$("arenaFighterDialog"),body=$("arenaFighterProgress"),close=dialog.querySelector("form button"),
+      old=localStorage.getItem(${JSON.stringify(managerKey)});
+      const read=(button)=>{button.focus();button.querySelector(".arena-fighter-icons").click();
+       const data={open:dialog.open,heading:body.querySelector(".vigil-class-identity strong")?.textContent,
+        classXP:!!body.querySelector('progress[aria-label$=" class experience"]'),hasGear:!!body.querySelector("[data-gear-grade]"),
+        single:body.querySelectorAll(".stat-section").length===1,overflow:dialog.scrollWidth-dialog.clientWidth};
+       close.click();return {...data,closed:!dialog.open,returnsFocus:document.activeElement===button};};
+      return {cards:cards.length,cardsFit:cards.every(c=>c.getBoundingClientRect().height>=44),first:read(cards[0]),second:read(cards[1]),
+        noEnemyButton:!$("arenaEnemies").querySelector("button"),unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
+    assert.equal(fighterProgress.cards,7);assert.ok(fighterProgress.cardsFit&&fighterProgress.noEnemyButton&&fighterProgress.unchanged);
+    for(const [i,d] of [fighterProgress.first,fighterProgress.second].entries()){
+      assert.match(d.heading,new RegExp(" "+(i+1)+" · "));assert.ok(d.open&&d.closed&&d.returnsFocus&&d.single&&d.classXP&&d.hasGear&&d.overflow<=2);
+    }
     await evaluate(`Date.now=()=>${fixedNow+25000}`);
     await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"live Arena advances before settlement");
     const midway=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard"),s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {
@@ -538,17 +553,12 @@ try{
     assert.match(replay.start,/starting positions/);assert.equal(replay.backAtStart,true);assert.match(replay.after,/Step 1 of/);
     assert.equal(replay.slider,"1");assert.equal(replay.back,"0");assert.equal(replay.playing,"Pause");assert.equal(replay.paused,"Play");assert.equal(replay.textCollapsed,true);
     await evaluate('document.querySelector("#arenaFightDialog form button").click();document.getElementById("progressPanel").open=false;');
-    // Analytics must count the committed result even while collapsed.
-    const analytics=await evaluate(`(()=>{const p=document.getElementById("battleAnalyticsPanel"),a=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).groupAnalytics;return {open:p.open,visible:document.getElementById("battleAnalyticsBody").checkVisibility(),outcomes:a.all.outcomes,coins:a.all.coins};})()`);
-    assert.equal(analytics.open,false);assert.equal(analytics.visible,false);assert.equal(analytics.outcomes.reduce((a,b)=>a+b,0),1);assert.equal(analytics.coins,setup.coins);
-    await evaluate('document.querySelector("#battleAnalyticsPanel > summary").click()');
-    await until(()=>evaluate('document.querySelectorAll("#battleAnalyticsBody .analytics-kpi").length===6'),"analytics metrics");
-    assert.ok(await evaluate('document.getElementById("battleAnalyticsBody").textContent.includes("Against enemy classes") && document.documentElement.scrollWidth-innerWidth<=2'));
-    await evaluate('document.querySelector("#battleAnalyticsScope [data-choice=latest]").click()');
-    assert.ok(await evaluate('document.getElementById("battleAnalyticsBody").textContent.includes("Last fought setup")'));
-    await shot("battle-analytics-"+width);
-    await evaluate('document.querySelector("#battleAnalyticsPanel > summary").click()');
-    assert.equal(await evaluate('!document.getElementById("battleAnalyticsPanel").open'),true);
+    const analyticsOff=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {
+      panel:!!document.getElementById("battleAnalyticsPanel"),
+      rendererLoaded:performance.getEntriesByType("resource").some(r=>/analytics-view[.]mjs/.test(r.name)),
+      total:s.groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0),coins:s.groupAnalytics.all.coins
+    };})()`);
+    assert.deepEqual(analyticsOff,{panel:false,rendererLoaded:false,total:0,coins:0});
     await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="calculating"'),"arena next bout");
     assert.equal(await evaluate('document.getElementById("battleCalculation").value'),0);
     assert.equal(await evaluate('document.getElementById("arenaLiveBoard").dataset.frame'),"0");

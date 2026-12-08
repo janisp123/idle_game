@@ -1,7 +1,6 @@
 import {xpToNextLevel} from "./engine.mjs?v=raid-001";
 import {newArenaManager,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,chooseArenaStance,startArenaRaid,startArenaTower,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
 import {createGroupEditor} from "./battle-group-editor.mjs?v=individual-stats-001";
-import {renderGroupAnalytics} from "./battle-group-analytics-view.mjs?v=group-006";
 import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
 import {GUEST_SAVE_KEY} from "./manager-save-key.mjs";
 import {MANAGER_SAVE_KEY,MANAGER_CLOCK_KEY,RETIRED_MANAGER_KEYS} from "./manager-migration.mjs?v=individual-stats-001";
@@ -12,6 +11,7 @@ import {createRaidView} from "./raid-view.mjs?v=raid-002";
 import {cloneRewardGrade} from "./clone-opponents.mjs?v=npc-parity-001";
 import {ALPHA_TOOLS_ENABLED,alphaTime,parseAlphaClock,setAlphaSpeed,advanceAlphaClock,alphaMaxStats,alphaGrantCoins,ALPHA_DAY_MS} from "./alpha-tools.mjs?v=individual-stats-001";
 
+import {activeGroupIds} from "./battle-group.mjs?v=group-001";
 import {renderGroupProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {GROUP_ARENAS} from "./arenas.mjs?v=bal-002";
 import {preferenceUnlockAt} from "./arena-preferences.mjs";
@@ -21,19 +21,22 @@ const managerStorage=accountLab?sessionStorage:localStorage;
 const guestPlay=accountLab&&new URLSearchParams(location.search).get("mode")==="guest";
 const saveKey=guestPlay?GUEST_SAVE_KEY:MANAGER_SAVE_KEY;
 const savedLabel=guestPlay?"Guest progress · not saved to an account":"Saved locally";
-let analyticsScope="all",lastAnalytics=null,lastAnalyticsScope=null;
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB"),title=s=>s[0].toUpperCase()+s.slice(1);
 let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),feed=[],loginLines=[],loginSummary="No return rewards yet.",blocked=false;
 const now=()=>alphaTime(clock,Date.now());
-const arenaView=createArenaView(),fightHistory=createArenaFightHistory();
+function showFighterProgress(number){
+ const group=state?.battleGroup,id=group&&activeGroupIds(group)[number-1];
+ if(!id)return;
+ renderGroupProgress($("arenaFighterProgress"),group,id);
+ $("arenaFighterDialog").showModal();
+}
+const arenaView=createArenaView(showFighterProgress),fightHistory=createArenaFightHistory();
 import {towerProgress,TOWER_ATTEMPT_MS} from "./endless-tower.mjs";
 const raidView=createRaidView(level=>choose((s,t)=>startArenaRaid(s,level,t)));
 const editor=createGroupEditor((id,c)=>choose((s,t)=>chooseArenaClass(s,id,c.race,c.mainClass,c.id,t)),(id,stance)=>choose((s,t)=>chooseArenaStance(s,id,stance,t)));
 const node=(tag,content)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;return n;};
 function text(id,value){$(id).textContent=value;}
 function meter(id,skill){const p=$(id);p.max=xpToNextLevel(skill.level);p.value=skill.xp;}
-function choice(host,entries,value,handler){for(const [id,label] of entries){const b=node("button",label);b.type="button";b.dataset.choice=id;b.setAttribute("aria-pressed",String(value===id));b.addEventListener("click",()=>handler(id));host.append(b);}}
-function pressed(host,id){for(const b of host.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.choice===id));}
 function renderList(host,rows){host.replaceChildren(...rows.flatMap(([a,b])=>[node("span",a),node("strong",String(b))]));}
 function reportLines(out){
  const lines=[];if(out.towerFinished){const r=out.towerFinished;lines.push("Tower floor "+r.floor+" · "+r.outcome+(r.coins?" · +"+fmt(r.coins)+" coins":""));}if(out.clanRaidResult){const r=out.clanRaidResult;lines.push("Clan Raid "+r.level+" · "+r.outcome+" · "+r.groups+" groups ("+r.simulatedAllies+" simulated)");}if(out.raidFinished){const r=out.raidFinished;lines.push("Raid Lv "+r.level+" · "+(r.outcome==="victory"?"Victory · +"+fmt(r.coins)+" coins · blessing awarded or refreshed if eligible":"Defeat"));}const sum={bouts:0,victories:0,defeats:0,doubleDeaths:0,coins:0};
@@ -74,14 +77,10 @@ function render(){
  editor.render(state.battleGroup);renderPreferences();
  text("arenaStage","Arena difficulty: "+ITEM_GRADES[state.combatSession?.rank?.grade??cloneRewardGrade(state.skills.fighting.level)]);text("fightingLevel","Fighting Lv "+state.skills.fighting.level);meter("fightingXP",state.skills.fighting);
  text("arenaNext", "Automatic matchmaking · Teamwork Lv "+state.teamwork.level);
- $("groupProgressOverview").hidden=false;if($("progressPanel").open)renderGroupProgress($("groupProgressOverview"),state.battleGroup);
  if(!state.raidRun&&!towerProgress(state).run)arenaView.render(state);
  raidView.render(state);renderTower();
  $("alphaCoins").disabled=Boolean(state.raidRun||towerProgress(state).run);$("alphaMaxStats").disabled=Boolean(state.raidRun||towerProgress(state).run);
  for(const b of document.querySelectorAll("#raceChoice button[data-choice],#mainClassChoice button[data-choice],#specialClassChoice button[data-choice],#tacticButtons button"))b.disabled=Boolean(state.raidRun||towerProgress(state).run||b.dataset.locked==="true");
- if($("battleAnalyticsPanel").open&&(lastAnalytics!==state.groupAnalytics||lastAnalyticsScope!==analyticsScope)){
-  renderGroupAnalytics($("battleAnalyticsBody"),state.groupAnalytics,analyticsScope,state.battleAnalytics);lastAnalytics=state.groupAnalytics;lastAnalyticsScope=analyticsScope;
- }
  $("alphaSpeed").setAttribute("aria-pressed",String(clock?.speed===10));
 }
 function lock(fn){return navigator.locks?.request?navigator.locks.request(saveKey,fn):Promise.resolve().then(fn);}
@@ -111,9 +110,6 @@ function commit(out,entry=false,newClock=clock){
 }
 function settleForAction(){return lastVisible&&document.visibilityState!=="hidden"?settleArenaLive(state,now()):enterArena(state,now());}
 function choose(action){enqueue(()=>{if(!state||blocked)return;if(!lastVisible){if(!commit(enterArena(state,now()),true))return;}const out=action(state,now());if(commit(out))lastVisible=document.visibilityState!=="hidden";});}
-$("progressPanel").addEventListener("toggle",render);
-$("battleAnalyticsPanel").addEventListener("toggle",render);
-choice($("battleAnalyticsScope"),[["all","All recorded"],["latest","Latest setup"]],"all",id=>{analyticsScope=id;pressed($("battleAnalyticsScope"),id);render();});
 $("loginReportReopen").addEventListener("click",()=>{text("loginReportSummary",loginSummary);$("loginReportBody").replaceChildren(...loginLines.map(x=>node("li",x)));$("loginReport").showModal();});
 $("loginReportDismiss").addEventListener("click",()=>$("loginReport").close());
 $("alphaTools").hidden=accountLab||!ALPHA_TOOLS_ENABLED;

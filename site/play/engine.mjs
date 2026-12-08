@@ -446,7 +446,7 @@ function settleTeamArenaBuild(state,elapsedMs,outcomeCaches,online){
   const run=duration=>{
     const cacheKey=JSON.stringify(["team",session.timelineVersion,session.seed,session.players,session.teamworkLevel,session.cloneEnvelope??null]);
     if(outcomeCaches&&!outcomeCaches.has(cacheKey))outcomeCaches.set(cacheKey,new Map());
-    const prize=settleTeamSession(session,duration,outcomeCaches?.get(cacheKey));
+    const prize=settleTeamSession(session,duration,outcomeCaches?.get(cacheKey),!state.arenaOnly);
     team=awardTeamPractice(team,session.players,prize.practiceMs);
     teamwork=awardTeamwork(teamwork,prize.teamworkXP);
     if(managerTactics)managerTactics=awardTacticPractice(managerTactics,session.players,prize.practiceMs);
@@ -499,13 +499,13 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
  const run=ms=>{
   const key=JSON.stringify(["group",session.seed,session.players,session.recruitment??null,session.stanceGate??null,session.staffEquipment??null,session.teamworkLevel,session.rank.grade,session.groupCombatRules??1,session.raidBonus??null,session.arenaFavorites??null,session.clanSnapshot??null,session.partyWideBuffs??null,session.arenaTactics??null]);
   if(outcomeCaches&&!outcomeCaches.has(key))outcomeCaches.set(key,new Map());
-  const frozen=session,r=settleGroupSession(session,ms,outcomeCaches?.get(key));
+  const frozen=session,r=settleGroupSession(session,ms,outcomeCaches?.get(key),!state.arenaOnly);
   if(r.bouts&&state.arenaOnly)fightRanges.push({session:frozen,first:r.session.prizeCursor-Math.min(10,r.bouts),end:r.session.prizeCursor});
   contribute(r.victories,r.rewardUnits,r.rewardRatio,session.coinRemainder);
   group=awardGroupPractice(group,session.players,r.practiceMs);teamwork=awardTeamwork(teamwork,recruitmentEnabled(group)?Math.min(r.teamworkXP,teamworkRequiredXP(teamwork.level))*RECRUIT_ARENA_TEAMWORK_RATE:r.teamworkXP);session=r.session;
   for(const k of arenaFields)totals[k]+=r[k];
   for(const id of GROUP_IDS)practiceMs[id]+=r.practiceMs[id];
-  if(r.bouts){groupAnalytics.push(r.analytics);if(online){if(r.bouts!==1)throw new Error("Rank advances only at a completed live bout");session={...session,rank:advanceGroupRank(session.rank,r.victories?"victory":r.defeats?"defeat":"double_death")};}}
+  if(r.bouts){if(r.analytics)groupAnalytics.push(r.analytics);if(online){if(r.bouts!==1)throw new Error("Rank advances only at a completed live bout");session={...session,rank:advanceGroupRank(session.rank,r.victories?"victory":r.defeats?"defeat":"double_death")};}}
  };
  const result=()=>({...totals,session,battleGroup:group,teamwork,practiceMs,...(clan?{alphaClan:clan,clanDonation}:{}),expertise:old?.expertise??state.expertise,autoFight:state.autoFight,
   ...(old?.team?{team:old.team,managerTactics:old.managerTactics}:{}),...(old?.analytics?{analytics:old.analytics}:{}),...(groupAnalytics.length?{groupAnalytics}:{}),...(fightRanges.length?{fightRanges}:{})});

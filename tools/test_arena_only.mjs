@@ -9,7 +9,7 @@ const noWork=s=>{assert.equal(s.arenaOnly,true);assert.equal(s.managerWork,undef
 test("new arena-only game earns only fighting effort, experience and actual prizes",()=>{
  let s=newArenaManager(now);noWork(s);
  const a=settleManagerLive(s,now+20000,rand),n=a.state;noWork(n);
- assert.equal(n.groupAnalytics.all.ms,20000);
+ assert.equal(n.combatSession.prizeCursor,2);
  assert.ok(n.skills.fighting.xp>0);assert.equal(n.skills.hunting.xp,0);
  assert.deepEqual(n.attributeEffort,s.attributeEffort);
  assert.deepEqual(n.attributeEffortActive,s.attributeEffortActive);
@@ -38,19 +38,19 @@ test("migration preserves frozen bout, coins, earned stats, gear, analytics and 
  assert.deepEqual(enableArenaOnly(s),s);
  const a=enterManagerGame(s,now+20000,rand).state;noWork(a);
  assert.deepEqual(a.skills.hunting,old.skills.hunting);
- assert.equal(a.groupAnalytics.all.ms,20000);assert.ok(readManagerGame(JSON.stringify(a)));
+ assert.equal(a.combatSession.prizeCursor,2);assert.ok(readManagerGame(JSON.stringify(a)));
 });
 test("offline cap freezes earned rewards, no noncombat catch-up and automatic fighting claim",()=>{
  const s=newArenaManager(now),a=settleManagerOffline(s,now+86400000,rand).state;noWork(a);
  assert.equal(a.skills.fighting.xp,xpToNextLevel(a.skills.fighting.level));
- assert.equal(a.skills.hunting.xp,0);assert.ok(a.groupAnalytics.all.ms>0);
+ assert.equal(a.skills.hunting.xp,0);assert.ok(a.combatSession.prizeCursor>0);
  const b=enterManagerGame(a,a.settledAtMs,rand).state;noWork(b);
  assert.equal(b.skills.fighting.level,a.skills.fighting.level+1);
- assert.equal(b.groupAnalytics.all.ms,a.groupAnalytics.all.ms);
+ assert.equal(b.combatSession.prizeCursor,a.combatSession.prizeCursor);
  const c=chooseManagerGroupClass(b,"member1","human","Rogue","trickblade",b.settledAtMs,rand).state;noWork(c);assert.ok(readManagerGame(JSON.stringify(c)));
 });
 
-test("public arena adapter migrates old saves and refuses legacy work settlement",()=>{const old=newBattleGroupManager(now);assert.throws(()=>settleArenaLive(old,now+10000,rand),/arena-only/);const s=readArenaManager(JSON.stringify(old));noWork(s);const n=enterArena(s,now+20000,rand).state;noWork(n);assert.equal(n.skills.hunting.xp,0);assert.equal(n.groupAnalytics.all.ms,20000);});
+test("public arena adapter migrates old saves and refuses legacy work settlement",()=>{const old=newBattleGroupManager(now);assert.throws(()=>settleArenaLive(old,now+10000,rand),/arena-only/);const s=readArenaManager(JSON.stringify(old));noWork(s);const n=enterArena(s,now+20000,rand).state;noWork(n);assert.equal(n.skills.hunting.xp,0);assert.equal(n.combatSession.prizeCursor,2);});
 
 import {RAID_BUFF_MS,raidBonus,raidVictoryBuff} from "../site/play/raid-rules.mjs";
 import {raidResult} from "../site/play/raid-session.mjs";
@@ -76,7 +76,7 @@ test("raid pause, persisted frozen attempt, completion once, and resumed arena",
  assert.equal(finish.state.coins,mid.coins+finish.raidFinished.coins);
  if(r.outcome==="victory")assert.equal(finish.state.raidBuff.expiresAtMs,end+RAID_BUFF_MS);
  const replay=enterArena(readArenaManager(JSON.stringify(finish.state)),end,rand);assert.equal(replay.raidFinished,undefined);assert.equal(replay.state.coins,finish.state.coins);
- const later=enterArena(replay.state,end+20000,rand).state;assert.ok(later.groupAnalytics.all.ms>finish.state.groupAnalytics.all.ms);
+ const later=enterArena(replay.state,end+20000,rand).state;assert.ok(later.combatSession.prizeCursor>(finish.state.combatSession?.prizeCursor??0));
 });
 test("active raid blessing multiplies actual fighting XP and frozen combat bonus expires",()=>{
  const s=newArenaManager(now),base={...s,skills:{...s.skills,fighting:{level:30,xp:0}}};
@@ -214,4 +214,26 @@ test("public arena retires only the local test clan and stops its deductions",()
    assert.deepEqual(result.state.retiredTestClan,old.alphaClan);
    assert.ok(result.reports.every(report=>!report.clanDonation));
  }
+});
+
+test("public Arena stops assembling analytics but preserves saved history and fight replay ranges",async()=>{
+ const {settleGroupSession}=await import("../site/play/battle-group-timeline.mjs");
+ const {accumulateGroupAnalytics}=await import("../site/play/battle-group-analytics.mjs");
+ const {readArenaFight,recentArenaFights}=await import("../site/play/arena-fight-history.mjs");
+ const s=newArenaManager(now,true),reference=settleGroupSession(s.combatSession,20000);
+ s.groupAnalytics=accumulateGroupAnalytics(s.groupAnalytics,[reference.analytics]);
+ const cache=new Map(),quiet=settleGroupSession(s.combatSession,20000,cache,false);
+ const {analytics,...outcomes}=reference;
+ assert.deepEqual(quiet,outcomes);
+ const again=settleGroupSession(s.combatSession,20000,cache);
+ assert.deepEqual(again,reference);
+ const out=settleManagerLive(s,now+20000,rand);
+ assert.deepEqual(out.state.groupAnalytics,s.groupAnalytics);
+ assert.deepEqual(out.state.battleAnalytics,s.battleAnalytics);
+ assert.equal(out.state.combatSession.prizeCursor,2);
+ assert.ok(out.reports.every(r=>!r.arena?.groupAnalytics&&!r.arena?.analytics));
+ const recent=recentArenaFights([],out.reports);
+ assert.equal(recent.length,2);
+ assert.equal(readArenaFight(recent[0]).bout,2);
+ assert.deepEqual(readArenaManager(JSON.stringify(out.state)),out.state);
 });
