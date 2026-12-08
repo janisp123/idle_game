@@ -221,7 +221,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       a.activeTactic=null;
       const disabled=incapacitated(a);if(disabled){record(a,null,"disabled",{effect:disabled});continue;}
       if(a.stagger>0){a.stagger--;record(a,null,"stagger");continue;}
-      if(a.tactic!==undefined&&tactical()<tacticActivation(a.tacticLevel))a.activeTactic=a.tactic;
+      if(levels.classInstincts!==true&&a.tactic!==undefined&&tactical()<tacticActivation(a.tacticLevel))a.activeTactic=a.tactic;
       const coordinated=decision()<chance[a.side],target=chooseTarget(a,actors,coordinated,decision);
       if(!target)continue;
       a.targetId=target.id;

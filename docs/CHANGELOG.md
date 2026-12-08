@@ -1,8 +1,19 @@
 # Changelog and task handoffs
 
+## 2026-12-08 — CHARACTER-INSTINCTS-001 (dot)
+
+Race, class, gear and XP share the clicked character sheet. Remove the Battle Group, Progress and stance UI; stop collecting public fight-history ranges. New battles use existing class/role decisions and do not activate or train stances. Older frozen battles and saves remain readable.
+
 ## 2026-12-08 — ARENA-CHARACTER-CLASS-SHEET-001 STARTED (dot)
 
 Owner chose immediately visible class and specialization choices in the own-character sheet. Reuse the existing editor and unlock gates, with one instance of the controls in Character progress, and retain a Battle Group shortcut when the Arena roster is unavailable. Plan: verify visible layout on mobile, class changes for only the tapped slot, frozen fight unchanged, and Back/focus behavior. Separate preview; no live changes.
+## 2026-12-08 — ARENA-OPPONENT-CARD-001 (dot)
+
+Owner requested opening the enemy roster cards like the player cards. The modal uses the displayed fight's frozen enemy levels and equipped weapon and armour; generated enemies have no persistent XP to display. Same Back control; no new API, storage, history, account access or combat computation.
+
+## 2026-12-08 — ARENA-PROGRESS-OFF-001 STARTED (dot)
+
+Owner requested removing the Progress tab in its entirety, including past-fight and login reports, and disabling their work. Keep the current board and per-fighter progress with a Back button. Base `af42686`. Stop collecting replay ranges and formatting Progress reports, isolate the shared board from the archived replay UI, keep settlement and save checks intact, and verify both phone and desktop. No account or rules changes.
 
 ## 2026-12-08 — ARENA-ANALYTICS-OFF-001 (dot)
 

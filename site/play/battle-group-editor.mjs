@@ -1,17 +1,11 @@
 // Button-only three-step selection. A race/main-class draft never spends
 // coins or changes the active class until the player chooses a specialization.
-import {GROUP_IDS,RECRUIT_LEVELS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,STANCE_UNLOCK_LEVEL,stanceAllowed,effectiveGroupStance,mainClassUnlocked,specializationUnlocked,basicRace,basicClass,raceSelection} from "./battle-group.mjs?v=individual-stats-001";
+import {GROUP_IDS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,mainClassUnlocked,specializationUnlocked,basicRace,basicClass,raceSelection} from "./battle-group.mjs?v=individual-stats-001";
 import {GROUP_CLASSES,GROUP_RACES,RACE_LABELS,groupMainClasses,groupSpecializations} from "./battle-group-classes.mjs?v=group-001";
 import {ROLE_ICONS,renderGroupProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {MAIN_CLASS_SKILLS} from "./class-kits.mjs";
 import {classTacticalInfo} from "./class-tactical-info.mjs?v=class-info-002";
 import {CHARACTER_CLASS_PROFILES,CHARACTER_ATTRIBUTE_IDS} from "./character-attributes.mjs";
-import {TACTIC_BALANCE,TACTIC_IDS,tacticActivation} from "./manager-tactics.mjs?v=manager-tactics-001";
-const stanceGuide={
- aggressive:"Closes distance faster and presses weakened enemies. Favors attack and offensive buffs. Gives up normal retreats and shield interceptions while active.",
- balanced:"Mixes offense with protection and adapts to the fight. It has neither Aggressive’s speed boost nor Defensive’s stronger shield interception.",
- defensive:"Favors protection, earlier healing and shield interceptions. Some ranged or reach fighters can back up when there’s room, sometimes giving up an attack."
-};
 import {raceEmblem} from "./race-emblems.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 function classInfoButton(){
@@ -78,7 +72,7 @@ const MAIN_GUIDES=Object.freeze({
  Assassin:["Light-armour attacker. Ambush opens the enemy guard on a stronger strike.","Pressure on exposed targets once in reach.","Heavy armour, shields and long approaches."],
  Raider:["Heavy melee attacker. Heavy Blow trades recovery time for impact.","Strong strikes in close combat.","Distant enemies and slow recovery."],
  Monk:["Close-range fighter. Rapid Fist delivers quick attacks.","Repeated pressure at contact.","Ranged opponents and heavy protection."],
- Shaman:["Nearby ally support. War Blessing strengthens or protects depending on stance.","Supporting allied damage or survival within range.","Isolation and concentrated attacks."],
+ Shaman:["Party support. War Blessing protects threatened allies or boosts party damage.","Supporting allied damage or survival within range.","Isolation and concentrated attacks."],
  Scavenger:["Hammer fighter. Crushing Blow briefly opens an enemy guard.","Close-range pressure against defensive targets.","Distant mobile enemies."],
  Artisan:["Durable hammer fighter. Reinforce provides personal protection when injured.","Close-range survival and sustained pressure.","Mobile enemies outside weapon reach."]
 });
@@ -115,42 +109,14 @@ function mainChoices(host,race,entries,value,onChoice){
  }
  for(const b of host.querySelectorAll("[data-choice]")){b.setAttribute("aria-pressed",String(b.dataset.choice===value));b.onclick=()=>onChoice(b.dataset.choice);}
 }
-export function createGroupEditor(onClass,onStance){
+export function createGroupEditor(onClass){
  $("mainInfoClose").addEventListener("click",()=>$("mainInfoDialog").close());
  $("classInfoClose").addEventListener("click",()=>$("classInfoDialog").close());
  let current=null,selected=GROUP_IDS[0],draft=null,lastProgress="";
- const stanceDialog=$("stanceInfoDialog");
- $("stanceInfoClose").addEventListener("click",()=>stanceDialog.close());
- $("stanceInfoOpen").addEventListener("click",()=>{
-  const fighter=current?.[selected];
-  if(!fighter||stanceDialog.open)return;
-  $("stanceInfoList").replaceChildren(...TACTIC_IDS.flatMap(id=>{
-   const level=fighter.stances[id].level;
-   const locked=!stanceAllowed(fighter,id);
-   const detail=locked?"Unlocks at character level "+STANCE_UNLOCK_LEVEL:
-    "Mastery "+level+"/"+TACTIC_BALANCE.maxLevel+" · "+Math.round(tacticActivation(level)*1000)/10+"% activation on eligible turns";
-   const dd=node("dd",stanceGuide[id]);
-   const progress=node("small",detail);progress.className="quiet stance-info-mastery";
-   dd.append(progress);
-   return [node("dt",id[0].toUpperCase()+id.slice(1)),dd];
-  }));
-  stanceDialog.showModal();
- });
- const host=$("fighterButtons");
- for(const id of GROUP_IDS){
-  const b=node("button");b.type="button";b.dataset.choice=id;
-  b.addEventListener("click",()=>{if(current?.[id]?.recruitment?.active===false)return;selected=id;draft=null;render(current);});host.append(b);
- }
  const race=$("raceChoice"),main=$("mainClassChoice"),special=$("specialClassChoice");
- for(const stance of ["aggressive","balanced","defensive"]){
-  const b=node("button",stance[0].toUpperCase()+stance.slice(1));b.type="button";b.dataset.choice=stance;b.addEventListener("click",()=>onStance(selected,stance));$("tacticButtons").append(b);
- }
  function render(group){
   if(!group)return;current=group;
-  for(const b of host.children){const id=b.dataset.choice,m=group[id],c=GROUP_CLASSES[m.selected],p=m.classes[c.id];
-   const index=GROUP_IDS.indexOf(id),locked=m.recruitment?.active===false,novice=!specializationUnlocked(m);const label=locked?"🔒 "+(index+1)+" · Fighting Lv "+RECRUIT_LEVELS[index]:ROLE_ICONS[c.role]+" "+(index+1)+" · "+(!mainClassUnlocked(m)?RACE_LABELS[c.race]:novice?c.mainClass:c.name)+" · Lv "+(m.recruitment?.level??p.mastery.level);b.disabled=locked;
-   if(b.textContent!==label)b.textContent=label;b.setAttribute("aria-pressed",String(id===selected));b.title=label;
-  }
+  if(!$("arenaFighterDialog").open||$("characterClassOptions").hidden){lastProgress="";return;}
   const m=group[selected],c=GROUP_CLASSES[m.selected],r=draft?.race??c.race,k=draft?.main??c.mainClass,novice=!specializationUnlocked(m),raceOnly=!mainClassUnlocked(m);
   choices(race,GROUP_RACES.map(id=>[id,RACE_LABELS[id]]),r,id=>{
    if(id!==r){if(m.recruitment){const next=raceSelection(m,id);draft=null;onClass(selected,next);return;}draft={race:id,main:groupMainClasses(id)[0]};render(current);}
@@ -166,12 +132,6 @@ export function createGroupEditor(onClass,onStance){
   for(const b of special.querySelectorAll("[data-choice]")){b.disabled=novice;b.dataset.locked=String(novice);b.title=novice?"Unlocks at character level "+SPECIALIZATION_LEVEL:"";}
   const status=raceOnly?"Character level "+m.recruitment.level+" · Choose a race. Main class unlocks at "+MAIN_CLASS_LEVEL+". Specialization unlocks at "+SPECIALIZATION_LEVEL+".":novice?"Character level "+m.recruitment.level+" · Specializations unlock at level "+SPECIALIZATION_LEVEL+". Active class skill: "+MAIN_CLASS_SKILLS[c.mainClass].name+" — "+MAIN_CLASS_SKILLS[c.mainClass].description:draft&&(c.race!==r||c.mainClass!==k)?"Choose a specialization to change class. Active: "+c.name:"Active: "+c.name;
   if($("classChoiceStatus").textContent!==status)$("classChoiceStatus").textContent=status;
-  for(const b of $("tacticButtons").children){
-   const stance=b.dataset.choice,locked=!stanceAllowed(m,stance),name=stance[0].toUpperCase()+stance.slice(1),label=locked?"🔒 "+name+" · Unlock Lv "+STANCE_UNLOCK_LEVEL:name;
-   b.disabled=locked;b.dataset.locked=String(locked);b.title=locked?"Unlocks at character level "+STANCE_UNLOCK_LEVEL:name;
-   if(b.textContent!==label)b.textContent=label;
-   b.setAttribute("aria-pressed",String(!locked&&stance===effectiveGroupStance(m)));
-  }
   const dialog=$("arenaFighterDialog"),own=dialog.open&&!$("characterClassOptions").hidden;
   if(own){
    const key=JSON.stringify([selected,m]);
@@ -179,7 +139,7 @@ export function createGroupEditor(onClass,onStance){
   }else lastProgress="";
  }
  return {
-  render,selectedId:()=>selected,
+  render,
   select(id){
    if(!current?.[id]||current[id].recruitment?.active===false)return;
    if(id!==selected){selected=id;draft=null;}

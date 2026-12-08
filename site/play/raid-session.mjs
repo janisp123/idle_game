@@ -11,14 +11,14 @@ let cachedKey="",cachedResult=null;
 export function raidResult(run){
  if(!validRaidRun(run)||!run)throw new RangeError("Invalid raid attempt");
  const key=JSON.stringify([run.version,run.level,run.startedAtMs,run.buff,run.frozen,run.clanBonus??null]);
- if(key!==cachedKey){cachedResult=resolveRaid(GROUP_IDS.map(id=>run.frozen.players[id]),run.level,run.frozen.seed,run.frozen.teamworkLevel,run.buff,run.startedAtMs,run.frozen.groupCombatRules,run.clanBonus??null,run.frozen.staffEquipment===true);cachedKey=key;}
+ if(key!==cachedKey){cachedResult=resolveRaid(GROUP_IDS.map(id=>run.frozen.players[id]),run.level,run.frozen.seed,run.frozen.teamworkLevel,run.buff,run.startedAtMs,run.frozen.groupCombatRules,run.clanBonus??null,run.frozen.staffEquipment===true,run.frozen.classInstincts===true);cachedKey=key;}
  if(cachedResult.durationMs!==run.durationMs)throw new RangeError("Raid duration does not match frozen combat");
  return cachedResult;
 }
 export function beginRaid(s,level,seed=s.settledAtMs>>>0){
  if(!s.arenaOnly||s.raidRun||Object.values(s.battleGroup).some(m=>m.recruitment?.active===false))throw new RangeError("Cannot begin raid");
- const d=raidDefinition(level),frozen=startGroupSession(s.battleGroup,{difficulty:d.grade,str:1,dex:1,end:1,skill:s.skills.fighting.level},s.teamwork.level,seed,{rules:5});
- const buff=s.raidBuff??null,clanBonus=s.alphaClan?clanBonuses(s.alphaClan).combat:null,result=resolveRaid(GROUP_IDS.map(id=>frozen.players[id]),level,seed,s.teamwork.level,buff,s.settledAtMs,frozen.groupCombatRules,clanBonus,frozen.staffEquipment===true);
+ const d=raidDefinition(level),frozen=startGroupSession(s.battleGroup,{difficulty:d.grade,str:1,dex:1,end:1,skill:s.skills.fighting.level},s.teamwork.level,seed,{rules:5,classInstincts:true});
+ const buff=s.raidBuff??null,clanBonus=s.alphaClan?clanBonuses(s.alphaClan).combat:null,result=resolveRaid(GROUP_IDS.map(id=>frozen.players[id]),level,seed,s.teamwork.level,buff,s.settledAtMs,frozen.groupCombatRules,clanBonus,frozen.staffEquipment===true,frozen.classInstincts===true);
  const raidRun={version:RAID_RULES_VERSION,level,startedAtMs:s.settledAtMs,durationMs:result.durationMs,buff,frozen,...(clanBonus?{clanBonus}:{})};
  if(!validRaidRun(raidRun))throw new RangeError("Invalid raid start");
  cachedKey=JSON.stringify([raidRun.version,level,raidRun.startedAtMs,buff,frozen,clanBonus]);cachedResult=result;
