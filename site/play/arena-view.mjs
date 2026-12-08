@@ -1,7 +1,7 @@
 import {arenaRoleIcon} from "./arena-role-icons.mjs";
 // Live Arena draws from the existing bout clock and preview. No scheduler or reward mutation.
-import {createArenaBoard} from "./arena-replay.mjs";
-import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine,liveArenaEventIndex} from "./arena-presentation.mjs?v=raid-001";
+import {createArenaBoard} from "./arena-board.mjs";
+import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine,liveArenaEventIndex,arenaOpponentDetails} from "./arena-presentation.mjs?v=raid-001";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raceEmblem} from "./race-emblems.mjs";
 const NS="http://www.w3.org/2000/svg";
@@ -18,9 +18,6 @@ const icons={
  spear:"M3 21 16 8l-1-4 7-2-2 7-4-1",
  hammer:"M3 21 14 10M11 4l4-3 8 8-4 4-8-9Z",
  bow:"M4 3c15 0 17 16 1 18L4 3Zm0 0 1 18M2 13l19-5m-4-3 4 3-2 4",
- aggressive:"M12 22c-6 0-9-4-7-9 1-3 4-5 4-9 3 2 5 5 5 8 2-1 3-4 3-6 6 6 5 16-5 16Z",
- balanced:"M12 3v18M4 21h16M4 7h16M7 7l-4 8h8L7 7Zm10 0-4 8h8l-4-8Z",
- defensive:"M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5L12 2Zm-4 10 3 3 5-6",
  open_field:"M2 19h20M2 16l5-5 4 3 5-7 6 9M4 5h.1M7 4h.1M18 3h.1",
  narrow_bridge:"M2 20h20M2 14h20M5 14v6M19 14v6M8 14V9l4-5 4 5v5M9 20a3 3 0 0 1 6 0",
  ruined_streets:"M2 21h20M3 21V8l3-2 3 3V3h4v11l3-3 5 2v8M6 12v3M18 16v3",
@@ -41,24 +38,23 @@ function token(id,label,value){
  const n=node("span");n.className="arena-token";n.title=label;n.setAttribute("aria-label",label);
  n.append(icon(id));if(value!==undefined)n.append(node("span",String(value)));return n;
 }
-function fighter(f,inspect){
+function fighter(f,inspect,enemy=false){
  const card=node(inspect?"button":"div");card.className="battle-fighter";
  if(inspect){
-  card.type="button";card.classList.add("arena-fighter-inspect");
+  card.type="button";card.dataset.arenaCharacter=f.number;card.classList.add("arena-fighter-inspect");
   card.setAttribute("aria-haspopup","dialog");card.setAttribute("aria-controls","arenaFighterDialog");
-  card.setAttribute("aria-label","Fighter "+f.number+", "+(f.className??f.weaponName)+": class and gear progress");
+  card.setAttribute("aria-label",(enemy?"Enemy character ":"Character ")+f.number+", "+(f.className??f.weaponName)+": class and gear progress");
   card.addEventListener("click",()=>inspect(f.number));
  }
  const head=node(inspect?"span":"div");head.className="arena-fighter-icons";head.append(token(f.className?f.role:f.weapon,f.className??f.weaponName));
- if(f.className){card.classList.add("group-fighter");const race=raceEmblem(f.race);if(race)head.prepend(race);if(f.tactic)head.append(token(f.tactic,f.tactic));const label=node("span",f.className+" · "+f.classLevel);label.className="group-class-label";card.append(node("strong",String(f.number)),head,label);return card;}
+ if(f.className){card.classList.add("group-fighter");const race=raceEmblem(f.race);if(race)head.prepend(race);const label=node("span",f.className+" · "+f.classLevel);label.className="group-class-label";card.append(node("strong",String(f.number)),head,label);return card;}
  if(f.family)head.append(token(f.family,f.armourName+" armour"));
- if(f.tactic)head.append(token(f.tactic,f.tactic[0].toUpperCase()+f.tactic.slice(1)+" tactic"));
  const row=node("div");row.className="arena-fighter-stats";
  row.append(token("heart","Health "+f.hp,f.hp),token("armour","Armour "+f.armour,f.armour));
  card.append(node("strong",["I","II"][f.number-1]),head,row);return card;
 }
-function rosterSlot(slot,inspect){
- if(slot.fighter)return fighter(slot.fighter,inspect);
+function rosterSlot(slot,inspect,enemy=false){
+ if(slot.fighter)return fighter(slot.fighter,inspect,enemy);
  const card=node("div");card.className="arena-slot-locked group-fighter";
  card.dataset.unlockLevel=String(slot.unlockLevel);
  const label=node("span","Fighting Lv "+slot.unlockLevel);label.className="group-class-label";
@@ -66,14 +62,14 @@ function rosterSlot(slot,inspect){
  card.setAttribute("aria-label","Slot "+slot.number+" — unlocks at Fighting level "+slot.unlockLevel);
  return card;
 }
-export function createArenaView(inspectFighter){
+export function createArenaView(inspectFighter,inspectOpponent){
  const board=$("arenaLiveBoard"),renderer=createArenaBoard(board);
  let preview=null,shownKey="!",reveal=null;
  const show=(p)=>{
   const key=p?.key??"";
   if(shownKey===key)return;shownKey=key;
   $("arenaPlayers").replaceChildren(...arenaRosterSlots(p,"players").map(slot=>rosterSlot(slot,p?.group?inspectFighter:null)));
-  $("arenaEnemies").replaceChildren(...arenaRosterSlots(p,"enemies").map(slot=>rosterSlot(slot)));
+  $("arenaEnemies").replaceChildren(...arenaRosterSlots(p,"enemies").map(slot=>rosterSlot(slot,p?.enemySnapshots?number=>inspectOpponent(arenaOpponentDetails(p,number)):null,true)));
   $("arenaEnvironmentIcon").replaceChildren(...(p?[icon(p.environment.id)]:[]));
   $("arenaEnvironment").textContent=p?.environment.name??"—";
   $("arenaLiveGrid").hidden=!p?.board;

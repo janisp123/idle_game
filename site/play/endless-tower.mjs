@@ -33,14 +33,14 @@ export function beginTower(s){
  const t=towerProgress(s);if(s.raidRun||t.run)return s;
  const floor=t.highest+1,d=towerDifficulty(floor),seed=seedFor(floor),bracket=rankProfile(d.grade);
  const bonus=raidCombatBonus(s.raidBuff,s.settledAtMs),clanBonus=s.alphaClan?clanBonuses(s.alphaClan).combat:null;
- const frozen=startGroupSession(s.battleGroup,{difficulty:d.grade,str:1,dex:1,end:1,skill:s.skills.fighting.level},s.teamwork.level,seed,{rules:10,bonus,partyWideBuffs:true});
+ const frozen=startGroupSession(s.battleGroup,{difficulty:d.grade,str:1,dex:1,end:1,skill:s.skills.fighting.level},s.teamwork.level,seed,{rules:10,bonus,partyWideBuffs:true,classInstincts:true});
  const enemies=buildGroupCloneTeam(bracket.envelope,bracket.shared,seed,10,frozen.recruitment?Object.keys(frozen.players).length:undefined,frozen.recruitment&&Object.values(frozen.players).every(p=>p.recruitLevel!==undefined)?Object.values(frozen.players).map(p=>p.recruitLevel):undefined,frozen.stanceGate===1||frozen.players.member1.earlyUnlocks===true,true,frozen.players.member1.earlyUnlocks===true),arenaId=GROUP_ARENAS[(floor-1)%GROUP_ARENAS.length].id;
  const run={version:TOWER_VERSION,floor,startedAtMs:s.settledAtMs,seed,frozen,enemies,enemyTeamwork:bracket.teamworkLevel,arenaId,clanBonus};
  const tower={...t,run};if(!validTower(tower,s.settledAtMs))throw new RangeError("Invalid tower attempt");return {...s,tower};
 }
 export function resolveTower(run){
  const terrain=GROUP_ARENAS.find(a=>a.id===run.arenaId),players=Object.values(run.frozen.players);
- return resolveTeamBattle(players,run.enemies,run.seed,terrain,{player:run.frozen.teamworkLevel,enemy:run.enemyTeamwork,groupCombatRules:10,partyWideBuffs:run.frozen.partyWideBuffs===true,towerFactor:towerDifficulty(run.floor).factor,...(run.frozen.raidBonus?{playerBonus:run.frozen.raidBonus}:{}),...(run.clanBonus?{playerClanBonus:run.clanBonus}:{})});
+ return resolveTeamBattle(players,run.enemies,run.seed,terrain,{player:run.frozen.teamworkLevel,enemy:run.enemyTeamwork,groupCombatRules:10,classInstincts:run.frozen.classInstincts===true,partyWideBuffs:run.frozen.partyWideBuffs===true,towerFactor:towerDifficulty(run.floor).factor,...(run.frozen.raidBonus?{playerBonus:run.frozen.raidBonus}:{}),...(run.clanBonus?{playerClanBonus:run.clanBonus}:{})});
 }
 export function advanceTower(s,now){
  const t=towerProgress(s),r=t.run;if(!r||!count(now))throw new RangeError("Invalid tower clock");

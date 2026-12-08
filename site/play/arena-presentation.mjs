@@ -9,7 +9,7 @@ import {frozenMainClassLevel} from "./fighter-unlocks.mjs";
 const title=s=>s[0].toUpperCase()+s.slice(1);
 export const battleLabels=Object.freeze({victory:"Victory",defeat:"Defeat",double_death:"Draw"});
 export function battlePreviewKey(s){
-  return s?JSON.stringify([s.timelineVersion,s.seed,Math.floor(s.elapsedMs/teamBoutMs(s)),s.players,s.recruitment??null,s.staffEquipment??null,s.teamworkLevel,s.coinRemainder??0,s.cloneEnvelope??null,s.rank?.grade??null,s.groupCombatRules??1,s.raidBonus??null,s.arenaFavorites??null,s.clanSnapshot??null,s.partyWideBuffs??null,s.arenaTactics??null]):"";
+  return s?JSON.stringify([s.timelineVersion,s.seed,Math.floor(s.elapsedMs/teamBoutMs(s)),s.players,s.recruitment??null,s.staffEquipment??null,s.teamworkLevel,s.coinRemainder??0,s.cloneEnvelope??null,s.rank?.grade??null,s.groupCombatRules??1,s.raidBonus??null,s.arenaFavorites??null,s.clanSnapshot??null,s.partyWideBuffs??null,s.arenaTactics??null,s.classInstincts??null]):"";
 }
 export function battlePercentage(s){
   return s?Math.min(99,Math.floor(100*(s.elapsedMs%teamBoutMs(s))/teamBoutMs(s))):0;
@@ -34,9 +34,20 @@ export function buildBattlePreview(session){
     formation.push({id,side,role:f.role});
   }
   return {key:battlePreviewKey(session),group,bout:r.bout,environment:{id:r.terrain.id,name:r.terrain.name},players,enemies,
-    ...(group?{board:{events:r.events,arenaMap:r.arenaMap,formation,names,
+    ...(group?{enemySnapshots:r.enemies,board:{events:r.events,arenaMap:r.arenaMap,formation,names,
       boardWidth:teamArenaWidth(r.terrain,session.groupCombatRules??1),boardHeight:Math.max(players.length,enemies.length)}}:{}),
     ...(r.buffTimeline?{buffTimeline:r.buffTimeline,enemyBuffTimeline:r.enemyBuffTimeline,recovering:r.outcome!=="victory"}:{}),outcome:r.outcome,reward:r.outcome==="victory"?(group?groupWinPrize(session):teamWinPrize(session)):0};
+}
+// Use only the opponent already frozen for this displayed bout. Generated
+// opponents have real levels and equipment, but no persistent XP bar or account.
+export function arenaOpponentDetails(preview,number){
+ const f=preview?.enemies[number-1],s=preview?.enemySnapshots?.[number-1];
+ if(!f||!s?.trainingKit)return null;
+ const {equipment,armour}=s.trainingKit;
+ return {number,bout:preview.bout,name:f.className??f.weaponName,race:RACE_LABELS[s.race],role:s.role,
+  characterLevel:s.recruitLevel??null,classLevel:s.classLevel,
+  weapon:{name:f.weaponName,item:equipment[s.loadout]},
+  armour:Object.entries(armour).map(([slot,family])=>({slot,family,item:equipment[slot+":"+family]??null}))};
 }
 // Sample the real event timeline, not a second fight. Never show the verdict
 // event until settlement commits; after catch-up, sample the current bout only.

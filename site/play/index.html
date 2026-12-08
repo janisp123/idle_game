@@ -7,7 +7,7 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=character-class-sheet-001">
+<link rel="stylesheet" href="./manager-ui.css?v=character-instincts-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
@@ -15,66 +15,65 @@
 <script type="importmap">
 {
   "imports": {
-    "./engine.mjs?v=raid-001": "./engine.mjs?v=arena-analytics-off-001",
-    "./engine.mjs?v=individual-stats-001": "./engine.mjs?v=arena-analytics-off-001",
-    "./engine.mjs?v=kits-001": "./engine.mjs?v=arena-analytics-off-001",
-    "./arena-manager.mjs?v=raid-001": "./arena-manager.mjs?v=staged-recruitment-20261128-2",
-    "./manager-lanes.mjs?v=raid-001": "./manager-lanes.mjs?v=arena-analytics-off-001",
-    "./manager-lanes.mjs?v=individual-stats-001": "./manager-lanes.mjs?v=arena-analytics-off-001",
-    "./arena-presentation.mjs?v=raid-001": "./arena-presentation.mjs?v=arena-live-001",
+    "./engine.mjs?v=raid-001": "./engine.mjs?v=character-instincts-001",
+    "./engine.mjs?v=individual-stats-001": "./engine.mjs?v=character-instincts-001",
+    "./engine.mjs?v=kits-001": "./engine.mjs?v=character-instincts-001",
+    "./arena-manager.mjs?v=raid-001": "./arena-manager.mjs?v=character-instincts-001",
+    "./manager-lanes.mjs?v=raid-001": "./manager-lanes.mjs?v=character-instincts-001",
+    "./manager-lanes.mjs?v=individual-stats-001": "./manager-lanes.mjs?v=character-instincts-001",
+    "./arena-presentation.mjs?v=raid-001": "./arena-presentation.mjs?v=character-instincts-001",
     "./team-timeline.mjs?v=group-004": "./team-timeline.mjs?v=arena-analytics-off-001",
-    "./battle-group-timeline.mjs?v=raid-001": "./battle-group-timeline.mjs?v=arena-analytics-off-001",
+    "./battle-group-timeline.mjs?v=raid-001": "./battle-group-timeline.mjs?v=character-instincts-001",
     "./arenas.mjs?v=bal-002": "./arenas.mjs?v=staff-001",
-    "./battle-group-editor.mjs?v=individual-stats-001": "./battle-group-editor.mjs?v=character-class-sheet-001",
-    "./battle-group-progress-view.mjs?v=individual-stats-001": "./battle-group-progress-view.mjs?v=gear-class-001",
-    "./battle-group.mjs?v=individual-stats-001": "./battle-group.mjs?v=staff-001",
-    "./battle-group.mjs?v=group-001": "./battle-group.mjs?v=staff-001",
+    "./battle-group-editor.mjs?v=individual-stats-001": "./battle-group-editor.mjs?v=character-instincts-001",
+    "./battle-group-progress-view.mjs?v=individual-stats-001": "./battle-group-progress-view.mjs?v=character-instincts-001",
+    "./battle-group.mjs?v=individual-stats-001": "./battle-group.mjs?v=character-instincts-001",
+    "./battle-group.mjs?v=group-001": "./battle-group.mjs?v=character-instincts-001",
     "./battle-group-clones.mjs?v=group-003": "./battle-group-clones.mjs?v=staff-001",
-    "./team-combat.mjs?v=raid-001": "./team-combat.mjs?v=arena-tactics-001",
-    "./team-combat.mjs?v=manager-tactics-001": "./team-combat.mjs?v=arena-tactics-001",
+    "./team-combat.mjs?v=raid-001": "./team-combat.mjs?v=character-instincts-001",
+    "./team-combat.mjs?v=manager-tactics-001": "./team-combat.mjs?v=character-instincts-001",
     "./physical-actions.mjs?v=kits-001": "./physical-actions.mjs?v=staff-001",
-    "./battle-group-actions.mjs?v=kits-001": "./battle-group-actions.mjs?v=arena-tactics-001",
-    "./arena-replay.mjs": "./arena-replay.mjs?v=arena-live-001",
+    "./battle-group-actions.mjs?v=kits-001": "./battle-group-actions.mjs?v=staff-001",
+    "./arena-board.mjs": "./arena-board.mjs?v=character-instincts-001",
     "./class-ability-policy.mjs": "./class-ability-policy.mjs?v=arena-tactics-001",
     "./class-effects.mjs": "./class-effects.mjs?v=staged-recruitment-20261128-2",
     "./class-kits.mjs": "./class-kits.mjs?v=staged-recruitment-20261128-2",
     "./group-counter-rules.mjs": "./group-counter-rules.mjs?v=staged-recruitment-20261128-2",
     "./stat-combat.mjs": "./stat-combat.mjs?v=staged-recruitment-20261128-2",
     "./arena-preferences.mjs": "./arena-preferences.mjs?v=staged-recruitment-20261128-2",
-    "./engine.mjs?v=npc-parity-001": "./engine.mjs?v=arena-analytics-off-001",
-    "./engine.mjs?v=arena-only-001": "./engine.mjs?v=arena-analytics-off-001",
-    "./team-combat.mjs?v=raid-002": "./team-combat.mjs?v=arena-tactics-001",
+    "./engine.mjs?v=npc-parity-001": "./engine.mjs?v=character-instincts-001",
+    "./engine.mjs?v=arena-only-001": "./engine.mjs?v=character-instincts-001",
+    "./team-combat.mjs?v=raid-002": "./team-combat.mjs?v=character-instincts-001",
     "./alpha-clan.mjs": "./alpha-clan.mjs?v=staged-recruitment-20261128-2",
-    "./clan-raid.mjs": "./clan-raid.mjs?v=staff-001",
+    "./clan-raid.mjs": "./clan-raid.mjs?v=character-instincts-001",
     "./raid-rules.mjs": "./raid-rules.mjs?v=staged-recruitment-20261128-2",
     "./raid-rules.mjs?v=raid-002": "./raid-rules.mjs?v=staged-recruitment-20261128-2",
-    "./raid-encounters.mjs?v=raid-002": "./raid-encounters.mjs?v=staff-001",
-    "./raid-session.mjs": "./raid-session.mjs?v=staff-001",
-    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-analytics-off-001",
+    "./raid-encounters.mjs?v=raid-002": "./raid-encounters.mjs?v=character-instincts-001",
+    "./raid-session.mjs": "./raid-session.mjs?v=character-instincts-001",
+    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=character-instincts-001",
     "./manager-migration.mjs?v=individual-stats-001": "./manager-migration.mjs?v=staged-recruitment-20261128-2",
     "./alpha-tools.mjs?v=individual-stats-001": "./alpha-tools.mjs?v=staged-recruitment-20261128-2",
-    "./endless-tower.mjs": "./endless-tower.mjs?v=staff-001",
+    "./endless-tower.mjs": "./endless-tower.mjs?v=character-instincts-001",
     "./raid-view.mjs?v=raid-002": "./raid-view.mjs?v=staff-001",
     "./battle-group-rank.mjs?v=group-005": "./battle-group-rank.mjs?v=staged-recruitment-20261128-2",
-    "./battle-group-actions.mjs?v=kits-001": "./battle-group-actions.mjs?v=staff-001",
     "./battle-group-classes.mjs?v=group-001": "./battle-group-classes.mjs?v=staff-001",
     "./expertise.mjs?v=alpha-gear-a3": "./expertise.mjs?v=staff-001",
     "./armour.mjs?v=bal-002": "./armour.mjs?v=staff-001",
     "./combat.mjs?v=gear-a3": "./combat.mjs?v=staff-001",
     "./smith.mjs?v=gear-a3": "./smith.mjs?v=staff-001",
     "./armour.mjs?v=glad-003": "./armour.mjs?v=staff-001",
-    "./raid-session.mjs?v=raid-002": "./raid-session.mjs?v=staff-001",
+    "./raid-session.mjs?v=raid-002": "./raid-session.mjs?v=character-instincts-001",
     "./physical-actions.mjs?v=team-002": "./physical-actions.mjs?v=staff-001"
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=character-class-sheet-001"></script>
+<script type="module" src="./manager-app.mjs?v=character-instincts-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
 <header class="manager-top"><a href="../">✣ THE LONG VIGIL</a><div class="vigil-top-actions"><span id="saveStatus" role="status">Loading…</span></div></header>
 <main id="game" class="manager-shell">
-<header class="manager-heading"><div><p class="eyebrow">THE ARENA · ALPHA</p><h1 id="character-heading">Your Battle Group</h1></div><div class="vigil-heading-actions"><button type="button" id="vigilStyle" aria-label="Grimdark visual style" aria-pressed="false" hidden>Style: Blue</button><strong id="coinWallet">0 coins</strong></div></header>
+<header class="manager-heading"><div><p class="eyebrow">THE ARENA · ALPHA</p><h1 id="character-heading">Your Arena</h1></div><div class="vigil-heading-actions"><button type="button" id="vigilStyle" aria-label="Grimdark visual style" aria-pressed="false" hidden>Style: Blue</button><strong id="coinWallet">0 coins</strong></div></header>
 <p id="migrationNotice" role="status" hidden></p>
 <div class="manager-grid">
 <section class="manager-card arena-card" aria-labelledby="arenaHeading">
@@ -104,27 +103,6 @@
 <section id="raidBattle" hidden aria-labelledby="raidHeading"><h3 id="raidHeading"></h3><p id="raidTerrain" class="quiet"></p><div class="raid-match"><div><h3>Your team</h3><div id="raidPlayers" class="raid-team"></div></div><div><h3>Monsters</h3><div id="raidBoss"></div><div id="raidMinions" class="raid-crew"></div></div></div><p id="raidTimer" class="quiet"></p><progress id="raidProgress" max="100" value="0" aria-label="Raid time limit"></progress></section>
 <section id="towerFight" hidden><h3 id="towerFightStatus" role="status"></h3><progress id="towerFightProgress" max="100" value="0" aria-label="Tower battle progress"></progress></section>
 </section>
-<details id="battleGroupPanel" class="manager-card" aria-labelledby="battleGroupHeading">
-<summary id="battleGroupHeading">Battle Group</summary><p class="quiet">Recruit characters at Fighting levels 1, 5, 10, 15, 20, 25 and 30. Each race keeps its own progress.</p>
-<div id="fighterButtons" class="group-slots" role="group" aria-label="Choose character"></div>
-<div class="group-selectors">
-<h3 id="raceHeading">Race</h3><div id="raceChoice" class="choice-grid three" role="group" aria-labelledby="raceHeading"></div>
-
-</div>
-<div class="stance-heading"><h3>Combat stance</h3><button id="stanceInfoOpen" type="button" aria-label="About combat stances" aria-haspopup="dialog" aria-controls="stanceInfoDialog">ⓘ</button></div><div id="tacticButtons" class="choice-grid three" role="group" aria-label="Choose combat stance"></div>
-<button id="battleGroupCharacterOpen" type="button" aria-haspopup="dialog" aria-controls="arenaFighterDialog">Character progress</button>
-<p class="quiet">Only active classes train and upgrade. Changes take effect in the next battle. Tanks draw enemy attention first; healers prioritize wounded tanks.</p>
-</details>
-<details id="progressPanel" class="manager-card" aria-labelledby="progressHeading">
-<summary id="progressHeading">Progress</summary>
-<button id="loginReportReopen" type="button" class="secondary">Last login report</button>
-<p id="latestProgress" class="quiet">No completed rewards yet.</p>
-<ul id="progressFeed" class="progress-feed" aria-label="Recent committed progress"></ul>
-<h3>Recent Arena fights</h3>
-<p id="arenaFightNote" class="quiet">Up to ten fights from this session, including fights caught up on return. Logs clear when the game reloads.</p>
-<ol id="arenaFightList" aria-label="Recent Arena fight logs"></ol>
-<p id="arenaFightEmpty" class="quiet">No completed fights to show yet.</p>
-</details>
 <details id="alphaClanPanel" class="manager-card stats-card" aria-labelledby="clanHeading"><summary id="clanHeading">✦ Clan</summary><p class="quiet">Join or found a real clan from your account. Guest play does not join any clan automatically.</p><a id="openRealClans" href="https://idlegame.paegle.dev/clans/" target="_blank" rel="noopener noreferrer">Open clan directory ↗</a>
 <details id="clanWarsPanel" class="future-clan-panel" aria-labelledby="clanWarsHeading"><summary id="clanWarsHeading">Clan Wars <span class="future-status">Coming soon</span></summary><p class="quiet">Clan-versus-clan warfare is not available yet.</p></details></details>
 <details id="pvpPanel" class="manager-card future-panel" aria-labelledby="pvpHeading"><summary id="pvpHeading">PvP <span class="future-status">Coming soon</span></summary><p class="quiet">Player-versus-player battles are not available yet.</p></details>
@@ -145,44 +123,12 @@
 <form method="dialog"><button autofocus>Back</button></form>
 <h2 id="arenaFighterHeading">Character progress</h2>
 <div id="characterClassOptions" class="group-selectors" hidden>
+<h3 id="raceHeading">Race</h3><div id="raceChoice" class="choice-grid three" role="group" aria-labelledby="raceHeading"></div>
 <h3 id="mainClassHeading">Main class</h3><div id="mainClassChoice" class="choice-grid two" role="group" aria-labelledby="mainClassHeading"></div>
 <h3 id="specialClassHeading">Specialization</h3><div id="specialClassChoice" class="choice-grid two" role="group" aria-labelledby="specialClassHeading"></div>
 <p id="classChoiceStatus" class="quiet" aria-live="polite"></p>
 </div>
 <div id="arenaFighterProgress"></div>
-</dialog>
-<dialog id="arenaFightDialog" aria-labelledby="arenaFightHeading">
-<form method="dialog"><button autofocus>Close battle details</button></form>
-<h2 id="arenaFightHeading">Battle details</h2><p id="arenaFightSummary" class="quiet"></p>
-<p id="arenaFightWhy"></p>
-<section class="arena-replay" aria-label="Battle replay">
-<p class="arena-replay-legend"><span>Blue: your team</span> · <span>Red pieces: enemy</span> · <span>Red: damage</span> · <span>Green: heal</span> · <span>Dashed: move</span> · <span>Dark green: trees</span> · <span>Grey: walls</span> · <span>Brown: mud</span></p>
-<svg id="arenaReplayBoard" class="arena-board" role="img" aria-label="Arena grid with recorded fighter positions" xmlns="http://www.w3.org/2000/svg"></svg>
-<details class="arena-replay-role-key"><summary>Fighter symbols</summary><div id="arenaReplayRoleKey"></div></details>
-<div class="arena-replay-controls">
-<button id="arenaReplayBack" type="button">← Previous</button>
-<button id="arenaReplayPlay" type="button">Play</button>
-<button id="arenaReplayNext" type="button">Next →</button>
-</div>
-<label id="arenaReplayStep" for="arenaReplaySeek">Starting formation</label>
-<input id="arenaReplaySeek" type="range" min="0" max="0" value="0">
-<p id="arenaReplayCaption" aria-live="polite"></p>
-</section>
-<details id="arenaFightFormation"><summary>Starting formations and fighter totals</summary>
-<div class="fight-formations"><section><h3>Your team</h3><ul id="arenaFightPlayerFormation"></ul></section>
-<section><h3>Enemy team</h3><ul id="arenaFightEnemyFormation"></ul></section></div></details>
-<details id="arenaFightText"><summary>Full event log</summary>
-<div class="line"><button id="arenaFightPrev" type="button">Previous</button><button id="arenaFightNext" type="button">Next</button></div>
-<p id="arenaFightPage" class="quiet" aria-live="polite"></p>
-<ol id="arenaFightEvents" class="arena-fight-events"></ol></details>
-</dialog>
-<dialog id="loginReport" aria-labelledby="loginReportHeading"><h2 id="loginReportHeading">Last login report</h2><p id="loginReportSummary"></p><ul id="loginReportBody" class="progress-feed"></ul><button id="loginReportDismiss" type="button" autofocus>Continue</button></dialog>
-<dialog id="stanceInfoDialog" aria-labelledby="stanceInfoHeading">
-<h2 id="stanceInfoHeading">Combat stances</h2>
-<p class="quiet">A stance changes what this fighter tries to do in battle. It can activate on eligible turns; each stance has its own mastery.</p>
-<dl id="stanceInfoList" class="class-info-details"></dl>
-<p class="quiet">The effect depends on class, equipment and terrain. Living tanks still draw attacks first where possible.</p>
-<button id="stanceInfoClose" type="button" autofocus>Close</button>
 </dialog>
 <dialog id="mainInfoDialog" aria-labelledby="mainInfoHeading"><h2 id="mainInfoHeading"></h2><p class="quiet">Main class unlocks at character level <span id="mainInfoUnlockLevel"></span>. Information is available now.</p><p id="mainInfoRole"></p><div class="class-kit-cards"><section class="class-kit-entry"><span class="kit-emblem" aria-hidden="true">Ⅰ</span><div><small>Basic automatic skill · <span id="mainInfoCooldown"></span></small><h3 id="mainInfoSkill"></h3><p id="mainInfoSkillEffect"></p></div></section></div><dl class="class-info-details"><dt>Strengths</dt><dd id="mainInfoStrong"></dd><dt>Weaknesses</dt><dd id="mainInfoWeak"></dd></dl><h3>Specialization paths · Level 30</h3><p class="quiet">The specialization replaces the basic skill with its own kit. Open a guide to explore its abilities and combat role.</p><div id="mainInfoPaths"></div><p class="quiet">Choices may be changed after unlocking. Tactical guidance, not guaranteed results.</p><button id="mainInfoClose" type="button" autofocus>Close</button></dialog>
 <dialog id="classInfoDialog" aria-labelledby="classInfoHeading"><h2 id="classInfoHeading"></h2><p id="classInfoEquipment" class="quiet"></p><p id="classInfoAction" class="quiet"></p><p id="classInfoAttributes" class="quiet"></p><p id="classInfoGrowth" class="quiet"></p><div class="class-kit-cards"><section class="class-kit-entry passive"><span class="kit-emblem" aria-hidden="true">✦</span><div><small>Passive trait</small><h3 id="classInfoPassiveName"></h3><p id="classInfoPassiveEffect"></p></div></section><section class="class-kit-entry"><span class="kit-emblem" aria-hidden="true">Ⅰ</span><div><small>Automatic ability · <span id="classInfoPrimaryCooldown"></span></small><h3 id="classInfoPrimaryName"></h3><p id="classInfoPrimaryEffect"></p></div></section><section class="class-kit-entry"><span class="kit-emblem" aria-hidden="true">Ⅱ</span><div><small>Automatic ability · <span id="classInfoSecondaryCooldown"></span></small><h3 id="classInfoSecondaryName"></h3><p id="classInfoSecondaryEffect"></p></div></section></div><dl class="class-info-details"><dt>Strong against / purpose</dt><dd id="classInfoStrong"></dd><dt>Best environments</dt><dd id="classInfoBest"></dd><dt>Weak against</dt><dd id="classInfoWeak"></dd><dt>Unfavourable environments</dt><dd id="classInfoWorst"></dd></dl><p class="quiet">Tactical guidance, not guaranteed outcomes. Alpha balance is still being tested.</p><button id="classInfoClose" type="button" autofocus>Close</button></dialog>

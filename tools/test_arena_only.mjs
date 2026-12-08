@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {newArenaManager,newBattleGroupManager,enableArenaOnly,readManagerGame,settleManagerLive,settleManagerOffline,enterManagerGame,assignManagerWork,chooseManagerGroupClass} from "../site/play/manager-lanes.mjs";
 import {xpToNextLevel} from "../site/play/engine.mjs";
 import {enterArena, enterArenaWithoutTestClan, readArenaManager, retireTestClan, settleArenaLive, startArenaRaid} from "../site/play/arena-manager.mjs";
-import {groupCoinRatio} from "../site/play/battle-group-timeline.mjs";
+import {groupCoinRatio,groupCombatAtTime} from "../site/play/battle-group-timeline.mjs";
 const now=2026112700,rand=()=>.5;
 const noWork=s=>{assert.equal(s.arenaOnly,true);assert.equal(s.managerWork,undefined);assert.equal(s.overlapParity,undefined);assert.ok(Object.values(s.items).every(v=>v===0));};
 test("new arena-only game earns only fighting effort, experience and actual prizes",()=>{
@@ -216,10 +216,9 @@ test("public arena retires only the local test clan and stops its deductions",()
  }
 });
 
-test("public Arena stops assembling analytics but preserves saved history and fight replay ranges",async()=>{
+test("public Arena stops assembling analytics and replay ranges but preserves historical save fields",async()=>{
  const {settleGroupSession}=await import("../site/play/battle-group-timeline.mjs");
  const {accumulateGroupAnalytics}=await import("../site/play/battle-group-analytics.mjs");
- const {readArenaFight,recentArenaFights}=await import("../site/play/arena-fight-history.mjs");
  const s=newArenaManager(now,true),reference=settleGroupSession(s.combatSession,20000);
  s.groupAnalytics=accumulateGroupAnalytics(s.groupAnalytics,[reference.analytics]);
  const cache=new Map(),quiet=settleGroupSession(s.combatSession,20000,cache,false);
@@ -232,8 +231,28 @@ test("public Arena stops assembling analytics but preserves saved history and fi
  assert.deepEqual(out.state.battleAnalytics,s.battleAnalytics);
  assert.equal(out.state.combatSession.prizeCursor,2);
  assert.ok(out.reports.every(r=>!r.arena?.groupAnalytics&&!r.arena?.analytics));
- const recent=recentArenaFights([],out.reports);
- assert.equal(recent.length,2);
- assert.equal(readArenaFight(recent[0]).bout,2);
+ assert.ok(out.reports.every(r=>!r.arena?.fightRanges));
+ assert.equal(out.reports.reduce((n,r)=>n+(r.arena?.bouts??0),0),2);
  assert.deepEqual(readArenaManager(JSON.stringify(out.state)),out.state);
+});
+
+test("frozen legacy stance finishes unchanged; new bouts do not train stances",()=>{
+ const start=settleArenaLive(newArenaManager(now,true),now+3000,rand).state;
+ const old=structuredClone(start);
+ delete old.combatSession.classInstincts;
+ const halfway=settleArenaLive(old,now+5000,rand).state;
+ assert.equal(halfway.combatSession.classInstincts,undefined);
+ assert.deepEqual(halfway.combatSession.players,old.combatSession.players);
+ const boundary=settleArenaLive(halfway,now+10000,rand).state;
+ assert.equal(boundary.combatSession.classInstincts,true);
+ const after=settleArenaLive(boundary,now+20000,rand).state;
+ assert.deepEqual(after.battleGroup.member1.stances,boundary.battleGroup.member1.stances);
+ assert.ok(readArenaManager(JSON.stringify(after)));
+ const neutral=after.combatSession,opposite=structuredClone(neutral);
+ opposite.players.member1.tactic="aggressive";opposite.players.member1.tacticLevel=50;
+ // Use a full-level legacy roster for the control if the early gate applies.
+ if(opposite.players.member1.recruitLevel<5)opposite.players.member1.recruitLevel=5;
+ const baseline=structuredClone(opposite);
+ baseline.players.member1.tactic="defensive";baseline.players.member1.tacticLevel=1;
+ assert.deepEqual(groupCombatAtTime(opposite).events,groupCombatAtTime(baseline).events);
 });
