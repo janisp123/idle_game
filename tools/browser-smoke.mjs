@@ -395,7 +395,7 @@ try{
     await until(()=>evaluate(`(()=>{const m=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member1;return m.selected==="grimwarden"&&m.recruitment.level===30&&m.raceProgress.orc.level===1})()`),"returning to Human restores its specialization and level");
     await shot("specialization-unlocked-"+width);
     // Inject a full-roster regression fixture directly into the new test namespace; production never imports retired saves.
-    const legacySave=await evaluate(`(async()=>{const m=await import("/play/arena-manager.mjs");return JSON.stringify(m.enterArena(m.newArenaManager(${fixedNow}),${fixedNow},()=>.5).state)})()`);
+    const legacySave=await evaluate(`(async()=>{const m=await import("/play/arena-manager.mjs");const {startGroupSession}=await import("/play/battle-group-timeline.mjs"),{desiredArenaPlayer}=await import("/play/engine.mjs");const s=m.enterArena(m.newArenaManager(${fixedNow}),${fixedNow},()=>.5).state;s.combatSession=startGroupSession(s.battleGroup,desiredArenaPlayer(s),s.teamwork.level,${fixedNow}>>>0,{rules:10,arenaTactics:1,classInstincts:true});return JSON.stringify(s)})()`);
     const legacyUrl=origin+"/play/?manager-legacy="+width;
     const legacyInject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(legacyUrl)}){localStorage.removeItem("vigil-visual-style-v1");localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(legacySave)});}`});
     await send("Page.navigate",{url:legacyUrl});await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"legacy full roster loaded");
