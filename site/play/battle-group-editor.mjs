@@ -167,7 +167,19 @@ export function createGroupEditor(onClass,onStance){
    if(b.textContent!==label)b.textContent=label;
    b.setAttribute("aria-pressed",String(!locked&&stance===effectiveGroupStance(m)));
   }
-  const key=JSON.stringify([selected,m]);if(key!==lastProgress){renderGroupProgress($("selectedClassProgress"),group,selected);lastProgress=key;}
+  const dialog=$("arenaFighterDialog"),own=dialog.open&&!$("characterClassOptions").hidden;
+  if(own){
+   const key=JSON.stringify([selected,m]);
+   if(key!==lastProgress){renderGroupProgress($("arenaFighterProgress"),group,selected);lastProgress=key;}
+  }else lastProgress="";
  }
- return {render,reset(){selected=GROUP_IDS[0];draft=null;lastProgress="";}};
+ return {
+  render,selectedId:()=>selected,
+  select(id){
+   if(!current?.[id]||current[id].recruitment?.active===false)return;
+   if(id!==selected){selected=id;draft=null;}
+   lastProgress="";render(current);
+  },
+  reset(){selected=GROUP_IDS[0];draft=null;lastProgress="";}
+ };
 }

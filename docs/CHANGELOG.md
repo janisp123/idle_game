@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-08 — ARENA-CHARACTER-CLASS-SHEET-001 STARTED (dot)
+
+Owner chose immediately visible class and specialization choices in the own-character sheet. Reuse the existing editor and unlock gates, with one instance of the controls in Character progress, and retain a Battle Group shortcut when the Arena roster is unavailable. The enemy sheet remains read-only. Plan: verify visible layout on mobile, class changes for only the tapped slot, frozen fight unchanged, and Back/focus behavior. Separate preview; no live changes.
+
 ## 2026-12-08 — ARENA-OPPONENT-CARD-001 (dot)
 
 Owner requested opening the enemy roster cards like the player cards. The modal uses the displayed fight's frozen enemy levels and equipped weapon and armour; generated enemies have no persistent XP to display. Same Back control; no new API, storage, history, account access or combat computation.
