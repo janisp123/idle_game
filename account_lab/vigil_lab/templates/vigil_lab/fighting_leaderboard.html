@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-vigil-theme="blue">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b131f">
+  <title>Fighting leaderboard | The Long Vigil</title>
+  <link rel="stylesheet" href="/lab-game/manager-ui.css">
+  <link rel="stylesheet" href="/lab-game/fantasy-ui.css">
+  <link rel="stylesheet" href="/lab-game/vigil-grimdark.css">
+  <script type="module" src="/lab-game/vigil-style.mjs"></script>
+  <style>
+    .manager-shell{max-width:38rem}
+    .leaderboard{width:100%;border-collapse:collapse;text-align:left}
+    .leaderboard :is(th,td){padding:.55rem;border-bottom:1px solid #687c90;overflow-wrap:anywhere}
+    .leaderboard :is(th,td):nth-child(2){width:100%}
+    .leaderboard :is(th,td):last-child{text-align:right}
+    .manager-card a,.manager-top a{color:inherit;text-underline-offset:.2em}
+    .manager-top a{display:inline-flex;align-items:center;min-height:44px}
+  </style>
+</head>
+<body>
+  <header class="manager-top"><a href="/account-lab/">Back to the game</a></header>
+  <main class="manager-shell">
+    <section class="manager-card">
+      <h1>Fighting leaderboard</h1>
+      <p class="quiet">Top 500 by synced Fighting level. Players with public names are ranked automatically, even while offline. No rewards.</p>
+      {% if ranks %}
+      <table class="leaderboard" aria-label="Fighting level rankings">
+        <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Level</th></tr></thead>
+        <tbody>
+        {% for name, level in ranks %}
+          <tr><td>{{ forloop.counter }}</td><th scope="row">{{ name }}</th><td>{{ level }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>No players with a public name and a synced Fighting level yet.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

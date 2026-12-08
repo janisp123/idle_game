@@ -18,13 +18,13 @@
         {% if not public_signup %}<p>Private test. Do not enter real credentials.</p>{% endif %}
         <p><strong>Sign-in email</strong><br><span id="accountEmail">{{ request.user.email }}</span><br>Only visible to you.</p>
         {% if public_player_name %}
-        <p><strong>Public player name</strong><br><span id="lockedPlayerName">{{ public_player_name }}</span></p>
+        <p><strong>Public player name</strong><br><span id="lockedPlayerName">{{ public_player_name }}</span><br>Shown in clan rosters and the Fighting leaderboard.</p>
         {% else %}
         <form id="playerNameForm" method="post">
           {% csrf_token %}
           <input type="hidden" name="profile_context" value="{{ profile_context }}">
           <label for="playerName">Public player name</label>
-          <p>Set it once. It’s shown in clan rosters, not used to sign in.</p>
+          <p>Set it once. It’s shown in clan rosters and the Fighting leaderboard, not used to sign in.</p>
           <div class="vigil-name-editor">
             <input id="playerName" name="player_name" minlength="3" maxlength="24" pattern="[A-Za-z0-9]{3,24}" required autocomplete="nickname" value="{{ public_name_suggestion }}">
             <button type="submit">Set name</button>
@@ -35,6 +35,8 @@
         {% url 'vigil_clans:directory' as clan_directory %}
         {% url 'vigil_clans:presence' as clan_presence %}
         {% if clan_directory %}<p><a href="{{ clan_directory }}" data-clan-presence="{{ clan_presence }}">Clans</a></p>{% endif %}
+        {% url 'fighting_leaderboard' as fighting_board %}
+        {% if fighting_board %}<p><a href="{{ fighting_board }}">Fighting leaderboard</a></p>{% endif %}
         <p id="accountStatus" role="status">Loading account save…</p>
         <div class="vigil-row">
           <button id="saveAccount" type="button" disabled>Sync save</button>
