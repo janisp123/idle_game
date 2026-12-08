@@ -425,6 +425,7 @@ try{
     assert.equal(await evaluate('document.querySelector("#leaderboardPanel a")?.getAttribute("href")'),"https://idlegame.paegle.dev/leaderboard/","Fighting leaderboard points to the live account service");
     await evaluate('for(const id of ["leaderboardPanel","pvpPanel","worldBossesPanel","clanWarsPanel"])document.getElementById(id).open=false');
     await shot("alpha-clan-"+width);await evaluate('document.getElementById("alphaClanPanel").open=false');
+    const untouchedCharacter=await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member1.selected`);
     await evaluate('document.querySelectorAll("#arenaPlayers button")[1].click();document.querySelector("#raceChoice [data-choice=orc]").click();document.querySelector("#raceChoice [data-choice=human]").click()');
     assert.equal(await evaluate('document.querySelector("#raceChoice [data-choice=human]").getAttribute("aria-pressed")'),"true","race browsing can return to initial race");
     await evaluate('document.querySelector("#raceChoice [data-choice=orc]").click();document.querySelector("#mainClassChoice [data-choice=Raider]").click()');
@@ -437,7 +438,7 @@ try{
     await evaluate('document.querySelector("#raceChoice [data-choice=orc]").click();document.querySelector("#mainClassChoice [data-choice=Raider]").click();document.querySelector("#specialClassChoice [data-choice=ragebreaker]").click()');
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member2.selected==="ragebreaker"`),"manager class");
     await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
-    await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.battleGroup.member2.selected==="ragebreaker"&&s.battleGroup.member2.stance==="defensive"&&s.battleGroup.member1.stance==="balanced";})()`),"manager independent choices");
+    await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.battleGroup.member2.selected==="ragebreaker"&&s.battleGroup.member1.selected===${JSON.stringify(untouchedCharacter)}&&s.combatSession.classInstincts===true;})()`),"class change affects only the selected character, with stance-free combat");
     await evaluate(`Date.now=()=>${fixedNow+10000}`);
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"first ten-second bout committed");
     await evaluate(`Date.now=()=>${fixedNow+20000}`);
