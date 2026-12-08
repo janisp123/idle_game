@@ -67,19 +67,15 @@ test("the two parties display distinct active effects and clear at battle end",(
 });
 import {groupCombatAtTime,GROUP_BOUT_MS} from "../site/play/battle-group-timeline.mjs";
 import {newArenaManager,enterArenaWithoutTestClan,settleArenaLive} from "../site/play/arena-manager.mjs";
-import {recentArenaFights,fightEventText,readArenaFight} from "../site/play/arena-fight-history.mjs";
+import {fightEventText,readArenaFight} from "../site/play/arena-fight-history.mjs";
 
-test("recent arena fights keep the last ten actual completions, including offline",()=>{
+test("the public return credits offline bouts without retaining replay ranges",()=>{
  const now=1800000000000,s=newArenaManager(now,true),random=()=>.5;
  const partial=settleArenaLive(s,now+5000,random);
- assert.deepEqual(recentArenaFights([],partial.reports),[]);
  const returned=enterArenaWithoutTestClan(partial.state,now+12*GROUP_BOUT_MS+5000,random);
- const last=recentArenaFights([],returned.reports);
- assert.equal(last.length,10);
- assert.deepEqual(last.map(x=>x.index),[11,10,9,8,7,6,5,4,3,2]);
- const fight=readArenaFight(last[0]),actual=groupCombatAtTime(s.combatSession,11*GROUP_BOUT_MS);
- assert.deepEqual(fight.events.map(({strike,...event})=>event),actual.events);
- assert.equal(fight.outcome,actual.outcome);
+ assert.equal(returned.state.combatSession.prizeCursor,12);
+ assert.equal(returned.reports.reduce((n,r)=>n+(r.arena?.bouts??0),0),12);
+ assert.ok(returned.reports.every(r=>!r.arena?.fightRanges));
 });
 test("fight text shows the buff caster, recipient, named ability and expiry",()=>{
  const names={"player:0":"Your fighter 1 (Shaman)","player:1":"Your fighter 2 (Knight)"};
@@ -234,9 +230,11 @@ test("live Arena uses the exact frozen group snapshots without changing the sess
  assert.equal(JSON.stringify(session),before);
 });
 
-test("Arena fighter progress has a dedicated dialog without duplicating the Progress roster",()=>{
+test("Arena keeps fighter progress and Back with no Progress tab or past-fight UI",()=>{
  const html=readFileSync(new URL("../site/play/index.html",import.meta.url),"utf8");
  assert.match(html,/<dialog id="arenaFighterDialog" aria-labelledby="arenaFighterHeading">/);
  assert.doesNotMatch(html,/id="groupProgressOverview"/);
- assert.match(html,/id="arenaFightList"/);
+ assert.match(html,/<button autofocus>Back<\/button>/);
+ assert.match(html,/id="arenaFighterHeading">Character progress</);
+ assert.doesNotMatch(html,/id="(?:progressPanel|arenaFightList|arenaFightDialog|loginReport|progressFeed)"/);
 });

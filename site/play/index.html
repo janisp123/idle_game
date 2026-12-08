@@ -7,7 +7,7 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=arena-analytics-off-001">
+<link rel="stylesheet" href="./manager-ui.css?v=arena-progress-off-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
@@ -15,9 +15,9 @@
 <script type="importmap">
 {
   "imports": {
-    "./engine.mjs?v=raid-001": "./engine.mjs?v=arena-analytics-off-001",
-    "./engine.mjs?v=individual-stats-001": "./engine.mjs?v=arena-analytics-off-001",
-    "./engine.mjs?v=kits-001": "./engine.mjs?v=arena-analytics-off-001",
+    "./engine.mjs?v=raid-001": "./engine.mjs?v=arena-progress-off-001",
+    "./engine.mjs?v=individual-stats-001": "./engine.mjs?v=arena-progress-off-001",
+    "./engine.mjs?v=kits-001": "./engine.mjs?v=arena-progress-off-001",
     "./arena-manager.mjs?v=raid-001": "./arena-manager.mjs?v=staged-recruitment-20261128-2",
     "./manager-lanes.mjs?v=raid-001": "./manager-lanes.mjs?v=arena-analytics-off-001",
     "./manager-lanes.mjs?v=individual-stats-001": "./manager-lanes.mjs?v=arena-analytics-off-001",
@@ -34,15 +34,15 @@
     "./team-combat.mjs?v=manager-tactics-001": "./team-combat.mjs?v=arena-tactics-001",
     "./physical-actions.mjs?v=kits-001": "./physical-actions.mjs?v=staff-001",
     "./battle-group-actions.mjs?v=kits-001": "./battle-group-actions.mjs?v=arena-tactics-001",
-    "./arena-replay.mjs": "./arena-replay.mjs?v=arena-live-001",
+    "./arena-board.mjs": "./arena-board.mjs?v=arena-progress-off-001",
     "./class-ability-policy.mjs": "./class-ability-policy.mjs?v=arena-tactics-001",
     "./class-effects.mjs": "./class-effects.mjs?v=staged-recruitment-20261128-2",
     "./class-kits.mjs": "./class-kits.mjs?v=staged-recruitment-20261128-2",
     "./group-counter-rules.mjs": "./group-counter-rules.mjs?v=staged-recruitment-20261128-2",
     "./stat-combat.mjs": "./stat-combat.mjs?v=staged-recruitment-20261128-2",
     "./arena-preferences.mjs": "./arena-preferences.mjs?v=staged-recruitment-20261128-2",
-    "./engine.mjs?v=npc-parity-001": "./engine.mjs?v=arena-analytics-off-001",
-    "./engine.mjs?v=arena-only-001": "./engine.mjs?v=arena-analytics-off-001",
+    "./engine.mjs?v=npc-parity-001": "./engine.mjs?v=arena-progress-off-001",
+    "./engine.mjs?v=arena-only-001": "./engine.mjs?v=arena-progress-off-001",
     "./team-combat.mjs?v=raid-002": "./team-combat.mjs?v=arena-tactics-001",
     "./alpha-clan.mjs": "./alpha-clan.mjs?v=staged-recruitment-20261128-2",
     "./clan-raid.mjs": "./clan-raid.mjs?v=staff-001",
@@ -50,7 +50,7 @@
     "./raid-rules.mjs?v=raid-002": "./raid-rules.mjs?v=staged-recruitment-20261128-2",
     "./raid-encounters.mjs?v=raid-002": "./raid-encounters.mjs?v=staff-001",
     "./raid-session.mjs": "./raid-session.mjs?v=staff-001",
-    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-analytics-off-001",
+    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-progress-off-001",
     "./manager-migration.mjs?v=individual-stats-001": "./manager-migration.mjs?v=staged-recruitment-20261128-2",
     "./alpha-tools.mjs?v=individual-stats-001": "./alpha-tools.mjs?v=staged-recruitment-20261128-2",
     "./endless-tower.mjs": "./endless-tower.mjs?v=staff-001",
@@ -68,7 +68,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=arena-analytics-off-001"></script>
+<script type="module" src="./manager-app.mjs?v=arena-progress-off-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -117,16 +117,6 @@
 <div id="selectedClassProgress"></div>
 <p class="quiet">Only active classes train and upgrade. Changes take effect in the next battle. Tanks draw enemy attention first; healers prioritize wounded tanks.</p>
 </details>
-<details id="progressPanel" class="manager-card" aria-labelledby="progressHeading">
-<summary id="progressHeading">Progress</summary>
-<button id="loginReportReopen" type="button" class="secondary">Last login report</button>
-<p id="latestProgress" class="quiet">No completed rewards yet.</p>
-<ul id="progressFeed" class="progress-feed" aria-label="Recent committed progress"></ul>
-<h3>Recent Arena fights</h3>
-<p id="arenaFightNote" class="quiet">Up to ten fights from this session, including fights caught up on return. Logs clear when the game reloads.</p>
-<ol id="arenaFightList" aria-label="Recent Arena fight logs"></ol>
-<p id="arenaFightEmpty" class="quiet">No completed fights to show yet.</p>
-</details>
 <details id="alphaClanPanel" class="manager-card stats-card" aria-labelledby="clanHeading"><summary id="clanHeading">✦ Clan</summary><p class="quiet">Join or found a real clan from your account. Guest play does not join any clan automatically.</p><a id="openRealClans" href="https://idlegame.paegle.dev/clans/" target="_blank" rel="noopener noreferrer">Open clan directory ↗</a>
 <details id="clanWarsPanel" class="future-clan-panel" aria-labelledby="clanWarsHeading"><summary id="clanWarsHeading">Clan Wars <span class="future-status">Coming soon</span></summary><p class="quiet">Clan-versus-clan warfare is not available yet.</p></details></details>
 <details id="pvpPanel" class="manager-card future-panel" aria-labelledby="pvpHeading"><summary id="pvpHeading">PvP <span class="future-status">Coming soon</span></summary><p class="quiet">Player-versus-player battles are not available yet.</p></details>
@@ -144,36 +134,10 @@
 <footer>Local browser alpha · The Long Vigil</footer>
 </main>
 <dialog id="arenaFighterDialog" aria-labelledby="arenaFighterHeading">
-<form method="dialog"><button autofocus>Close fighter progress</button></form>
-<h2 id="arenaFighterHeading">Fighter progress</h2>
+<form method="dialog"><button autofocus>Back</button></form>
+<h2 id="arenaFighterHeading">Character progress</h2>
 <div id="arenaFighterProgress"></div>
 </dialog>
-<dialog id="arenaFightDialog" aria-labelledby="arenaFightHeading">
-<form method="dialog"><button autofocus>Close battle details</button></form>
-<h2 id="arenaFightHeading">Battle details</h2><p id="arenaFightSummary" class="quiet"></p>
-<p id="arenaFightWhy"></p>
-<section class="arena-replay" aria-label="Battle replay">
-<p class="arena-replay-legend"><span>Blue: your team</span> · <span>Red pieces: enemy</span> · <span>Red: damage</span> · <span>Green: heal</span> · <span>Dashed: move</span> · <span>Dark green: trees</span> · <span>Grey: walls</span> · <span>Brown: mud</span></p>
-<svg id="arenaReplayBoard" class="arena-board" role="img" aria-label="Arena grid with recorded fighter positions" xmlns="http://www.w3.org/2000/svg"></svg>
-<details class="arena-replay-role-key"><summary>Fighter symbols</summary><div id="arenaReplayRoleKey"></div></details>
-<div class="arena-replay-controls">
-<button id="arenaReplayBack" type="button">← Previous</button>
-<button id="arenaReplayPlay" type="button">Play</button>
-<button id="arenaReplayNext" type="button">Next →</button>
-</div>
-<label id="arenaReplayStep" for="arenaReplaySeek">Starting formation</label>
-<input id="arenaReplaySeek" type="range" min="0" max="0" value="0">
-<p id="arenaReplayCaption" aria-live="polite"></p>
-</section>
-<details id="arenaFightFormation"><summary>Starting formations and fighter totals</summary>
-<div class="fight-formations"><section><h3>Your team</h3><ul id="arenaFightPlayerFormation"></ul></section>
-<section><h3>Enemy team</h3><ul id="arenaFightEnemyFormation"></ul></section></div></details>
-<details id="arenaFightText"><summary>Full event log</summary>
-<div class="line"><button id="arenaFightPrev" type="button">Previous</button><button id="arenaFightNext" type="button">Next</button></div>
-<p id="arenaFightPage" class="quiet" aria-live="polite"></p>
-<ol id="arenaFightEvents" class="arena-fight-events"></ol></details>
-</dialog>
-<dialog id="loginReport" aria-labelledby="loginReportHeading"><h2 id="loginReportHeading">Last login report</h2><p id="loginReportSummary"></p><ul id="loginReportBody" class="progress-feed"></ul><button id="loginReportDismiss" type="button" autofocus>Continue</button></dialog>
 <dialog id="stanceInfoDialog" aria-labelledby="stanceInfoHeading">
 <h2 id="stanceInfoHeading">Combat stances</h2>
 <p class="quiet">A stance changes what this fighter tries to do in battle. It can activate on eligible turns; each stance has its own mastery.</p>

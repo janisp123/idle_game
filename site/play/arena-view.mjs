@@ -1,6 +1,6 @@
 import {arenaRoleIcon} from "./arena-role-icons.mjs";
 // Live Arena draws from the existing bout clock and preview. No scheduler or reward mutation.
-import {createArenaBoard} from "./arena-replay.mjs";
+import {createArenaBoard} from "./arena-board.mjs";
 import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine,liveArenaEventIndex} from "./arena-presentation.mjs?v=raid-001";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raceEmblem} from "./race-emblems.mjs";
@@ -44,9 +44,9 @@ function token(id,label,value){
 function fighter(f,inspect){
  const card=node(inspect?"button":"div");card.className="battle-fighter";
  if(inspect){
-  card.type="button";card.classList.add("arena-fighter-inspect");
+  card.type="button";card.dataset.arenaCharacter=f.number;card.classList.add("arena-fighter-inspect");
   card.setAttribute("aria-haspopup","dialog");card.setAttribute("aria-controls","arenaFighterDialog");
-  card.setAttribute("aria-label","Fighter "+f.number+", "+(f.className??f.weaponName)+": class and gear progress");
+  card.setAttribute("aria-label","Character "+f.number+", "+(f.className??f.weaponName)+": class and gear progress");
   card.addEventListener("click",()=>inspect(f.number));
  }
  const head=node(inspect?"span":"div");head.className="arena-fighter-icons";head.append(token(f.className?f.role:f.weapon,f.className??f.weaponName));

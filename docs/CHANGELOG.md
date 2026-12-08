@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-08 — ARENA-PROGRESS-OFF-001 STARTED (dot)
+
+Owner requested removing the Progress tab in its entirety, including past-fight and login reports, and disabling their work. Keep the current board and per-fighter progress with a Back button. Base `af42686`. Stop collecting replay ranges and formatting Progress reports, isolate the shared board from the archived replay UI, keep settlement and save checks intact, and verify both phone and desktop. No account or rules changes.
+
 ## 2026-12-08 — ARENA-ANALYTICS-OFF-001 (dot)
 
 Owner requested removing Battle Analytics and disabling its work, not merely hiding the panel. The public Arena no longer imports the renderer or aggregates matchup analytics; settlement still counts the outcomes needed for rewards, rank, practice and replays. Historical analytics fields remain readable for save compatibility. Non-public developer fixtures may still collect analytics explicitly. This accompanies the fighter-card shortcut; no database or saved-progress migration.
