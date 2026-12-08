@@ -1,7 +1,7 @@
 import {arenaRoleIcon} from "./arena-role-icons.mjs";
 // Live Arena draws from the existing bout clock and preview. No scheduler or reward mutation.
-import {createArenaBoard} from "./arena-replay.mjs";
-import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine,liveArenaEventIndex} from "./arena-presentation.mjs?v=raid-001";
+import {createArenaBoard} from "./arena-board.mjs";
+import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine,liveArenaEventIndex,arenaOpponentDetails} from "./arena-presentation.mjs?v=raid-001";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raceEmblem} from "./race-emblems.mjs";
 const NS="http://www.w3.org/2000/svg";
@@ -41,12 +41,12 @@ function token(id,label,value){
  const n=node("span");n.className="arena-token";n.title=label;n.setAttribute("aria-label",label);
  n.append(icon(id));if(value!==undefined)n.append(node("span",String(value)));return n;
 }
-function fighter(f,inspect){
+function fighter(f,inspect,enemy=false){
  const card=node(inspect?"button":"div");card.className="battle-fighter";
  if(inspect){
-  card.type="button";card.classList.add("arena-fighter-inspect");
+  card.type="button";card.dataset.arenaCharacter=f.number;card.classList.add("arena-fighter-inspect");
   card.setAttribute("aria-haspopup","dialog");card.setAttribute("aria-controls","arenaFighterDialog");
-  card.setAttribute("aria-label","Fighter "+f.number+", "+(f.className??f.weaponName)+": class and gear progress");
+  card.setAttribute("aria-label",(enemy?"Enemy character ":"Character ")+f.number+", "+(f.className??f.weaponName)+": class and gear progress");
   card.addEventListener("click",()=>inspect(f.number));
  }
  const head=node(inspect?"span":"div");head.className="arena-fighter-icons";head.append(token(f.className?f.role:f.weapon,f.className??f.weaponName));
@@ -57,8 +57,8 @@ function fighter(f,inspect){
  row.append(token("heart","Health "+f.hp,f.hp),token("armour","Armour "+f.armour,f.armour));
  card.append(node("strong",["I","II"][f.number-1]),head,row);return card;
 }
-function rosterSlot(slot,inspect){
- if(slot.fighter)return fighter(slot.fighter,inspect);
+function rosterSlot(slot,inspect,enemy=false){
+ if(slot.fighter)return fighter(slot.fighter,inspect,enemy);
  const card=node("div");card.className="arena-slot-locked group-fighter";
  card.dataset.unlockLevel=String(slot.unlockLevel);
  const label=node("span","Fighting Lv "+slot.unlockLevel);label.className="group-class-label";
@@ -66,14 +66,14 @@ function rosterSlot(slot,inspect){
  card.setAttribute("aria-label","Slot "+slot.number+" — unlocks at Fighting level "+slot.unlockLevel);
  return card;
 }
-export function createArenaView(inspectFighter){
+export function createArenaView(inspectFighter,inspectOpponent){
  const board=$("arenaLiveBoard"),renderer=createArenaBoard(board);
  let preview=null,shownKey="!",reveal=null;
  const show=(p)=>{
   const key=p?.key??"";
   if(shownKey===key)return;shownKey=key;
   $("arenaPlayers").replaceChildren(...arenaRosterSlots(p,"players").map(slot=>rosterSlot(slot,p?.group?inspectFighter:null)));
-  $("arenaEnemies").replaceChildren(...arenaRosterSlots(p,"enemies").map(slot=>rosterSlot(slot)));
+  $("arenaEnemies").replaceChildren(...arenaRosterSlots(p,"enemies").map(slot=>rosterSlot(slot,p?.enemySnapshots?number=>inspectOpponent(arenaOpponentDetails(p,number)):null,true)));
   $("arenaEnvironmentIcon").replaceChildren(...(p?[icon(p.environment.id)]:[]));
   $("arenaEnvironment").textContent=p?.environment.name??"—";
   $("arenaLiveGrid").hidden=!p?.board;

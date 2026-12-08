@@ -216,10 +216,9 @@ test("public arena retires only the local test clan and stops its deductions",()
  }
 });
 
-test("public Arena stops assembling analytics but preserves saved history and fight replay ranges",async()=>{
+test("public Arena stops assembling analytics and replay ranges but preserves historical save fields",async()=>{
  const {settleGroupSession}=await import("../site/play/battle-group-timeline.mjs");
  const {accumulateGroupAnalytics}=await import("../site/play/battle-group-analytics.mjs");
- const {readArenaFight,recentArenaFights}=await import("../site/play/arena-fight-history.mjs");
  const s=newArenaManager(now,true),reference=settleGroupSession(s.combatSession,20000);
  s.groupAnalytics=accumulateGroupAnalytics(s.groupAnalytics,[reference.analytics]);
  const cache=new Map(),quiet=settleGroupSession(s.combatSession,20000,cache,false);
@@ -232,8 +231,7 @@ test("public Arena stops assembling analytics but preserves saved history and fi
  assert.deepEqual(out.state.battleAnalytics,s.battleAnalytics);
  assert.equal(out.state.combatSession.prizeCursor,2);
  assert.ok(out.reports.every(r=>!r.arena?.groupAnalytics&&!r.arena?.analytics));
- const recent=recentArenaFights([],out.reports);
- assert.equal(recent.length,2);
- assert.equal(readArenaFight(recent[0]).bout,2);
+ assert.ok(out.reports.every(r=>!r.arena?.fightRanges));
+ assert.equal(out.reports.reduce((n,r)=>n+(r.arena?.bouts??0),0),2);
  assert.deepEqual(readArenaManager(JSON.stringify(out.state)),out.state);
 });
