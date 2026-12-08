@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-08 — ARENA-ANALYTICS-OFF-001 (dot)
+
+Owner requested removing Battle Analytics and disabling its work, not merely hiding the panel. The public Arena no longer imports the renderer or aggregates matchup analytics; settlement still counts the outcomes needed for rewards, rank, practice and replays. Historical analytics fields remain readable for save compatibility. Non-public developer fixtures may still collect analytics explicitly. This accompanies the fighter-card shortcut; no database or saved-progress migration.
+
 ## 2026-12-08 — ARENA-FIGHTER-PROGRESS-001 STARTED (dot)
 
 Owner requested individual class and gear progress from the fighter icons in the live Arena roster. From the approved live-board base `d8d0890`, make each active player fighter's entire card a tap target and render the existing single-fighter stats and gear in one read-only modal. Remove the duplicate roster from Progress; keep its rewards, login report and ten fight replays. Test two distinct fighters, touch targets, closing, and no progress writes in Chromium. No enemy disclosure, combat changes or account changes.

@@ -67,45 +67,46 @@ export function groupCombatAtTime(s,elapsedMs=s?.elapsedMs,includePartyBuffTimel
  const index=Math.floor(elapsedMs/duration),inside=elapsedMs%duration,{result,enemies,positioning,terrain}=bout(s,index,includePartyBuffTimeline,explainStrikes);
  return {...result,enemies,positioning,terrain,bout:index+1,progress:inside/duration,recovering:inside>=duration-recovery};
 }
-function summary(s,index){
+function summary(s,index,collectAnalytics){
  const {result,enemies,terrain}=bout(s,index),downtime=result.outcome==="victory"?0:recovery,productive=duration-downtime;
  const practice=Object.fromEntries(GROUP_IDS.map((id,i)=>{if(!s.players[id])return [id,0];
   const death=result.events.find(ev=>ev.vitals["player:"+i].hp===0);
   return [id,death?Math.floor(productive*Math.min(result.rounds,death.round)/Math.max(1,result.rounds)):productive];
  }));
- return {outcome:result.outcome,downtime,practice,zone:terrain.id,classes:enemies.map(e=>e.classId),races:enemies.map(e=>e.race),roles:enemies.map(e=>e.role),stances:enemies.map(e=>e.tactic)};
+ return {outcome:result.outcome,downtime,practice,...(collectAnalytics?{zone:terrain.id,classes:enemies.map(e=>e.classId),races:enemies.map(e=>e.race),roles:enemies.map(e=>e.role),stances:enemies.map(e=>e.tactic)}:{})};
 }
 const add=(a,b)=>{const n=a+b;if(!count(n))throw new RangeError("Group settlement overflow");return n;};
 export const groupStrategyKey=players=>Object.values(players).map(p=>p.classId+":"+p.tactic).join("|");
 export const blankGroupDelta=players=>({key:groupStrategyKey(players),outcomes:[0,0,0],coins:0,ms:0,zones:{},classes:{},races:{},roles:{},stances:{}});
 function record(d,s,n){
- const i=["victory","defeat","double_death"].indexOf(s.outcome);d.outcomes[i]=add(d.outcomes[i],n);
+ const i=["victory","defeat","double_death"].indexOf(s.outcome);
  for(const [dim,values] of [["zones",[s.zone]],["classes",s.classes],["races",s.races],["roles",s.roles],["stances",s.stances]]){
   for(const k of new Set(values)){const row=d[dim][k]??(d[dim][k]=[0,0,0]);row[i]=add(row[i],n);}
  }
 }
 // Cache summaries only, not enormous event logs; bound by the existing 256
 // repeating schedule. Cache belongs to this exact frozen build, seed included.
-export function settleGroupSession(s,ms,cache=new Map()){
+export function settleGroupSession(s,ms,cache=new Map(),collectAnalytics=true){
  if(!validGroupSession(s)||!count(ms)||!count(s.elapsedMs+ms))throw new RangeError("Invalid group settlement");
  const end=s.elapsedMs+ms,complete=Math.floor(end/duration),bouts=complete-s.prizeCursor,repeats=Math.floor(bouts/ARENA_SCHEDULE_BOUTS),extra=bouts%ARENA_SCHEDULE_BOUTS;
- const practiceMs=Object.fromEntries(GROUP_IDS.map(id=>[id,0])),analytics=blankGroupDelta(s.players),sampled=new Set();
+ const practiceMs=Object.fromEntries(GROUP_IDS.map(id=>[id,0])),analytics=collectAnalytics?blankGroupDelta(s.players):null,outcomes=[0,0,0],sampled=new Set();
  let downtimeMs=0;
- const at=i=>{const index=i%ARENA_SCHEDULE_BOUTS;sampled.add(index);if(!cache.has(index))cache.set(index,summary(s,index));return cache.get(index);};
+ const at=i=>{const index=i%ARENA_SCHEDULE_BOUTS;sampled.add(index);if(!cache.has(index)||collectAnalytics&&cache.get(index).zone===undefined)cache.set(index,summary(s,index,collectAnalytics));return cache.get(index);};
  for(let offset=0;offset<Math.min(bouts,ARENA_SCHEDULE_BOUTS);offset++){
   const n=repeats+Number(offset<extra),b=at(s.prizeCursor+offset);
-  record(analytics,b,n);downtimeMs=add(downtimeMs,n*b.downtime);
+  const i=["victory","defeat","double_death"].indexOf(b.outcome);outcomes[i]=add(outcomes[i],n);
+  if(analytics)record(analytics,b,n);downtimeMs=add(downtimeMs,n*b.downtime);
   for(const id of GROUP_IDS)practiceMs[id]=add(practiceMs[id],n*b.practice[id]);
  }
  const partial=t=>{const overlap=Math.max(0,t%duration-(duration-recovery));return overlap&&at(Math.floor(t/duration)).downtime?overlap:0;};
  downtimeMs+=partial(end)-partial(s.elapsedMs);
  // Initially retain existing team reward; seven-member economic pacing
  // remains a release gate, not a claim of balanced rewards.
- const coinUnits=add(analytics.outcomes[0]*groupRewardUnits(s),s.coinRemainder),workUnits=add(bouts,s.teamworkRemainder);
+ const coinUnits=add(outcomes[0]*groupRewardUnits(s),s.coinRemainder),workUnits=add(bouts,s.teamworkRemainder);
  const coins=Math.floor(coinUnits/groupCoinRatio(s)),teamworkXP=Math.floor(workUnits/ratio);
- analytics.coins=coins;analytics.ms=bouts*duration;
+ if(analytics){analytics.outcomes=outcomes;analytics.coins=coins;analytics.ms=bouts*duration;}
  return {session:{...s,elapsedMs:end,prizeCursor:complete,coinRemainder:coinUnits%groupCoinRatio(s),teamworkRemainder:workUnits%ratio},
-  rewardUnits:groupRewardUnits(s),rewardRatio:groupCoinRatio(s),bouts,victories:analytics.outcomes[0],defeats:analytics.outcomes[1],doubleDeaths:analytics.outcomes[2],coins,teamworkXP,downtimeMs,practiceMs,sampledBouts:sampled.size,analytics};
+  rewardUnits:groupRewardUnits(s),rewardRatio:groupCoinRatio(s),bouts,victories:outcomes[0],defeats:outcomes[1],doubleDeaths:outcomes[2],coins,teamworkXP,downtimeMs,practiceMs,sampledBouts:sampled.size,...(analytics?{analytics}:{})};
 }
 export function applyGroupSettlement(group,teamwork,s,ms,cache){
  if(!validBattleGroup(group)||!validTeamwork(teamwork)||teamwork.level<s.teamworkLevel)throw new RangeError("Invalid group progression");

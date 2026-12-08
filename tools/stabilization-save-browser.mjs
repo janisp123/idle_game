@@ -116,7 +116,7 @@ try{
   await evaluate("window.__failSave=false;");
   await tick(now+10000);
   await until(async()=>(await status()).status==="Saved locally"&&(await snapshot()).cursor===1,"quota recovered");
-  const after=await snapshot();assert.equal(after.analytics-before.analytics,1);assert.equal(after.settledAtMs,now+10000);
+  const after=await snapshot();assert.equal(after.analytics,before.analytics);assert.equal(after.cursor-before.cursor,1);assert.equal(after.settledAtMs,now+10000);
   await tick(now+10000);await delay(650);const replay=await snapshot();
   assert.equal(replay.cursor,after.cursor);assert.equal(replay.coins,after.coins);assert.equal(replay.analytics,after.analytics);
   return {preserved:true,afterCursor:after.cursor,afterAnalytics:after.analytics,replayedOnce:true};
@@ -172,7 +172,7 @@ try{
   await until(async()=>{const s=await snapshot();return s.cursor===1&&s.settledAtMs===now+10000;},"tab A shared save");
   await delay(1200);const a=await snapshot();
   socket=second;await delay(650);const b=await snapshot();
-  assert.equal(a.analytics-before.analytics,1);assert.equal(b.analytics,a.analytics);assert.equal(a.cursor,1);assert.equal(b.cursor,1);assert.equal(b.coins,a.coins);
+  assert.equal(a.analytics,before.analytics);assert.equal(b.analytics,a.analytics);assert.equal(a.cursor,1);assert.equal(b.cursor,1);assert.equal(b.coins,a.coins);
   return {cursor:b.cursor,analytics:b.analytics,coins:b.coins,webLocks:true};
  });
  assert.deepEqual(runtimeErrors,[]);assert.deepEqual(failures,[]);
