@@ -128,3 +128,9 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 #arenaReplaySeek{width:100%;box-sizing:border-box}
 #arenaReplayCaption{min-height:2.5em}
 @media(prefers-reduced-motion:reduce){.arena-replay-token{transition:none}}
+
+.arena-replay-label.arena-replay-slot{font-size:9px}
+.arena-replay-role-key{margin-block:.45rem}
+.arena-replay-role-key summary{cursor:pointer}
+#arenaReplayRoleKey{display:flex;flex-wrap:wrap;gap:.45rem .8rem;margin-block:.4rem}
+#arenaReplayRoleKey span{display:inline-flex;align-items:center;gap:.25rem}

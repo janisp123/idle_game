@@ -7,7 +7,7 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=arena-replay-001">
+<link rel="stylesheet" href="./manager-ui.css?v=arena-roles-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
@@ -33,7 +33,7 @@
     "./team-combat.mjs?v=manager-tactics-001": "./team-combat.mjs?v=arena-tactics-001",
     "./physical-actions.mjs?v=kits-001": "./physical-actions.mjs?v=staff-001",
     "./battle-group-actions.mjs?v=kits-001": "./battle-group-actions.mjs?v=arena-tactics-001",
-    "./arena-replay.mjs": "./arena-replay.mjs?v=arena-tactics-001",
+    "./arena-replay.mjs": "./arena-replay.mjs?v=arena-roles-001",
     "./class-ability-policy.mjs": "./class-ability-policy.mjs?v=arena-tactics-001",
     "./class-effects.mjs": "./class-effects.mjs?v=staged-recruitment-20261128-2",
     "./class-kits.mjs": "./class-kits.mjs?v=staged-recruitment-20261128-2",
@@ -49,7 +49,7 @@
     "./raid-rules.mjs?v=raid-002": "./raid-rules.mjs?v=staged-recruitment-20261128-2",
     "./raid-encounters.mjs?v=raid-002": "./raid-encounters.mjs?v=staff-001",
     "./raid-session.mjs": "./raid-session.mjs?v=staff-001",
-    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-roster-001",
+    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-roles-001",
     "./manager-migration.mjs?v=individual-stats-001": "./manager-migration.mjs?v=staged-recruitment-20261128-2",
     "./alpha-tools.mjs?v=individual-stats-001": "./alpha-tools.mjs?v=staged-recruitment-20261128-2",
     "./endless-tower.mjs": "./endless-tower.mjs?v=staff-001",
@@ -67,7 +67,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=arena-tactics-001"></script>
+<script type="module" src="./manager-app.mjs?v=arena-roles-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -148,8 +148,9 @@
 <h2 id="arenaFightHeading">Battle details</h2><p id="arenaFightSummary" class="quiet"></p>
 <p id="arenaFightWhy"></p>
 <section class="arena-replay" aria-label="Battle replay">
-<p class="arena-replay-legend"><span>Your team (Y)</span> · <span>Enemy (E)</span> · <span>Red: damage</span> · <span>Green: heal</span> · <span>Dashed: move</span> · <span>Dark green: trees</span> · <span>Grey: walls</span> · <span>Brown: mud</span></p>
+<p class="arena-replay-legend"><span>Blue: your team</span> · <span>Red pieces: enemy</span> · <span>Red: damage</span> · <span>Green: heal</span> · <span>Dashed: move</span> · <span>Dark green: trees</span> · <span>Grey: walls</span> · <span>Brown: mud</span></p>
 <svg id="arenaReplayBoard" role="img" aria-label="Arena grid with recorded fighter positions" xmlns="http://www.w3.org/2000/svg"></svg>
+<details class="arena-replay-role-key"><summary>Fighter symbols</summary><div id="arenaReplayRoleKey"></div></details>
 <div class="arena-replay-controls">
 <button id="arenaReplayBack" type="button">← Previous</button>
 <button id="arenaReplayPlay" type="button">Play</button>

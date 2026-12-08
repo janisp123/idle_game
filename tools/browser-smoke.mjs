@@ -511,9 +511,11 @@ try{
       $("arenaReplayBack").click();const back=$("arenaReplaySeek").value;
       $("arenaReplayPlay").click();const playing=$("arenaReplayPlay").textContent;$("arenaReplayPlay").click();
       return {fighters:b.querySelectorAll("[data-fighter]").length,tiles:b.querySelectorAll(".arena-replay-tile").length,
+        glyphs:b.querySelectorAll("[data-role-glyph]").length,roleCount:$("arenaReplayRoleKey").childElementCount,
+        player:b.querySelectorAll('[data-team="player"]').length,enemy:b.querySelectorAll('[data-team="enemy"]').length,
         centered:Math.abs(card-$("arenaFightLatest").parentElement.getBoundingClientRect().width/2)<2,
         start,backAtStart,after,slider,back,playing,paused:$("arenaReplayPlay").textContent,textCollapsed:!$("arenaFightText").open};})()`);
-    assert.equal(replay.fighters,14);assert.ok(replay.tiles>=56);assert.equal(replay.centered,true);
+    assert.equal(replay.fighters,14);assert.ok(replay.tiles>=56);assert.equal(replay.glyphs,14);assert.equal(replay.roleCount,7);assert.equal(replay.player,7);assert.equal(replay.enemy,7);assert.equal(replay.centered,true);
     assert.match(replay.start,/starting positions/);assert.equal(replay.backAtStart,true);assert.match(replay.after,/Step 1 of/);
     assert.equal(replay.slider,"1");assert.equal(replay.back,"0");assert.equal(replay.playing,"Pause");assert.equal(replay.paused,"Play");assert.equal(replay.textCollapsed,true);
     await evaluate('document.querySelector("#arenaFightDialog form button").click()');
