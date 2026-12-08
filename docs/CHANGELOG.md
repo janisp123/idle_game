@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-07 — CLAN-STYLE-001
+
+Give the clan name input and Create clan button separate rows with room for the focus outline. The directory and roster reuse the game’s browser style preference and follow changes in another tab. Presentation only: no route, clan, account, save, or schema logic changes. The clan page is rendered by the app, not the static alpha.
+
 ## 2026-12-07 — RACE-EMBLEMS-001 preview (dot)
 
 A shared SVG set identifies the five races in the picker and in both arena rosters. Base race is independent of the existing class-role and stance icons; no save or combat changes. Removed the redundant stale specialization text from the Battle Group introduction. Draft for design review; no merge or deployment.

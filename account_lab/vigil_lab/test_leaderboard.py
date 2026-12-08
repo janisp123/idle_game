@@ -1,5 +1,6 @@
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import Client, TestCase
 
 from .leaderboard import ranked_levels
@@ -66,3 +67,15 @@ class FightingLeaderboardTests(TestCase):
         self.assertEqual(len(rows), 50)
         self.assertEqual(rows[0], ("Fighter52", 52))
         self.assertEqual(rows[-1], ("Fighter03", 3))
+
+    def test_previous_app_can_still_claim_name_after_schema_upgrade(self):
+        email = "rollback-claim@example.test"
+        user = get_user_model().objects.create_user(username=email, email=email)
+        # Match the previous app's insert, which knows nothing about this column.
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO vigil_lab_publicplayername "
+                "(account_id, display_name, canonical_name) VALUES (%s, %s, %s)",
+                (user.pk, "RollbackClaim", "rollbackclaim"),
+            )
+        self.assertFalse(PublicPlayerName.objects.get(account=user).fighting_board_visible)
