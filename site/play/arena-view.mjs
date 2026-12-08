@@ -85,9 +85,11 @@ export function createArenaView(){
    if(key!==(preview?.key??""))preview=buildBattlePreview(s);
    const finished=reveal&&performance.now()<reveal.until?reveal.r:null;
    const p=finished?.preview??preview;show(p);
-   const buffs=$("arenaBuffs");
-   const buffLine=activePartyBuffLine(p,s?.elapsedMs??0,s?teamBoutMs(s):0,Boolean(finished));
-   if(buffs&&buffs.textContent!==buffLine)buffs.textContent=buffLine;
+   const boutMs=s?teamBoutMs(s):0;
+   for(const [id,side] of [["arenaBuffs","player"],["arenaEnemyBuffs","enemy"]]){
+    const buffs=$(id),line=activePartyBuffLine(p,s?.elapsedMs??0,boutMs,Boolean(finished),side);
+    if(buffs&&buffs.textContent!==line)buffs.textContent=line;
+   }
    const percent=finished?100:battlePercentage(s),phase=finished?"resolved":p?"calculating":"preparing";
    $("battleFighters").dataset.phase=phase;
    $("battleFighters").dataset.outcome=finished?.outcome??"";

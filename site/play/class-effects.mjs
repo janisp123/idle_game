@@ -14,10 +14,10 @@ export const partyBuffPower=a=>(a.classBuff??0)+sumPartySupport(a,x=>x.mode!=="g
 export const partyGuardPower=a=>a.partySupport?.size?Math.min(PARTY_WARD_CAP,(a.classGuard??0)+sumPartySupport(a,x=>x.mode==="guard",x=>x.amount)):(a.classGuard??0);
 // Presentation uses the highest effective bonus on any living member, not
 // a sum across recipients. A caster's bonus counts once per recipient.
-export function partySupportReadout(actors){
+export function partySupportReadout(actors,side="player"){
  const values={attack:0,ward:0,tempo:0,spellTempo:0};
  for(const a of actors){
-  if(a.side!=="player"||a.hp<=0||!a.partySupport?.size)continue;
+  if(a.side!==side||a.hp<=0||!a.partySupport?.size)continue;
   const effects=[...a.partySupport.values()];
   if(effects.some(x=>x.mode!=="guard"))values.attack=Math.max(values.attack,Math.round(partyBuffPower(a)*100));
   if(effects.some(x=>x.mode==="guard"))values.ward=Math.max(values.ward,Math.round(partyGuardPower(a)*100));

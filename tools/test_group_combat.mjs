@@ -1,4 +1,4 @@
-import {partyBuffPower,partyGuardPower,partySupportReadout} from "../site/play/class-effects.mjs";
+import {partyBuffPower,partyGuardPower,partySupportReadout,applyPartySupport} from "../site/play/class-effects.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {GROUP_CLASSES,GROUP_CLASS_IDS} from "../site/play/battle-group-classes.mjs";
@@ -349,6 +349,9 @@ test("two support casters stack, expire separately and do not duplicate on recas
  const use=(caster,round)=>{caster.recovery=0;caster.kitReady.primary=99;caster.kitReady.secondary=round;return tryKitAction(caster,foe,[...party,foe],round,classWeapon(caster),ctx);};
  assert.ok(use(first,1));
  const single=partyBuffPower(ally);assert.ok(single>0);
+ applyPartySupport(foe,{id:"enemy:ally"},"guard",.22,1,3);
+ assert.deepEqual(partySupportReadout([...party,foe],"enemy"),{attack:0,ward:22,tempo:0,spellTempo:0});
+ assert.equal(partySupportReadout([...party,foe]).ward,0);
  assert.ok(use(second,2));assert.equal(partyBuffPower(ally),single*2);
  assert.equal(partySupportReadout([...party,foe]).attack,Math.round(single*2*100));
  assert.equal(use(first,3),false);

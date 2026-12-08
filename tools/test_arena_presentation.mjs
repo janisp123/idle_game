@@ -56,3 +56,11 @@ test("active party buff line follows the frozen round and clears during recovery
  assert.equal(activePartyBuffLine(p,5000,10000,true),"None active");
  assert.equal(activePartyBuffLine(null,5000,10000),"None active");
 });
+
+test("the two parties display distinct active effects and clear at battle end",()=>{
+ const p={buffTimeline:[{attack:24,ward:0,tempo:0,spellTempo:0}],
+  enemyBuffTimeline:[{attack:0,ward:22,tempo:0,spellTempo:1}]};
+ assert.equal(activePartyBuffLine(p,100,10000),"Attack +24% max");
+ assert.equal(activePartyBuffLine(p,100,10000,false,"enemy"),"Ward 22% max · Spell tempo ×1");
+ assert.equal(activePartyBuffLine(p,100,10000,true,"enemy"),"None active");
+});
