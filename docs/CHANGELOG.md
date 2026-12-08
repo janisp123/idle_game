@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-08 — ARENA-TACTICS-001 (Dot)
+
+Owner approved building and shipping Arena terrain and team-first tactics. Branch `dot/arena-tactics-20261208`, base `5f19857`. See [rules and reuse notes](mechanics/ARENA_TACTICS.md). Focused Arena tests pass across all eight zones; current frozen bouts keep old rules. No database or VPS configuration changes. Next: required GitHub gate, then confirm production asset identity.
+
 ## 2026-12-07 — CLAN-STYLE-001
 
 Give the clan name input and Create clan button separate rows with room for the focus outline. The directory and roster reuse the game’s browser style preference and follow changes in another tab. Presentation only: no route, clan, account, save, or schema logic changes. The clan page is rendered by the app, not the static alpha.
