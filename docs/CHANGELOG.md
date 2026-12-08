@@ -1,5 +1,13 @@
 # Changelog and task handoffs
 
+## 2026-12-08 — ARENA-LIVE-001 STARTED (dot)
+
+Owner approved replacing the static Arena display with the live replay-style grid and removing the redundant last-battle summary there. Progress keeps the ten-fight replay list. Base `2902b8f`. Plan: expose the exact preview's event snapshots, reuse one SVG renderer for current and completed fights, drive current frames from the existing bout clock, and verify clock, settlement, history, and mobile layout. No rules, save format, accounts, or other modes change.
+
+The live grid and manual replay share `createArenaBoard` in `site/play/arena-replay.mjs`; the clock adapter is `liveArenaEventIndex` in `site/play/arena-presentation.mjs`. Busy fights can skip visual steps at the existing render cadence; the Progress replay keeps all events. The live renderer skips the verdict until the existing save commits and does not play missed battles on return. Reuse the board with a frozen formation, dimensions, terrain map and event snapshots; drive it from that game's clock, not a second simulation.
+
+Verification on the candidate: 17 Arena presentation tests and the local site structure check passed. The browser test checks the live board before settlement, the duplicate panel's removal, and the Progress replay on phone and desktop. Local Chromium could not start in the sandbox; GitHub's browser check is required. No merge or production rollout yet.
+
 ## 2026-12-08 — ARENA-TACTICS-001 (Dot)
 
 Owner approved building and shipping Arena terrain and team-first tactics. Branch `dot/arena-tactics-20261208`, base `5f19857`. See [rules and reuse notes](mechanics/ARENA_TACTICS.md). Focused Arena tests pass across all eight zones; current frozen bouts keep old rules. No database or VPS configuration changes. Next: required GitHub gate, then confirm production asset identity.

@@ -7,7 +7,7 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=arena-roles-001">
+<link rel="stylesheet" href="./manager-ui.css?v=arena-live-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=raid-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
@@ -21,7 +21,7 @@
     "./arena-manager.mjs?v=raid-001": "./arena-manager.mjs?v=staged-recruitment-20261128-2",
     "./manager-lanes.mjs?v=raid-001": "./manager-lanes.mjs?v=arena-tactics-001",
     "./manager-lanes.mjs?v=individual-stats-001": "./manager-lanes.mjs?v=arena-tactics-001",
-    "./arena-presentation.mjs?v=raid-001": "./arena-presentation.mjs?v=arena-tactics-001",
+    "./arena-presentation.mjs?v=raid-001": "./arena-presentation.mjs?v=arena-live-001",
     "./battle-group-timeline.mjs?v=raid-001": "./battle-group-timeline.mjs?v=arena-tactics-001",
     "./arenas.mjs?v=bal-002": "./arenas.mjs?v=staff-001",
     "./battle-group-editor.mjs?v=individual-stats-001": "./battle-group-editor.mjs?v=stance-unlock-001",
@@ -33,7 +33,7 @@
     "./team-combat.mjs?v=manager-tactics-001": "./team-combat.mjs?v=arena-tactics-001",
     "./physical-actions.mjs?v=kits-001": "./physical-actions.mjs?v=staff-001",
     "./battle-group-actions.mjs?v=kits-001": "./battle-group-actions.mjs?v=arena-tactics-001",
-    "./arena-replay.mjs": "./arena-replay.mjs?v=arena-roles-001",
+    "./arena-replay.mjs": "./arena-replay.mjs?v=arena-live-001",
     "./class-ability-policy.mjs": "./class-ability-policy.mjs?v=arena-tactics-001",
     "./class-effects.mjs": "./class-effects.mjs?v=staged-recruitment-20261128-2",
     "./class-kits.mjs": "./class-kits.mjs?v=staged-recruitment-20261128-2",
@@ -49,7 +49,7 @@
     "./raid-rules.mjs?v=raid-002": "./raid-rules.mjs?v=staged-recruitment-20261128-2",
     "./raid-encounters.mjs?v=raid-002": "./raid-encounters.mjs?v=staff-001",
     "./raid-session.mjs": "./raid-session.mjs?v=staff-001",
-    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-roles-001",
+    "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=arena-live-001",
     "./manager-migration.mjs?v=individual-stats-001": "./manager-migration.mjs?v=staged-recruitment-20261128-2",
     "./alpha-tools.mjs?v=individual-stats-001": "./alpha-tools.mjs?v=staged-recruitment-20261128-2",
     "./endless-tower.mjs": "./endless-tower.mjs?v=staff-001",
@@ -67,7 +67,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=arena-roles-001"></script>
+<script type="module" src="./manager-app.mjs?v=arena-live-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -83,21 +83,25 @@
 <p id="arenaNext" class="quiet"></p>
 <details id="arenaPreferencePanel"><summary>★ Preferred environments</summary><p class="quiet">Star exactly three of eight. Each becomes 22.5% likely instead of 12.5%; the other five become 6.5%. Save once every 24 hours. Changes apply to the next battle.</p><div id="arenaPreferenceChoices" class="choice-grid two" role="group" aria-label="Preferred environments"></div><button id="arenaPreferenceSave" type="button" disabled>Save three favorites</button><p id="arenaPreferenceStatus" class="quiet" role="status">Loading environments…</p></details>
 <div id="battleFighters" class="arena-match" data-phase="preparing">
-  <div class="arena-side"><h3>Your team</h3><div id="arenaPlayers" class="arena-roster"></div><p class="quiet arena-team-buffs"><strong>Your party buffs:</strong> <span id="arenaBuffs">None active</span></p></div>
   <div class="arena-center">
-    <div id="arenaEnvironmentIcon" class="arena-environment-icon" aria-hidden="true"></div>
-    <p id="arenaEnvironment">—</p>
-    <p id="battleEvent" class="arena-phase" role="status">Preparing</p>
-    <progress id="battleCalculation" aria-label="Battle calculation" max="100" value="0"></progress>
-    <strong id="battlePercent" class="arena-percent">0%</strong>
-    <p id="arenaReward" class="arena-reward" hidden></p>
+    <div class="arena-live-status">
+      <div id="arenaEnvironmentIcon" class="arena-environment-icon" aria-hidden="true"></div>
+      <p id="arenaEnvironment">—</p>
+      <p id="battleEvent" class="arena-phase" role="status">Preparing</p>
+      <strong id="battlePercent" class="arena-percent">0%</strong>
+      <p id="arenaReward" class="arena-reward" hidden></p>
+    </div>
+    <progress id="battleCalculation" aria-label="Current battle progress" max="100" value="0"></progress>
   </div>
-  <div class="arena-side"><h3>Enemy team</h3><div id="arenaEnemies" class="arena-roster"></div><p class="quiet arena-team-buffs"><strong>Enemy party buffs:</strong> <span id="arenaEnemyBuffs">None active</span></p></div>
+  <div id="arenaLiveGrid" hidden>
+    <svg id="arenaLiveBoard" class="arena-board" role="img" aria-label="Current Arena fight: your team starts on the left, the enemy on the right" xmlns="http://www.w3.org/2000/svg"></svg>
+    <p class="quiet arena-live-legend"><span>Gold: movement</span><span class="arena-damage-key">Red: damage</span><span class="arena-heal-key">Green: heal</span></p>
+  </div>
+  <div class="arena-side"><h3>Your team</h3><p class="quiet arena-team-buffs"><strong>Your party buffs:</strong> <span id="arenaBuffs">None active</span></p><div id="arenaPlayers" class="arena-roster"></div></div>
+  <div class="arena-side"><h3>Enemy team</h3><p class="quiet arena-team-buffs"><strong>Enemy party buffs:</strong> <span id="arenaEnemyBuffs">None active</span></p><div id="arenaEnemies" class="arena-roster"></div></div>
 </div>
 <section id="raidBattle" hidden aria-labelledby="raidHeading"><h3 id="raidHeading"></h3><p id="raidTerrain" class="quiet"></p><div class="raid-match"><div><h3>Your team</h3><div id="raidPlayers" class="raid-team"></div></div><div><h3>Monsters</h3><div id="raidBoss"></div><div id="raidMinions" class="raid-crew"></div></div></div><p id="raidTimer" class="quiet"></p><progress id="raidProgress" max="100" value="0" aria-label="Raid time limit"></progress></section>
 <section id="towerFight" hidden><h3 id="towerFightStatus" role="status"></h3><progress id="towerFightProgress" max="100" value="0" aria-label="Tower battle progress"></progress></section>
-<p id="battleResult" class="quiet arena-last-result" aria-live="polite">No completed battles yet.</p>
-<div class="arena-replay-entry"><button id="arenaFightLatest" type="button" disabled>Show battle details</button></div>
 </section>
 <details id="battleGroupPanel" class="manager-card" aria-labelledby="battleGroupHeading">
 <summary id="battleGroupHeading">Battle Group</summary><p class="quiet">Recruit characters at Fighting levels 1, 5, 10, 15, 20, 25 and 30. Each race keeps its own progress.</p>
@@ -149,7 +153,7 @@
 <p id="arenaFightWhy"></p>
 <section class="arena-replay" aria-label="Battle replay">
 <p class="arena-replay-legend"><span>Blue: your team</span> · <span>Red pieces: enemy</span> · <span>Red: damage</span> · <span>Green: heal</span> · <span>Dashed: move</span> · <span>Dark green: trees</span> · <span>Grey: walls</span> · <span>Brown: mud</span></p>
-<svg id="arenaReplayBoard" role="img" aria-label="Arena grid with recorded fighter positions" xmlns="http://www.w3.org/2000/svg"></svg>
+<svg id="arenaReplayBoard" class="arena-board" role="img" aria-label="Arena grid with recorded fighter positions" xmlns="http://www.w3.org/2000/svg"></svg>
 <details class="arena-replay-role-key"><summary>Fighter symbols</summary><div id="arenaReplayRoleKey"></div></details>
 <div class="arena-replay-controls">
 <button id="arenaReplayBack" type="button">← Previous</button>

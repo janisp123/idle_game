@@ -131,14 +131,12 @@ export function createArenaFightHistory(){
  }
  function drawList(){
   $("arenaFightEmpty").hidden=recent.length>0;
-  $("arenaFightLatest").disabled=recent.length===0;
   $("arenaFightList").replaceChildren(...recent.map(entry=>{
    const li=document.createElement("li"),button=document.createElement("button");
    button.type="button";button.textContent="Fight "+(entry.index+1)+" · Show battle details";
    button.addEventListener("click",()=>open(entry));li.append(button);return li;
   }));
  }
- $("arenaFightLatest").addEventListener("click",()=>{if(recent[0])open(recent[0]);});
  $("arenaFightPrev").addEventListener("click",()=>{if(page>0){page--;drawPage();}});
  $("arenaFightNext").addEventListener("click",()=>{if(opened&&(page+1)*PAGE_SIZE<opened.events.length){page++;drawPage();}});
  dialog.addEventListener("close",()=>{opened=null;replay.close();$("arenaFightEvents").replaceChildren();});

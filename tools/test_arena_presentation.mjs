@@ -207,3 +207,28 @@ test("every Arena role has a distinct replay glyph and readable label",async()=>
  assert.equal(arenaRoleIcon("ranged").label,"Archer");
  assert.equal(arenaRoleIcon("unknown"),null);
 });
+
+test("the live board samples the current bout clock and skips the settlement event",async()=>{
+ const {liveArenaEventIndex}=await import("../site/play/arena-presentation.mjs");
+ const events=[{type:"engage"},{type:"approach"},{type:"hit"},{type:"heal"},{type:"defeat"}];
+ const p={board:{events},recovering:true};
+ assert.equal(liveArenaEventIndex(p,0,10000),0);
+ assert.equal(liveArenaEventIndex(p,2500,10000),1);
+ assert.equal(liveArenaEventIndex(p,9500,10000),3);
+ assert.equal(liveArenaEventIndex(p,20100,10000),0);
+ assert.equal(liveArenaEventIndex(p,0,10000,true),4);
+ assert.equal(liveArenaEventIndex(null,0,0),null);
+});
+
+test("live Arena uses the exact frozen group snapshots without changing the session",async()=>{
+ const {groupCombatAtTime}=await import("../site/play/battle-group-timeline.mjs");
+ const session=newArenaManager(1800000000000,true).combatSession;
+ const before=JSON.stringify(session), r=groupCombatAtTime(session,0,true), p=buildBattlePreview(session);
+ assert.deepEqual(p.board.events,r.events);
+ assert.deepEqual(p.board.arenaMap,r.arenaMap);
+ assert.deepEqual(p.board.formation.map(f=>[f.id,f.side,f.role]),[
+  ...Object.values(session.players).map((f,i)=>["player:"+i,"player",f.role]),
+  ...r.enemies.map((f,i)=>["enemy:"+i,"enemy",f.role])
+ ]);
+ assert.equal(JSON.stringify(session),before);
+});

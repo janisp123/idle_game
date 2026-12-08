@@ -481,31 +481,50 @@ try{
     await evaluate('document.querySelector("#progressPanel > summary").click()');
     assert.equal(await evaluate('!document.getElementById("progressPanel").open && !document.getElementById("progressFeed").checkVisibility()'),true);
     assert.ok(await evaluate("document.documentElement.scrollWidth-innerWidth<=2"));
-    // Use a valid frozen real bout at 99%, then cross its prize boundary.
+    // Follow an actual frozen bout from formation to the prize boundary.
     const resultUrl=origin+"/play/?arena-result="+width;
     const setup=await evaluate(`(async()=>{const key=${JSON.stringify(managerKey)},s=JSON.parse(localStorage.getItem(key));
       const m=await import("/play/manager-lanes.mjs"),e=await import("/play/engine.mjs"),t=await import("/play/battle-group-timeline.mjs");
       s.groupAnalytics=(await import("/play/battle-group-analytics.mjs")).blankGroupAnalytics();s.skills.fighting.level=52;s.skills.fighting.xp=0;s.progressMs=0;s.settledAtMs=${fixedNow+20000};
-      s.combatSession={...t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73),elapsedMs:t.GROUP_BOUT_MS-100};
+      s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73);
       if(!m.readManagerGame(s))throw Error("Invalid fixture");
-      const r=t.settleGroupSession(s.combatSession,100);return {save:JSON.stringify(s),outcome:r.victories?"victory":r.defeats?"defeat":"double_death",coins:r.coins};})()`);
+      const r=t.settleGroupSession(s.combatSession,t.GROUP_BOUT_MS);return {save:JSON.stringify(s),outcome:r.victories?"victory":r.defeats?"defeat":"double_death",coins:r.coins};})()`);
     const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(resultUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(setup.save)});Date.now=()=>${fixedNow+20000};}`});
     await send("Page.navigate",{url:resultUrl});
-    await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("battleCalculation").value===99'),"arena 99% frozen fixture");
+    await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("arenaLiveBoard").dataset.frame==="0"'),"live Arena starting formation");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
-    await evaluate(`Date.now=()=>${fixedNow+20100}`);
+    const starting=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard");return {
+      frame:Number(b.dataset.frame),bout:b.dataset.bout,
+      tokens:b.querySelectorAll("[data-role-glyph]").length,visible:b.checkVisibility(),
+      positions:[...b.querySelectorAll("[data-fighter]")].map(f=>f.style.transform).join("|"),
+      noDuplicate:!document.querySelector("#battleResult,#arenaFightLatest")
+    };})()`);
+    assert.equal(starting.frame,0);assert.equal(starting.tokens,14);assert.ok(starting.visible&&starting.noDuplicate);
+    await evaluate(`Date.now=()=>${fixedNow+25000}`);
+    await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"live Arena advances before settlement");
+    const midway=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard"),s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {
+      bout:b.dataset.bout,positions:[...b.querySelectorAll("[data-fighter]")].map(f=>f.style.transform).join("|"),
+      cursor:s.combatSession.prizeCursor,outcome:document.getElementById("battleFighters").dataset.outcome
+    };})()`);
+    assert.equal(midway.bout,starting.bout);assert.notEqual(midway.positions,starting.positions);
+    assert.equal(midway.cursor,0);assert.equal(midway.outcome,"");
+    await shot("arena-live-"+width);
+    await evaluate(`Date.now=()=>${fixedNow+29900}`);
+    await until(()=>evaluate('document.getElementById("battleCalculation").value===99'),"arena 99% before the prize boundary");
+    await evaluate(`Date.now=()=>${fixedNow+30000}`);
     await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="resolved"'),"arena committed verdict");
     const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
     assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);if(setup.coins)assert.match(verdict.reward,new RegExp("\\+"+setup.coins));
     await shot("arena-result-"+width);
-    await evaluate('document.getElementById("arenaFightLatest").click()');
+    await evaluate('document.getElementById("progressPanel").open=true;document.querySelector("#arenaFightList button").click()');
     const fightDetails=await evaluate(`(()=>{const d=document.getElementById("arenaFightDialog");return {open:d.open,overflow:d.scrollWidth-d.clientWidth,
       why:document.getElementById("arenaFightWhy").textContent,teams:["arenaFightPlayerFormation","arenaFightEnemyFormation"].map(id=>document.getElementById(id).childElementCount),
       timeline:document.getElementById("arenaFightEvents").textContent};})()`);
     assert.equal(fightDetails.open,true);assert.ok(fightDetails.overflow<=2);assert.match(fightDetails.why,/won|Draw/);
     assert.deepEqual(fightDetails.teams,[7,7]);assert.match(fightDetails.timeline,/Round 1/);
     const replay=await evaluate(`(()=>{const $=id=>document.getElementById(id),b=$("arenaReplayBoard");
-      const entry=$("arenaFightLatest").getBoundingClientRect(),card=entry.x+entry.width/2-$("arenaFightLatest").parentElement.getBoundingClientRect().x;
+      const live=$("arenaLiveBoard"),ids=new Set([...live.querySelectorAll("marker")].map(m=>m.id));
+      const distinctMarkers=ids.size===3&&[...b.querySelectorAll("marker")].every(m=>!ids.has(m.id));
       const start=$("arenaReplayCaption").textContent,backAtStart=$("arenaReplayBack").disabled;
       $("arenaReplayNext").click();const after=$("arenaReplayStep").textContent,slider=$("arenaReplaySeek").value;
       $("arenaReplayBack").click();const back=$("arenaReplaySeek").value;
@@ -513,14 +532,11 @@ try{
       return {fighters:b.querySelectorAll("[data-fighter]").length,tiles:b.querySelectorAll(".arena-replay-tile").length,
         glyphs:b.querySelectorAll("[data-role-glyph]").length,roleCount:$("arenaReplayRoleKey").childElementCount,
         player:b.querySelectorAll('[data-team="player"]').length,enemy:b.querySelectorAll('[data-team="enemy"]').length,
-        centered:Math.abs(card-$("arenaFightLatest").parentElement.getBoundingClientRect().width/2)<2,
+        distinctMarkers,
         start,backAtStart,after,slider,back,playing,paused:$("arenaReplayPlay").textContent,textCollapsed:!$("arenaFightText").open};})()`);
-    assert.equal(replay.fighters,14);assert.ok(replay.tiles>=56);assert.equal(replay.glyphs,14);assert.equal(replay.roleCount,7);assert.equal(replay.player,7);assert.equal(replay.enemy,7);assert.equal(replay.centered,true);
+    assert.equal(replay.fighters,14);assert.ok(replay.tiles>=56);assert.equal(replay.glyphs,14);assert.equal(replay.roleCount,7);assert.equal(replay.player,7);assert.equal(replay.enemy,7);assert.equal(replay.distinctMarkers,true);
     assert.match(replay.start,/starting positions/);assert.equal(replay.backAtStart,true);assert.match(replay.after,/Step 1 of/);
     assert.equal(replay.slider,"1");assert.equal(replay.back,"0");assert.equal(replay.playing,"Pause");assert.equal(replay.paused,"Play");assert.equal(replay.textCollapsed,true);
-    await evaluate('document.querySelector("#arenaFightDialog form button").click()');
-    await evaluate('document.getElementById("progressPanel").open=true;document.querySelector("#arenaFightList button").click()');
-    assert.equal(await evaluate('document.getElementById("arenaFightDialog").open'),true);
     await evaluate('document.querySelector("#arenaFightDialog form button").click();document.getElementById("progressPanel").open=false;');
     // Analytics must count the committed result even while collapsed.
     const analytics=await evaluate(`(()=>{const p=document.getElementById("battleAnalyticsPanel"),a=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).groupAnalytics;return {open:p.open,visible:document.getElementById("battleAnalyticsBody").checkVisibility(),outcomes:a.all.outcomes,coins:a.all.coins};})()`);
@@ -535,6 +551,7 @@ try{
     assert.equal(await evaluate('!document.getElementById("battleAnalyticsPanel").open'),true);
     await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="calculating"'),"arena next bout");
     assert.equal(await evaluate('document.getElementById("battleCalculation").value'),0);
+    assert.equal(await evaluate('document.getElementById("arenaLiveBoard").dataset.frame'),"0");
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor`),1);
     await evaluate('document.querySelector("#raidPanel > summary").click()');
     assert.equal(await evaluate('document.querySelectorAll("#raidChoices button[data-raid-level]").length'),5);
@@ -542,7 +559,7 @@ try{
     await evaluate('document.getElementById("endlessTowerPanel").open=true;document.getElementById("towerAttempt").click()');
     await until(()=>evaluate('!document.getElementById("towerFight").hidden && document.getElementById("towerAttempt").disabled'),"tower attempt rendered");
     await shot("tower-"+width);
-    await evaluate(`Date.now=()=>${fixedNow+30100}`);
+    await evaluate(`Date.now=()=>${fixedNow+40000}`);
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.tower?.last?.floor===1&&!s.tower.run;})()`),"tower offline-safe settlement");
     await evaluate(`(()=>{const key=${JSON.stringify(managerKey)},s=JSON.parse(localStorage.getItem(key));s.tower={version:1,highest:10,legacyAccess:0,run:null,last:null};const value=JSON.stringify(s);localStorage.setItem(key,value);dispatchEvent(new StorageEvent("storage",{key,newValue:value}));})()`);
     await until(()=>evaluate('!document.querySelector("#raidChoices button").disabled'),"floor 10 raid unlock");
