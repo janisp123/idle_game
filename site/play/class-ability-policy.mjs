@@ -15,15 +15,17 @@ const healChoices=(a,actors,round,ability)=>alliesIn(a,actors,ability.range).fil
 const threatened=(x,actors)=>actors.some(y=>y.side!==x.side&&alive(y)&&dist(x,y)<=1);
 const sanctuaryChoices=(a,actors,round,ability)=>alliesIn(a,actors,ability.range).filter(x=>!x.kitBraceUntil&&(harmful(x)||threatened(x,actors))&&ratio(x)<.85).sort((x,y)=>tankHealOrder(a,x,y));
 const damageRole=x=>["melee","ranged","mage","summoner"].includes(x.role);
+const livingParty=(a,actors)=>actors.filter(x=>x!==a&&x.side===a.side&&alive(x));
 const supportMode=(a,actors,ability)=>{
  if(ability.mode!=="stance")return ability.mode;
  if(a.activeTactic==="defensive")return "guard";
  if(a.activeTactic==="aggressive")return "buff";
- return alliesIn(a,actors,ability.range).some(x=>ratio(x)<.65&&threatened(x,actors))?"guard":"buff";
+ return (a.partyWideBuffs?livingParty(a,actors):alliesIn(a,actors,ability.range)).some(x=>ratio(x)<.65&&threatened(x,actors))?"guard":"buff";
 };
 const supportAmount=(a,ability)=>ability.amount*kitStrength(a)*(ability.basic?1:a.classId==="runesage"?B.focusedBlessing:a.classId==="wardchanter"?B.protectiveSong:1);
 const supportChoices=(a,actors,ability,mode)=>{
  const amount=supportAmount(a,ability);
+ if(a.partyWideBuffs)return livingParty(a,actors).filter(x=>mode==="guard"?x.classGuard<amount:x.classBuff<amount);
  return alliesIn(a,actors,ability.range).filter(x=>mode==="guard"?x.classGuard<amount&&(ratio(x)<.85||threatened(x,actors)):damageRole(x)&&(mode!=="magic_tempo"||["mage","summoner"].includes(x.role))&&x.classBuff<amount&&(!["tempo","magic_tempo"].includes(mode)||!x.kitTempoUntil)).sort((x,y)=>mode==="guard"?ratio(x)-ratio(y):Number(threatened(y,actors))-Number(threatened(x,actors))||(geometryActor(a)?0:Number(y.role==="melee")-Number(x.role==="melee"))||ratio(y)-ratio(x));
 };
 const sealChoices=(a,b,actors,round,ability)=>{
@@ -125,13 +127,13 @@ function perform(a,b,actors,round,ability,weapon,ctx){
  }
  case "siege_charge":a.kitSiege={targetId:b.id,ready:round+2,expires:round+3};record(b,"siege_charge",{readyRound:round+2});return true;
  case "support_buff":{
-  const mode=supportMode(a,actors,ability),targets=supportChoices(a,actors,ability,mode).slice(0,ability.maxTargets);
+  const mode=supportMode(a,actors,ability),choices=supportChoices(a,actors,ability,mode),targets=a.partyWideBuffs?choices:choices.slice(0,ability.maxTargets);
   if(!targets.length)return false;
   const duration=ability.duration+(a.classId==="warcaller"?B.chantExtraDuration:0),amount=supportAmount(a,ability);
   for(const x of targets){
    const guard=mode==="guard",key=guard?"classGuard":"classBuff",until=guard?"guardUntil":"buffUntil";
    kitStatus(x,key,until,amount,round,duration);
-   if(mode==="tempo"||mode==="magic_tempo"){x.kitTempoUntil=round+duration;if([7,8,9,10].includes(a.groupCombatRules))x.kitMagicTempo=mode==="magic_tempo";record(x,"tempo",{until:x.kitTempoUntil});}
+   if((mode==="tempo"||mode==="magic_tempo")&&(!a.partyWideBuffs||!x.kitTempoUntil)){x.kitTempoUntil=round+duration;if([7,8,9,10].includes(a.groupCombatRules))x.kitMagicTempo=mode==="magic_tempo";record(x,"tempo",{until:x.kitTempoUntil});}
    record(x,guard?"ward":"buff",{magnitude:x[key],until:x[until]});
   }
   return true;

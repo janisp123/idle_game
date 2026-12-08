@@ -17,7 +17,7 @@ export function registerClanRaid(s,wallNow){
  const c=s.alphaClan,w=clanWeek(wallNow);
  if(Object.values(s.battleGroup).some(m=>m.recruitment?.active===false)||c.levels.portal===50||c.raid.joinedWeek!==null||c.raid.lastWeek!==null&&c.raid.lastWeek>=w)return s;
  const skill=s.skills.fighting.level,seed=Math.imul(w^c.levels.portal,2654435761)>>>0;
- const frozen=startGroupSession(s.battleGroup,{difficulty:cloneRewardGrade(skill),str:1,dex:1,end:1,skill},s.teamwork.level,seed,{rules:10});
+ const frozen=startGroupSession(s.battleGroup,{difficulty:cloneRewardGrade(skill),str:1,dex:1,end:1,skill},s.teamwork.level,seed,{rules:10,partyWideBuffs:true});
  const registration={week:w,level:c.levels.portal+1,seed,frozen,envelope:captureGroupCloneEnvelope(s.battleGroup),skill,bonus:clanBonuses(c).combat};
  if(!validClanRegistration(registration))throw new RangeError("Invalid clan registration snapshot");
  return {...s,alphaClan:joinClanWeek(c,wallNow,registration)};
@@ -29,7 +29,7 @@ export function resolveClanRaid(r){
  let hp=null,startHP=0,rounds=0,used=0;
  for(let i=0;i<groups;i++){
   const seed=Math.imul(r.seed^(i+1),2654435761)>>>0,players=i===0?GROUP_IDS.map(id=>r.frozen.players[id]):buildGroupCloneTeam(r.envelope,shared,seed,10,undefined,undefined,true,r.frozen.staffEquipment===true);
-  const result=resolveTeamBattle(players,enemies,seed,terrain,{player:r.frozen.teamworkLevel,enemy:tier,groupCombatRules:10,playerClanBonus:r.bonus,clanEncounter:{level:r.level,hp}});
+  const result=resolveTeamBattle(players,enemies,seed,terrain,{player:r.frozen.teamworkLevel,enemy:tier,groupCombatRules:10,partyWideBuffs:r.frozen.partyWideBuffs===true,playerClanBonus:r.bonus,clanEncounter:{level:r.level,hp}});
   if(i===0)startHP=Object.entries(result.events[0].vitals).filter(([k])=>k.startsWith("enemy:")).reduce((n,[,v])=>n+v.maxHP,0);
   hp=Array.from({length:7},(_,j)=>result.survivors["enemy:"+j]);rounds+=result.rounds;used++;
   if(hp.every(n=>n===0))break;

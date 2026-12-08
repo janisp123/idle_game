@@ -84,11 +84,11 @@ const rows=[
   ],
   [
     "runesage",
-    "Blesses a nearby ally with an offensive buff.",
+    "Blesses the whole party with attack power or protection.",
     "Strong allied damage dealers.",
     "Walled Courtyard, Narrow Bridge",
     "Direct pressure, isolation, redundant buffs.",
-    "Open Field when separated from allies."
+    "Open Field when the support fighter is exposed."
   ],
   [
     "grovewarden",
@@ -100,11 +100,11 @@ const rows=[
   ],
   [
     "wardchanter",
-    "Protective song wards up to three nearby allies.",
-    "Sustained damage against clustered allies.",
+    "Protective song wards the whole party.",
+    "Sustained damage against your party.",
     "Narrow Bridge, Gatehouse Chamber",
     "Burst before wards activate; needs allied damage.",
-    "Open Field if allies spread out."
+    "Open Field when the support fighter is exposed."
   ],
   [
     "swiftblade",
@@ -156,11 +156,11 @@ const rows=[
   ],
   [
     "war_dancer",
-    "Twin swords and a damage-boosting song for up to three allies.",
-    "Mixed offensive teams within support range.",
+    "Twin swords and a damage-boosting song for the whole party.",
+    "Mixed offensive teams, even in spread-out formations.",
     "Walled Courtyard, Narrow Bridge",
     "Isolation, redundant buffs and focus fire.",
-    "Open Field if allies spread out."
+    "Open Field when the support fighter is exposed."
   ],
   [
     "nightblade",
@@ -229,10 +229,10 @@ const rows=[
   [
     "warcaller",
     "Chants buff allies or ward them in defensive stance.",
-    "Mixed groups staying within support range.",
+    "Mixed groups that benefit from party-wide support.",
     "Narrow Bridge, Walled Courtyard",
     "Isolation, redundant buffs and focused attacks.",
-    "Open Field when separated from allies."
+    "Open Field when the support fighter is exposed."
   ],
   [
     "scrapbreaker",
@@ -307,7 +307,7 @@ function abilityEffect(a){
  case "focus":return "Improves ranged aim temporarily after standing still with clear sightlines.";
  case "sanctuary":return "Temporarily protects one threatened or impaired wounded ally from control."+range;
  case "blood_pact":return "Grants a threatened wounded melee ally temporary healing from clean direct melee damage, capped at "+pct(B.pactMaxHP)+" maximum HP per eligible heal."+range;
- case "support_buff":return "Temporarily "+(a.mode==="guard"?"wards":a.mode==="tempo"?"boosts attack and slow-attack recovery for":a.mode==="magic_tempo"?"boosts magical damage dealers and slow spell recovery for":"wards or boosts attack (depending on stance) for")+" up to "+a.maxTargets+" nearby "+(a.maxTargets===1?"ally":"allies")+"; stronger existing effects take priority."+range;
+ case "support_buff":return "Temporarily "+(a.mode==="guard"?"wards":a.mode==="tempo"?"boosts attack and slow-attack recovery for":a.mode==="magic_tempo"?"boosts attack and slow spell recovery for":"wards or boosts attack (depending on stance) for")+" all other living party members, regardless of distance; stronger existing effects take priority.";
  case "seal":return "Delays one ready or nearly ready ability per enemy in a cluster of two or three; recipient immunity limits repeated delays."+range;
  case "self_boon":return "Temporarily grants personal offensive power or protection, depending on stance and threat.";
  case "siege_charge":return "Charges against a close clustered target; releases a bounded area strike on a later action if that target remains alive and in reach, otherwise fizzles.";

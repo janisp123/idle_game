@@ -132,6 +132,8 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   if(!SUPPORTED_GROUP_COMBAT_RULES.includes(rules))throw new RangeError("Unknown group combat rules");
   if([4,5,6,7,8,9,10].includes(rules)&&![...players,...enemies].every(a=>a.classId&&validCombatAttributes(a.attributes)&&a.str===a.attributes.STR&&a.dex===a.attributes.DEX&&a.end===a.attributes.CON&&a.skill===a.classLevel))throw new RangeError("Invalid individual combat attributes");
   const actors=[...makeActors(players,"player",terrain,rules),...makeActors(enemies,"enemy",terrain,rules)];
+  // The encounter snapshot opts in; old freezes keep their original result.
+  if(levels.partyWideBuffs===true)for(const actor of actors)actor.partyWideBuffs=true;
   const raid=levels.raid,bonus=levels.playerBonus;
   if(raid){
     if(![4,5].includes(rules)||raid.version!==RAID_RULES_VERSION||enemies.length!==7)throw new RangeError("Invalid raid rules");
