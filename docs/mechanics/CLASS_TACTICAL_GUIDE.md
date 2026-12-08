@@ -285,4 +285,6 @@ Construct-themed hammer strike grants personal protection; no separate pet actor
 
 ## Party-wide stat buffs
 
-In new arena bouts, tower attempts and clan raids, dedicated support buffs reach every other living party member regardless of position or class. These effects do not stack over stronger existing buffs. Spell recovery bonuses still only affect spells. Damage, healing, durations, cooldowns and incidental effects on heals are unchanged. Frozen older encounters and the legacy personal raid retain their old rules.
+In new arena bouts, tower attempts and clan raids, dedicated support buffs reach every other living party member regardless of position or class. Buffs from different supports add together and expire independently. Recasts from the same fighter do not duplicate; combined ward mitigation is capped at 80% to prevent immunity. Spell recovery bonuses still only affect spells. Damage, healing, durations, cooldowns and incidental effects on heals are unchanged. Frozen older encounters and the legacy personal raid retain their old rules.
+
+The arena's Active party buffs line uses the current frozen round's effects. Percentages are the largest active attack or ward bonus on a living party member, not the sum across all players. The line clears in recovery and does not change combat or settlement.

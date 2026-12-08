@@ -2,7 +2,7 @@
 import { PHYSICAL_RULES,WEAPONS,TACTICS,seededRandom,fighter,wound,vitals,mobility,resolveStrike } from "./physical-actions.mjs?v=kits-001";
 import {COUNTERS,GROUP_COMBAT_RULES_VERSION,SUPPORTED_GROUP_COMBAT_RULES,tacticalActor,intactTank,tankPriorityActor,tankFirstTargets,geometryActor,engagementGeometry,RANGED_GEOMETRY_RULES_VERSION,terrainTileBlocked,terrainApproachFactor,ELIMINATION_RULES_VERSION,ELIMINATION_MAX_ROUNDS} from "./group-counter-rules.mjs";
 import {kitActor,pilotKit,mainClassSkill} from "./class-kits.mjs";
-import {prepareKitActor,expireKitEffects,markKitMovement,kitApproach,kitTargetDisrupted,rooted,silenced,incapacitated} from "./class-effects.mjs";
+import {prepareKitActor,expireKitEffects,markKitMovement,kitApproach,kitTargetDisrupted,rooted,silenced,incapacitated,partySupportReadout} from "./class-effects.mjs";
 import {tryKitAction} from "./class-ability-policy.mjs";
 import { coordinationChance } from "./teamwork.mjs?v=team-002";
 import {TACTIC_BALANCE,tacticActivation,validTacticSnapshot} from "./manager-tactics.mjs?v=manager-tactics-001";
@@ -171,7 +171,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   const height=Math.max(players.length,enemies.length),width=teamArenaWidth(terrain,rules),roll=seededRandom(seed),speedRoll=seededRandom((seed^0x85ebca6b)>>>0),
     initiative=seededRandom((seed^0x9e3779b9)>>>0),decision=seededRandom((seed^0x517cc1b7)>>>0);
   const tactical=seededRandom((seed^0x4f7b3241)>>>0);
-  const events=[];let round=0;
+  const events=[],buffTimeline=levels.includePartyBuffTimeline&&levels.partyWideBuffs===true?[partySupportReadout(actors)]:null;let round=0;
   const record=(a,b,type,extra={})=>{
     events.push({type,round,actor:a?.id??null,target:b?.id??null,damage:0,...extra,
       vitals:Object.fromEntries(actors.map(c=>[c.id,{...vitals(c),x:c.x,y:c.y,...([7,8,9,10].includes(c.groupCombatRules)?{control:{...c.controlEffects}}:{})}]))});
@@ -245,6 +245,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       resolveStrike(a,actual,{active,bow,distance:Math.min(2,distance(a,actual)),terrain,roll,speedRoll,record,
         interruptApproach:b=>{b.approach=0;},onBleed:(source,b)=>{b.bleedSource=source.id;}});
     }
+    if(buffTimeline)buffTimeline.push(partySupportReadout(actors));
   }
   const totals=side=>actors.filter(a=>a.side===side).reduce((r,a)=>({hp:r.hp+a.hp,maxHP:r.maxHP+a.maxHP,inflicted:r.inflicted+a.inflicted}),{hp:0,maxHP:0,inflicted:0});
   const p=totals("player"),e=totals("enemy"),timeout=p.hp>0&&e.hp>0;
@@ -255,5 +256,5 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   const reason=timeout?(elimination?"simulation_limit":"timeout"):"knockout";
   record(null,null,outcome,{reason});
   return {outcome,reason,rounds:Math.min(round-1,maxRounds),
-    events,survivors,participation:Object.fromEntries(actors.map(a=>[a.id,a.actions]))};
+    events,survivors,...(buffTimeline?{buffTimeline}:{}),participation:Object.fromEntries(actors.map(a=>[a.id,a.actions]))};
 }

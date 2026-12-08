@@ -277,7 +277,7 @@ const passives=Object.freeze({
  lifekeeper:"Improved healing, reduced personal impact.",
  wellspring:"Less movement loss from slows and longer control immunity.",
  bloodsage:"Supports melee sustain through Blood Pact and offensive healing.",
- runesage:"Stronger focused single-target blessings.",
+ runesage:"Stronger party blessings.",
  wardchanter:"Stronger protective songs, reduced personal impact.",
  war_dancer:"War Dance gives offensive buffs and shorter recovery on slow attacks.",
  hexchief:"Increased impact against enemies affected by a seal.",
@@ -307,7 +307,7 @@ function abilityEffect(a){
  case "focus":return "Improves ranged aim temporarily after standing still with clear sightlines.";
  case "sanctuary":return "Temporarily protects one threatened or impaired wounded ally from control."+range;
  case "blood_pact":return "Grants a threatened wounded melee ally temporary healing from clean direct melee damage, capped at "+pct(B.pactMaxHP)+" maximum HP per eligible heal."+range;
- case "support_buff":return "Temporarily "+(a.mode==="guard"?"wards":a.mode==="tempo"?"boosts attack and slow-attack recovery for":a.mode==="magic_tempo"?"boosts attack and slow spell recovery for":"wards or boosts attack (depending on stance) for")+" all other living party members, regardless of distance; stronger existing effects take priority.";
+ case "support_buff":return "Temporarily "+(a.mode==="guard"?"wards":a.mode==="tempo"?"boosts attack and slow-attack recovery for":a.mode==="magic_tempo"?"boosts attack and slow spell recovery for":"wards or boosts attack (depending on stance) for")+" all other living party members, regardless of distance; each support's buff adds to the others and expires separately.";
  case "seal":return "Delays one ready or nearly ready ability per enemy in a cluster of two or three; recipient immunity limits repeated delays."+range;
  case "self_boon":return "Temporarily grants personal offensive power or protection, depending on stance and threat.";
  case "siege_charge":return "Charges against a close clustered target; releases a bounded area strike on a later action if that target remains alive and in reach, otherwise fizzles.";
