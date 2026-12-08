@@ -4,7 +4,30 @@ export function prepareKitActor(a){
  if(!kitActor(a))return a;
  return {...a,kitReady:{primary:1,secondary:1},kitStationary:0,kitFocusUntil:0,kitSlowUntil:0,kitDisruptUntil:0,kitBraceUntil:0,kitTotemUntil:0,kitTotemMode:null,kitPactUntil:0,kitPactFraction:0,kitTempoUntil:0,kitSealUntil:0,kitSiege:null};
 }
+const PARTY_WARD_CAP=.80;
+export function applyPartySupport(target,source,mode,amount,round,duration){
+ target.partySupport??=new Map();
+ target.partySupport.set(source.id,{mode,amount,until:round+duration});
+}
+const sumPartySupport=(a,predicate,value)=>[...(a.partySupport?.values()??[])].reduce((sum,entry)=>sum+(predicate(entry)?value(entry):0),0);
+export const partyBuffPower=a=>(a.classBuff??0)+sumPartySupport(a,x=>x.mode!=="guard",x=>x.amount);
+export const partyGuardPower=a=>a.partySupport?.size?Math.min(PARTY_WARD_CAP,(a.classGuard??0)+sumPartySupport(a,x=>x.mode==="guard",x=>x.amount)):(a.classGuard??0);
+// Presentation uses the highest effective bonus on any living member, not
+// a sum across recipients. A caster's bonus counts once per recipient.
+export function partySupportReadout(actors,side="player"){
+ const values={attack:0,ward:0,tempo:0,spellTempo:0};
+ for(const a of actors){
+  if(a.side!==side||a.hp<=0||!a.partySupport?.size)continue;
+  const effects=[...a.partySupport.values()];
+  if(effects.some(x=>x.mode!=="guard"))values.attack=Math.max(values.attack,Math.round(partyBuffPower(a)*100));
+  if(effects.some(x=>x.mode==="guard"))values.ward=Math.max(values.ward,Math.round(partyGuardPower(a)*100));
+  values.tempo=Math.max(values.tempo,effects.filter(x=>x.mode==="tempo").length);
+  values.spellTempo=Math.max(values.spellTempo,effects.filter(x=>x.mode==="magic_tempo").length);
+ }
+ return values;
+}
 export function expireKitEffects(a,round){
+ for(const [id,entry] of a.partySupport??[])if(round>=entry.until)a.partySupport.delete(id);
  if(!kitActor(a))return;
  if([7,8,9,10].includes(a.groupCombatRules))for(const key of Object.keys(a.controlEffects??{}))if(round>=a.controlEffects[key]){delete a.controlEffects[key];if(a.controlStrength)delete a.controlStrength[key];}
  for(const key of ["kitFocusUntil","kitSlowUntil","kitDisruptUntil","kitBraceUntil","kitTotemUntil","kitPactUntil","kitTempoUntil","kitSealUntil"])if(round>=a[key])a[key]=0;
@@ -66,6 +89,7 @@ export function kitStrikeModifiers(a,b,attack,distance){
  if(b.classId==="forgecaller"&&plate&&attack.type!=="magic")m.impact*=1-B.forgePlateGuard*t;
  if(a.classId==="hexchief"&&b.kitSealUntil>0)m.impact*=1+(B.sealImpact-1)*s;
  if(a.kitTempoUntil>0&&attack.recovery>=3&&(!a.kitMagicTempo||attack.type==="magic"))m.recovery+=B.tempoRecovery;
+ if(attack.recovery>=3)m.recovery+=sumPartySupport(a,x=>x.mode==="tempo"||x.mode==="magic_tempo"&&attack.type==="magic",()=>B.tempoRecovery);
 
  if(attack.type==="magic"){
   if(a.classId==="flameweaver")m.impact*=B.flameImpact;

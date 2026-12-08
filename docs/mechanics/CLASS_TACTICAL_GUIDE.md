@@ -96,12 +96,12 @@ Strong direct healing for a wounded living ally; no revival.
 
 ## runesage
 
-Blesses a nearby ally with an offensive buff.
+Blesses the whole party with attack power or protection.
 
 - Strong against: Strong allied damage dealers.
 - Favourable terrain: Walled Courtyard, Narrow Bridge
 - Weak against: Direct pressure, isolation, redundant buffs.
-- Unfavourable terrain: Open Field when separated from allies.
+- Unfavourable terrain: Open Field when the support fighter is exposed.
 
 ## grovewarden
 
@@ -114,12 +114,12 @@ Wards a nearby ally and intercepts physical attacks.
 
 ## wardchanter
 
-Protective song wards up to three nearby allies.
+Protective song wards the whole party.
 
 - Strong against: Sustained damage against clustered allies.
 - Favourable terrain: Narrow Bridge, Gatehouse Chamber
 - Weak against: Burst before wards activate; needs allied damage.
-- Unfavourable terrain: Open Field if allies spread out.
+- Unfavourable terrain: Open Field when the support fighter is exposed.
 
 ## swiftblade
 
@@ -177,12 +177,12 @@ Shield-bearing attack weakens enemy damage.
 
 ## war_dancer
 
-Twin swords and a damage-boosting song for up to three allies.
+Twin swords and a damage-boosting song for the whole party.
 
-- Strong against: Mixed offensive teams within support range.
+- Strong against: Mixed offensive teams, even in spread-out formations.
 - Favourable terrain: Walled Courtyard, Narrow Bridge
 - Weak against: Isolation, redundant buffs and focus fire.
-- Unfavourable terrain: Open Field if allies spread out.
+- Unfavourable terrain: Open Field when the support fighter is exposed.
 
 ## nightblade
 
@@ -260,10 +260,10 @@ Ranged magical mace attack weakens and splashes enemies.
 
 Chants buff allies or ward them in defensive stance.
 
-- Strong against: Mixed groups staying within support range.
+- Strong against: Mixed groups that benefit from party-wide support.
 - Favourable terrain: Narrow Bridge, Walled Courtyard
 - Weak against: Isolation, redundant buffs and focused attacks.
-- Unfavourable terrain: Open Field when separated from allies.
+- Unfavourable terrain: Open Field when the support fighter is exposed.
 
 ## scrapbreaker
 
@@ -282,3 +282,9 @@ Construct-themed hammer strike grants personal protection; no separate pet actor
 - Favourable terrain: Gatehouse Chamber, Walled Courtyard
 - Weak against: Mobile ranged enemies; hybrid attack tradeoff.
 - Unfavourable terrain: Open Field against retreating opponents.
+
+## Party-wide stat buffs
+
+In new arena bouts, tower attempts and clan raids, dedicated support buffs reach every other living party member regardless of position or class. Buffs from different supports add together and expire independently. Recasts from the same fighter do not duplicate; combined ward mitigation is capped at 80% to prevent immunity. Spell recovery bonuses still only affect spells. Damage, healing, durations, cooldowns and incidental effects on heals are unchanged. Frozen older encounters and the legacy personal raid retain their old rules.
+
+The arena shows each team's active party buffs separately, using the same frozen round. Percentages are the largest active attack or ward bonus on a living party member, not the sum across all players. The line clears in recovery and does not change combat or settlement.

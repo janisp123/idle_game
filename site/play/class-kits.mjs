@@ -88,7 +88,7 @@ export const MAIN_CLASS_SKILLS=Object.freeze(Object.fromEntries(Object.entries({
  Assassin:basicStrike("basic_ambush","Ambush",1.20,"A stronger strike that briefly opens the enemy guard.",{effect:"open"}),
  Raider:basicStrike("basic_heavy_blow","Heavy Blow",1.35,"A heavy attack with longer recovery.",{recovery:3}),
  Monk:basicStrike("basic_rapid_fist","Rapid Fist",1.20,"A fast close-range strike.",{recovery:1}),
- Shaman:basicUtility("basic_war_blessing","War Blessing","support_buff","Strengthen or protect one nearby ally depending on stance.",{amount:.16,range:3,duration:3,maxTargets:1,mode:"stance"}),
+ Shaman:basicUtility("basic_war_blessing","War Blessing","support_buff","Strengthen or protect all other living party members depending on stance.",{amount:.16,range:3,duration:3,maxTargets:1,mode:"stance"}),
  Scavenger:basicStrike("basic_crushing_blow","Crushing Blow",1.20,"Strike and briefly open the enemy guard.",{effect:"open"}),
  Artisan:basicUtility("basic_reinforce","Reinforce","ward","Protect yourself when injured.",{amount:.18,threshold:.80})
 }).map(([id,ability])=>[id,Object.freeze(ability)])));

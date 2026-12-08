@@ -1,5 +1,6 @@
 // Compact arena view; no strike log, HP bar, reward mutation or scheduler.
-import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots} from "./arena-presentation.mjs?v=raid-001";
+import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine} from "./arena-presentation.mjs?v=raid-001";
+import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raceEmblem} from "./race-emblems.mjs";
 const NS="http://www.w3.org/2000/svg";
 const icons={
@@ -84,6 +85,11 @@ export function createArenaView(){
    if(key!==(preview?.key??""))preview=buildBattlePreview(s);
    const finished=reveal&&performance.now()<reveal.until?reveal.r:null;
    const p=finished?.preview??preview;show(p);
+   const boutMs=s?teamBoutMs(s):0;
+   for(const [id,side] of [["arenaBuffs","player"],["arenaEnemyBuffs","enemy"]]){
+    const buffs=$(id),line=activePartyBuffLine(p,s?.elapsedMs??0,boutMs,Boolean(finished),side);
+    if(buffs&&buffs.textContent!==line)buffs.textContent=line;
+   }
    const percent=finished?100:battlePercentage(s),phase=finished?"resolved":p?"calculating":"preparing";
    $("battleFighters").dataset.phase=phase;
    $("battleFighters").dataset.outcome=finished?.outcome??"";
