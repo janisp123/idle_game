@@ -1,0 +1,185 @@
+"""Synthetic browser journey. Run explicitly with Chromium installed."""
+import os
+from urllib.parse import urlsplit
+
+from django.test import LiveServerTestCase
+from playwright.sync_api import sync_playwright, expect
+
+from vigil_lab.tests import PASSWORD, account
+
+
+class AccountBrowserCheck(LiveServerTestCase):
+    def test_mobile_browser_resumes_real_game_save(self):
+        account("mobile-a@example.test")
+        account("mobile-b@example.test")
+        with sync_playwright() as runtime:
+            kwargs = {"headless": True}
+            if os.environ.get("CHROMIUM_PATH"):
+                kwargs["executable_path"] = os.environ["CHROMIUM_PATH"]
+            browser = runtime.chromium.launch(**kwargs)
+            first = browser.new_context(viewport={"width": 1200, "height": 900})
+            second = browser.new_context(**runtime.devices["Pixel 7"])
+
+            def check_game_discord(page):
+                label = page.locator(".vigil-discord > span")
+                expect(label).to_have_text("Game chat and discussions")
+                self.assertFalse(label.evaluate("el => Boolean(el.closest('a'))"))
+                link = page.get_by_role("link", name="Game chat and discussions on Discord (opens in a new tab)", exact=True)
+                expect(link).to_have_css("width", "36px")
+                expect(link).to_have_css("height", "36px")
+                expect(link).to_be_visible()
+                expect(link).to_have_attribute("href", "https://discord.gg/uuZut99uQ4")
+                expect(link).to_have_attribute("target", "_blank")
+                expect(link.locator("svg")).to_be_visible()
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
+            def check_account_theme(page):
+                expect(page.locator("main.vigil-auth")).to_have_css("background-color", "rgb(24, 38, 56)")
+                expect(page.locator("body")).to_have_css("font-size", "18px")
+                expect(page.locator('link[rel="icon"]')).to_have_attribute("href", "/lab-game/vigil-crest.svg")
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                button = page.get_by_role("button", name="Show password", exact=True)
+                expect(button).to_have_css("min-height", "48px")
+
+            signup_page = second.new_page()
+            self.assertEqual(signup_page.goto(self.live_server_url + "/accounts/signup/").status, 200)
+            check_account_theme(signup_page)
+            primary = signup_page.locator('input[name="password1"]')
+            confirmation = signup_page.locator('input[name="password2"]')
+            primary.fill(PASSWORD)
+            confirmation.fill(PASSWORD)
+            expect(primary).to_have_attribute("type", "password")
+            signup_page.get_by_role("button", name="Show password", exact=True).click()
+            expect(primary).to_have_attribute("type", "text")
+            expect(confirmation).to_have_attribute("type", "password")
+            expect(primary).to_have_value(PASSWORD)
+            signup_page.get_by_role("button", name="Hide password", exact=True).click()
+            expect(primary).to_have_attribute("type", "password")
+            signup_page.get_by_role("button", name="Show password confirmation", exact=True).click()
+            expect(confirmation).to_have_attribute("type", "text")
+            signup_page.close()
+
+            def login(context, email, page=None, keep_guest=False, snooze_rules=False):
+                page = page or context.new_page()
+                errors, assets = [], []
+                def log_response(response):
+                    path = urlsplit(response.url).path
+                    if response.request.resource_type == "script":
+                        media = response.headers.get("content-type", "").split(";")[0]
+                        if response.status >= 300 or media not in ("text/javascript", "application/javascript"):
+                            assets.append((path, response.status, media))
+                page.on("response", log_response)
+                page.on("pageerror", lambda error: errors.append(str(error)[:250]))
+                page.on("console", lambda message: errors.append(message.text[:250]) if message.type == "error" else None)
+                # Prove startup sync without relying on the regular 15 s upload.
+                page.add_init_script("""(() => {
+                    const set = window.setInterval.bind(window);
+                    window.setInterval = (fn, delay, ...args) =>
+                        location.pathname === "/account-lab/" && delay === 15000 ? 0 : set(fn, delay, ...args);
+                })()""")
+                response = page.goto(self.live_server_url + "/accounts/login/")
+                self.assertEqual(response.status, 200)
+                page.locator('input[name="login"]').fill(email)
+                password = page.locator('input[name="password"]')
+                password.fill(PASSWORD)
+                if context is second:
+                    check_account_theme(page)
+                    expect(password).to_have_attribute("type", "password")
+                    page.get_by_role("button", name="Show password", exact=True).click()
+                    expect(password).to_have_attribute("type", "text")
+                    expect(password).to_have_value(PASSWORD)
+                    page.get_by_role("button", name="Hide password", exact=True).click()
+                    expect(password).to_have_attribute("type", "password")
+                page.locator('button[type="submit"]').click()
+                page.wait_for_url("**/account-lab/")
+                rules = page.get_by_role("dialog", name="Fighting and upgrades")
+                expect(rules).to_be_visible()
+                expect(rules).to_contain_text("even while you’re offline")
+                expect(rules).to_contain_text("only apply while you’re logged in")
+                page.keyboard.press("Escape")
+                expect(rules).to_be_visible()
+                rules.get_by_role("button", name="Hide for 24 hours" if snooze_rules else "Close", exact=True).click()
+                expect(rules).not_to_be_visible()
+                frame = page.frame_locator("#game")
+                if keep_guest:
+                    page.get_by_role("button", name="Keep this run").click()
+                else:
+                    expect(page.get_by_role("button", name="Keep this run")).not_to_be_visible()
+                try:
+                    expect(frame.locator("[data-game-ready=true]")).to_be_attached(timeout=20000)
+                    expect(frame.locator("main.manager-shell")).to_be_visible()
+                except AssertionError as error:
+                    self.fail(f"{error}\nSynthetic browser errors: {errors[:8]}\nScript responses: {assets[:16]}")
+                return page, frame
+
+            desktop = first.new_page()
+            desktop.goto(self.live_server_url + "/")
+            expect(desktop.get_by_text("Log in to save progress")).to_be_visible()
+            frame = desktop.frame_locator("#game")
+            expect(frame.locator("[data-game-ready=true]")).to_be_attached(timeout=20000)
+            expect(frame.locator("main.manager-shell")).to_be_visible()
+            expect(frame.locator("#alphaTools")).not_to_be_visible()
+            expect(frame.locator(".manager-top")).not_to_be_visible()
+            expect(desktop.locator(".vigil-bar")).to_be_visible()
+            check_game_discord(desktop)
+            # A real user action changes the existing game snapshot.
+            if frame.locator("#loginReport[open]").count():
+                frame.locator("#loginReportDismiss").click()
+            frame.locator("#arenaPlayers button[data-arena-character=\"1\"]").click()
+            alternate = frame.locator('#raceChoice button:not([aria-pressed="true"])').first
+            race_id = alternate.get_attribute("data-choice")
+            self.assertRegex(race_id, r"^[a-z0-9-]+$")
+            choice = frame.locator(f'#raceChoice button[data-choice="{race_id}"]')
+            expect(choice).to_be_visible()
+            expect(choice).to_be_enabled()
+            choice_text = choice.inner_text()
+            choice.click()
+            expect(choice).to_have_attribute("aria-pressed", "true")
+            frame.get_by_role("button", name="Back", exact=True).click()
+            landing = desktop.get_by_text("Log in to save progress")
+            landing.click()
+            desktop.get_by_role("link", name="Log in", exact=True).click()
+            desktop, frame = login(first, "mobile-a@example.test", desktop, keep_guest=True)
+            if frame.locator("#loginReport[open]").count():
+                frame.locator("#loginReportDismiss").click()
+            frame.locator("#arenaPlayers button[data-arena-character=\"1\"]").click()
+            expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
+            frame.get_by_role("button", name="Back", exact=True).click()
+            expect(desktop.locator("#accountEmail")).not_to_be_visible()
+            desktop.locator("#accountPanel summary").click()
+            expect(desktop.locator("#accountEmail")).to_have_text("mobile-a@example.test")
+            desktop.locator("#playerName").fill("GoldWarden")
+            desktop.get_by_role("button", name="Set name").click()
+            expect(desktop.locator("#accountName")).to_have_text("GoldWarden")
+            expect(frame.locator("main.manager-shell")).to_be_visible()
+            expect(desktop.locator("#accountStatus")).to_contain_text("Saved to account", timeout=10000)
+            stored = desktop.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")
+            self.assertGreater(stored["revision"], 0)
+            self.assertIsNone(stored["snapshot"]["managerClock"])
+            self.assertIsNone(desktop.evaluate("localStorage.getItem('idle-game-manager-v2')"))
+            desktop.get_by_role("button", name="Log out").click()
+            desktop.wait_for_url("**/accounts/login/")
+            self.assertEqual(desktop.evaluate("fetch('/api/save/').then(r=>r.status)"), 401)
+
+            phone, frame = login(second, "mobile-a@example.test", snooze_rules=True)
+            check_game_discord(phone)
+            expect(phone.locator("#accountName")).to_have_text("GoldWarden")
+            expect(phone.locator("#accountEmail")).not_to_be_visible()
+            phone.locator("#accountPanel summary").click()
+            expect(phone.locator("#lockedPlayerName")).to_have_text("GoldWarden")
+            expect(phone.locator("#playerNameForm")).to_have_count(0)
+            self.assertTrue(phone.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+            phone.locator("#accountPanel summary").click()
+            recovered = phone.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")
+            self.assertGreaterEqual(recovered["revision"], stored["revision"])
+            self.assertEqual(recovered["snapshot"]["managerVersion"], stored["snapshot"]["managerVersion"])
+            if frame.locator("#loginReport[open]").count():
+                frame.locator("#loginReportDismiss").click()
+            frame.locator("#arenaPlayers button[data-arena-character=\"1\"]").click()
+            expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
+            frame.get_by_role("button", name="Back", exact=True).click()
+            phone.evaluate("sessionStorage.removeItem('vigil-sign-in-rules-closed')")
+            phone.reload()
+            expect(phone.locator("#signInRules")).to_be_attached()
+            expect(phone.locator("#signInRules")).not_to_be_visible()
+            browser.close()
