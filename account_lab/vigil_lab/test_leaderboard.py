@@ -32,6 +32,7 @@ class FightingLeaderboardTests(TestCase):
         self.client.force_login(tester)
         response = self.client.get("/leaderboard/")
         self.assertContains(response, "Fighting leaderboard")
+        self.assertContains(response, 'rel="icon" href="/lab-game/vigil-crest.svg"')
         self.assertEqual(response.context["ranks"], [("Bruiser", 60), ("Alpha", 40), ("Zulu", 40), ("Rookie", 2)])
         self.assertContains(response, "Bruiser")
         for value in ("@example.test", "UnlistedPlayer", "UnverifiedName", "never-rendered-fixture"):
