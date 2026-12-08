@@ -1,6 +1,7 @@
 // Read-only adapter. Real frozen team timeline remains the sole combat authority.
 import {teamCombatAtTime,teamWinPrize,teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {groupCombatAtTime,groupWinPrize,GROUP_TIMELINE_VERSION,GROUP_RECOVERY_MS} from "./battle-group-timeline.mjs?v=raid-001";
+import {teamArenaWidth} from "./team-combat.mjs?v=raid-001";
 import {RECRUIT_LEVELS} from "./battle-group.mjs?v=group-001";
 import {GROUP_CLASSES,RACE_LABELS,STAFF_LABEL} from "./battle-group-classes.mjs?v=group-001";
 import {COMBAT_LOADOUTS} from "./combat-skills.mjs?v=gear-a3";
@@ -24,11 +25,29 @@ function fighter(snapshot,v,index){
 export function buildBattlePreview(session){
   if(!session)return null;
   const group=session.timelineVersion===GROUP_TIMELINE_VERSION,r=group?groupCombatAtTime(session,session.elapsedMs,true):teamCombatAtTime(session),start=r.events[0].vitals;
-  return {key:battlePreviewKey(session),group,bout:r.bout,environment:{id:r.terrain.id,name:r.terrain.name},
-    players:Object.values(session.players).map((s,i)=>fighter(s,start["player:"+i],i)),
-    enemies:r.enemies.map((s,i)=>fighter(s,start["enemy:"+i],i)),
+  const players=Object.values(session.players).map((s,i)=>fighter(s,start["player:"+i],i));
+  const enemies=r.enemies.map((s,i)=>fighter(s,start["enemy:"+i],i));
+  const formation=[],names={};
+  if(group)for(const [side,team] of [["player",players],["enemy",enemies]])for(const f of team){
+    const id=side+":"+(f.number-1);
+    names[id]=(side==="player"?"Your fighter ":"Enemy fighter ")+f.number+(f.className?" ("+f.className+")":"");
+    formation.push({id,side,role:f.role});
+  }
+  return {key:battlePreviewKey(session),group,bout:r.bout,environment:{id:r.terrain.id,name:r.terrain.name},players,enemies,
+    ...(group?{board:{events:r.events,arenaMap:r.arenaMap,formation,names,
+      boardWidth:teamArenaWidth(r.terrain,session.groupCombatRules??1),boardHeight:Math.max(players.length,enemies.length)}}:{}),
     ...(r.buffTimeline?{buffTimeline:r.buffTimeline,enemyBuffTimeline:r.enemyBuffTimeline,recovering:r.outcome!=="victory"}:{}),outcome:r.outcome,reward:r.outcome==="victory"?(group?groupWinPrize(session):teamWinPrize(session)):0};
 }
+// Sample the real event timeline, not a second fight. Never show the verdict
+// event until settlement commits; after catch-up, sample the current bout only.
+export function liveArenaEventIndex(preview,elapsedMs,boutMs,committed=false){
+ const last=(preview?.board?.events.length??0)-1;
+ if(last<0||!(boutMs>0))return null;
+ if(committed||last===0)return last;
+ const duration=boutMs-(preview.recovering?GROUP_RECOVERY_MS:0);
+ return Math.min(last-1,Math.floor((elapsedMs%boutMs)/duration*last));
+}
+
 export function activePartyBuffLine(p,elapsedMs,boutMs,finished=false,side="player"){
  const timeline=side==="enemy"?p?.enemyBuffTimeline:p?.buffTimeline;
  if(finished||!timeline?.length||!(boutMs>0))return "None active";

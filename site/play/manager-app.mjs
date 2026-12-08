@@ -6,7 +6,7 @@ import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
 import {GUEST_SAVE_KEY} from "./manager-save-key.mjs";
 import {MANAGER_SAVE_KEY,MANAGER_CLOCK_KEY,RETIRED_MANAGER_KEYS} from "./manager-migration.mjs?v=individual-stats-001";
 import {ITEM_GRADES} from "./smith.mjs?v=gear-a3";
-import {createArenaFightHistory} from "./arena-fight-history.mjs?v=arena-roles-001";
+import {createArenaFightHistory} from "./arena-fight-history.mjs?v=arena-live-001";
 import {createArenaView} from "./arena-view.mjs?v=raid-002";
 import {createRaidView} from "./raid-view.mjs?v=raid-002";
 import {cloneRewardGrade} from "./clone-opponents.mjs?v=npc-parity-001";

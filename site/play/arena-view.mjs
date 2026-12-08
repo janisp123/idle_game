@@ -1,6 +1,7 @@
 import {arenaRoleIcon} from "./arena-role-icons.mjs";
-// Compact arena view; no strike log, HP bar, reward mutation or scheduler.
-import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine} from "./arena-presentation.mjs?v=raid-001";
+// Live Arena draws from the existing bout clock and preview. No scheduler or reward mutation.
+import {createArenaBoard} from "./arena-replay.mjs";
+import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine,liveArenaEventIndex} from "./arena-presentation.mjs?v=raid-001";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raceEmblem} from "./race-emblems.mjs";
 const NS="http://www.w3.org/2000/svg";
@@ -60,7 +61,8 @@ function rosterSlot(slot){
  return card;
 }
 export function createArenaView(){
- let preview=null,shownKey="",reveal=null,last=null;
+ const board=$("arenaLiveBoard"),renderer=createArenaBoard(board);
+ let preview=null,shownKey="!",reveal=null;
  const show=(p)=>{
   const key=p?.key??"";
   if(shownKey===key)return;shownKey=key;
@@ -68,24 +70,26 @@ export function createArenaView(){
   $("arenaEnemies").replaceChildren(...arenaRosterSlots(p,"enemies").map(rosterSlot));
   $("arenaEnvironmentIcon").replaceChildren(...(p?[icon(p.environment.id)]:[]));
   $("arenaEnvironment").textContent=p?.environment.name??"—";
+  $("arenaLiveGrid").hidden=!p?.board;
+  if(p?.board){renderer.open(p.board);board.dataset.bout=p.bout;}
+  else{renderer.close();delete board.dataset.bout;delete board.dataset.frame;}
  };
  return {
   committed(before,out,entry=false){
-   const old=before?.combatSession;
-   const prior=old?(preview?.key===battlePreviewKey(old)?preview:buildBattlePreview(old)):null;
-   const r=committedBattleResult(before,out,prior);
-   if(!r)return;
-   last=r;
-   reveal=!entry&&r.preview?{r,until:performance.now()+(old?.timelineVersion===5?1000:2000)}:null;
-   const label=r.outcome?battleLabels[r.outcome]:r.victories+" W · "+r.defeats+" L · "+r.doubleDeaths+" D";
-   $("battleResult").textContent="Last: "+label+(r.coins?" · +"+r.coins+" coins":"");
+   if(entry){reveal=null;return;}
+   const old=before?.combatSession,r=committedBattleResult(before,out,preview);
+   if(r)reveal=r.preview?{r,until:performance.now()+(old?.timelineVersion===5?1000:2000)}:null;
   },
   render(state){
    const s=state.combatSession,key=battlePreviewKey(s);
    if(key!==(preview?.key??""))preview=buildBattlePreview(s);
    const finished=reveal&&performance.now()<reveal.until?reveal.r:null;
    const p=finished?.preview??preview;show(p);
-   const boutMs=s?teamBoutMs(s):0;
+   const boutMs=s?teamBoutMs(s):0, index=liveArenaEventIndex(p,s?.elapsedMs??0,boutMs,Boolean(finished));
+   if(index!==null){
+    renderer.draw(index);
+    if(board.dataset.frame!==String(index))board.dataset.frame=index;
+   }
    for(const [id,side] of [["arenaBuffs","player"],["arenaEnemyBuffs","enemy"]]){
     const buffs=$(id),line=activePartyBuffLine(p,s?.elapsedMs??0,boutMs,Boolean(finished),side);
     if(buffs&&buffs.textContent!==line)buffs.textContent=line;
@@ -94,11 +98,11 @@ export function createArenaView(){
    $("battleFighters").dataset.phase=phase;
    $("battleFighters").dataset.outcome=finished?.outcome??"";
    $("battleCalculation").value=percent;$("battlePercent").textContent=percent+"%";
-   const status=finished?battleLabels[finished.outcome]:p?"Calculating result…":"Preparing";
+   const status=finished?battleLabels[finished.outcome]:p?.board?"In battle":p?"Calculating result…":"Preparing";
    if($("battleEvent").textContent!==status)$("battleEvent").textContent=status;
    const reward=$("arenaReward");reward.hidden=!finished?.coins;
    if(finished?.coins)reward.replaceChildren(token("coin","Coins earned "+finished.coins,"+"+finished.coins));
   },
-  reset(){preview=null;shownKey="!";reveal=null;last=null;$("battleResult").textContent="No completed battles yet.";}
+  reset(){preview=null;shownKey="!";reveal=null;show(null);}
  };
 }
