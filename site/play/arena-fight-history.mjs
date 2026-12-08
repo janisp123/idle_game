@@ -3,6 +3,9 @@
 import {groupCombatAtTime,GROUP_BOUT_MS} from "./battle-group-timeline.mjs?v=raid-001";
 import {GROUP_CLASSES,RACE_LABELS} from "./battle-group-classes.mjs?v=group-001";
 import {CLASS_KITS,MAIN_CLASS_SKILLS,pilotKit} from "./class-kits.mjs";
+import {teamArenaWidth} from "./team-combat.mjs?v=raid-001";
+import {createArenaReplay} from "./arena-replay.mjs";
+export {arenaReplayFrame} from "./arena-replay.mjs";
 import {frozenMainClassLevel} from "./fighter-unlocks.mjs";
 const LIMIT=10,PAGE_SIZE=25;
 const human=s=>String(s??"").replaceAll("_"," ");
@@ -46,7 +49,7 @@ export function readArenaFight({session,index}){
   const finalHit=result.events.slice(0,-1).reverse().find(e=>e.damage>0&&e.target?.startsWith(result.outcome==="victory"?"enemy:":"player:")&&e.vitals[e.target]?.hp===0);
   explanation=who+" won by knocking out every opponent."+(finalHit?" In round "+finalHit.round+", "+names[finalHit.actor]+" knocked out "+names[finalHit.target]+".":"");
  }else explanation="Draw: neither team had a fighter left standing.";
- return {...result,names,skills,formation,explanation};
+ return {...result,names,skills,formation,explanation,boardWidth:teamArenaWidth(result.terrain,session.groupCombatRules??1),boardHeight:Math.max(Object.keys(session.players).length,result.enemies.length)};
 }
 const pct=n=>Math.round(n*100)+"%";
 const decimal=n=>Math.round(n*10)/10;
@@ -89,7 +92,10 @@ export function fightEventText(e,names,skills=abilities,previous){
 export function createArenaFightHistory(){
  const $=id=>document.getElementById(id);
  let recent=[],opened=null,page=0;
- const dialog=$("arenaFightDialog");
+ const dialog=$("arenaFightDialog"),replay=createArenaReplay($,(event,fight,index)=>{
+  const {strike,...action}=event;
+  return fightEventText(action,fight.names,fight.skills,fight.events[index-1]);
+ });
  function drawTeam(side){
   const rows=opened.formation.filter(f=>f.side===side);
   const front=(side==="player"?Math.max:Math.min)(...rows.map(f=>f.x));
@@ -119,7 +125,8 @@ export function createArenaFightHistory(){
   $("arenaFightWhy").textContent=opened.explanation;
   $("arenaFightPlayerFormation").replaceChildren(...drawTeam("player"));
   $("arenaFightEnemyFormation").replaceChildren(...drawTeam("enemy"));
-  $("arenaFightFormation").open=true;
+  $("arenaFightFormation").open=false;
+  $("arenaFightText").open=false;replay.open(opened);
   dialog.scrollTop=0;drawPage();dialog.showModal();
  }
  function drawList(){
@@ -134,7 +141,7 @@ export function createArenaFightHistory(){
  $("arenaFightLatest").addEventListener("click",()=>{if(recent[0])open(recent[0]);});
  $("arenaFightPrev").addEventListener("click",()=>{if(page>0){page--;drawPage();}});
  $("arenaFightNext").addEventListener("click",()=>{if(opened&&(page+1)*PAGE_SIZE<opened.events.length){page++;drawPage();}});
- dialog.addEventListener("close",()=>{opened=null;$("arenaFightEvents").replaceChildren();});
+ dialog.addEventListener("close",()=>{opened=null;replay.close();$("arenaFightEvents").replaceChildren();});
  return {commit(reports){const next=recentArenaFights(recent,reports);if(next!==recent){recent=next;drawList();}},
   reset(){recent=[];drawList();if(dialog.open)dialog.close();}};
 }

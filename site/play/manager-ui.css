@@ -104,3 +104,27 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 .fight-formations ul{padding-inline-start:1.2rem}
 .fight-formations li{margin-block:.45em;overflow-wrap:anywhere}
 .fight-formations li span{display:block;font-size:.875rem}
+
+.arena-replay-entry{display:flex;justify-content:center}
+.arena-replay{margin-block:.65rem 1rem}
+.arena-replay-legend{font-size:.875rem;line-height:1.55}
+.arena-replay-legend span{white-space:nowrap}
+.arena-replay-legend span:nth-child(3){color:#ff9797}
+.arena-replay-legend span:nth-child(4){color:#a1efb8}
+#arenaReplayBoard{display:block;width:100%;height:auto;max-height:52dvh;background:#191d25;border:1px solid #718197;box-sizing:border-box}
+.arena-replay-tile{stroke:#697587;stroke-width:.35}
+.arena-replay-tile.light-tile{fill:#344458}
+.arena-replay-tile.dark-tile{fill:#202b3a}
+[data-vigil-theme="grim"] .arena-replay-tile.light-tile{fill:#4a3c35}
+[data-vigil-theme="grim"] .arena-replay-tile.dark-tile{fill:#302722}
+.arena-replay-token{transition:transform 180ms ease-out}
+.arena-replay-token.knocked-out{opacity:.42}
+.arena-replay-label,.arena-replay-amount{text-anchor:middle;font:700 13px system-ui,sans-serif;pointer-events:none}
+.arena-replay-label{fill:#fff}
+.arena-replay-amount{paint-order:stroke;stroke:#10151d;stroke-width:3}
+.arena-replay-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:.3rem;margin-block:.6rem}
+.arena-replay-controls button{min-height:44px}
+#arenaReplayStep{display:block;text-align:center}
+#arenaReplaySeek{width:100%;box-sizing:border-box}
+#arenaReplayCaption{min-height:2.5em}
+@media(prefers-reduced-motion:reduce){.arena-replay-token{transition:none}}
