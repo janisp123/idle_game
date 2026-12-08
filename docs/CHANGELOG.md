@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-08 — ARENA-OPPONENT-CARD-001 (dot)
+
+Owner requested opening the enemy roster cards like the player cards. The modal uses the displayed fight's frozen enemy levels and equipped weapon and armour; generated enemies have no persistent XP to display. Same Back control; no new API, storage, history, account access or combat computation.
+
 ## 2026-12-08 — ARENA-PROGRESS-OFF-001 STARTED (dot)
 
 Owner requested removing the Progress tab in its entirety, including past-fight and login reports, and disabling their work. Keep the current board and per-fighter progress with a Back button. Base `af42686`. Stop collecting replay ranges and formatting Progress reports, isolate the shared board from the archived replay UI, keep settlement and save checks intact, and verify both phone and desktop. No account or rules changes.

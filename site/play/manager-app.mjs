@@ -10,7 +10,7 @@ import {cloneRewardGrade} from "./clone-opponents.mjs?v=npc-parity-001";
 import {ALPHA_TOOLS_ENABLED,alphaTime,parseAlphaClock,setAlphaSpeed,advanceAlphaClock,alphaMaxStats,alphaGrantCoins,ALPHA_DAY_MS} from "./alpha-tools.mjs?v=individual-stats-001";
 
 import {activeGroupIds} from "./battle-group.mjs?v=group-001";
-import {renderGroupProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
+import {renderGroupProgress,renderArenaOpponentProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {GROUP_ARENAS} from "./arenas.mjs?v=bal-002";
 import {preferenceUnlockAt} from "./arena-preferences.mjs";
 const accountLab=window.parent!==window&&location.pathname==="/lab-game/index.html";
@@ -22,18 +22,25 @@ const savedLabel=guestPlay?"Guest progress · not saved to an account":"Saved lo
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB");
 let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),blocked=false;
 const now=()=>alphaTime(clock,Date.now());
-let inspectedCharacter=0;
+let inspectedCharacter=0,inspectedTeam="arenaPlayers";
 function showFighterProgress(number){
  const group=state?.battleGroup,id=group&&activeGroupIds(group)[number-1];
  if(!id)return;
- inspectedCharacter=number;
+ inspectedTeam="arenaPlayers";inspectedCharacter=number;
  renderGroupProgress($("arenaFighterProgress"),group,id);
  $("arenaFighterDialog").showModal();
 }
+function showOpponentProgress(details){
+ if(!details)return;
+ inspectedTeam="arenaEnemies";inspectedCharacter=details.number;
+ renderArenaOpponentProgress($("arenaFighterProgress"),details);
+ $("arenaFighterDialog").showModal();
+}
 $("arenaFighterDialog").addEventListener("close",()=>{
- $("arenaPlayers").querySelector('[data-arena-character="'+inspectedCharacter+'"]')?.focus({preventScroll:true});
+ if($("arenaFighterDialog").open)return;
+ $(inspectedTeam).querySelector('[data-arena-character="'+inspectedCharacter+'"]')?.focus({preventScroll:true});
 });
-const arenaView=createArenaView(showFighterProgress);
+const arenaView=createArenaView(showFighterProgress,showOpponentProgress);
 import {towerProgress,TOWER_ATTEMPT_MS} from "./endless-tower.mjs";
 const raidView=createRaidView(level=>choose((s,t)=>startArenaRaid(s,level,t)));
 const editor=createGroupEditor((id,c)=>choose((s,t)=>chooseArenaClass(s,id,c.race,c.mainClass,c.id,t)),(id,stance)=>choose((s,t)=>chooseArenaStance(s,id,stance,t)));

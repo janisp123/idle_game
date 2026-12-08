@@ -500,11 +500,22 @@ try{
         single:body.querySelectorAll(".stat-section").length===1,overflow:dialog.scrollWidth-dialog.clientWidth};
        close.click();return {...data,closed:!dialog.open,returnsFocus:document.activeElement===button};};
       return {cards:cards.length,cardsFit:cards.every(c=>c.getBoundingClientRect().height>=44),first:read(cards[0]),second:read(cards[1]),
-        noEnemyButton:!$("arenaEnemies").querySelector("button"),unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
-    assert.equal(fighterProgress.cards,7);assert.ok(fighterProgress.cardsFit&&fighterProgress.noEnemyButton&&fighterProgress.unchanged);
+        opponentCards:$("arenaEnemies").querySelectorAll("button").length,unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
+    assert.equal(fighterProgress.cards,7);assert.equal(fighterProgress.opponentCards,7);assert.ok(fighterProgress.cardsFit&&fighterProgress.unchanged);
     for(const [i,d] of [fighterProgress.first,fighterProgress.second].entries()){
       assert.match(d.heading,new RegExp(" "+(i+1)+" · "));assert.equal(d.back,"Back");assert.equal(d.dialogHeading,"Character progress");assert.ok(d.open&&d.closed&&d.returnsFocus&&d.single&&d.classXP&&d.hasGear&&d.overflow<=2);
     }
+    const enemyProgress=await evaluate(`(()=>{const $=id=>document.getElementById(id),
+      button=$("arenaEnemies").querySelector("button"),dialog=$("arenaFighterDialog"),body=$("arenaFighterProgress"),
+      old=localStorage.getItem(${JSON.stringify(managerKey)});
+      button.focus();button.querySelector(".arena-fighter-icons").click();
+      const rank=button.querySelector(".group-class-label").textContent.split(" · ").at(-1);
+      const data={open:dialog.open,enemy:body.querySelector("[data-arena-opponent]")?.dataset.arenaOpponent,
+       level:body.textContent.includes("Class Lv "+rank),gear:!!body.querySelector("[data-gear-grade]"),
+       noInventedXP:!body.querySelector("progress"),fit:dialog.scrollWidth<=dialog.clientWidth+2};
+      dialog.querySelector("form button").click();
+      return {...data,back:document.activeElement===button,unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
+    assert.deepEqual(enemyProgress,{open:true,enemy:"1",level:true,gear:true,noInventedXP:true,fit:true,back:true,unchanged:true});
     await evaluate(`Date.now=()=>${fixedNow+25000}`);
     await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"live Arena advances before settlement");
     const midway=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard"),s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {

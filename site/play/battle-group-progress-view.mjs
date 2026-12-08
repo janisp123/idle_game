@@ -20,6 +20,16 @@ const gear=i=>{
  if(grade)label.dataset.gearGrade=grade;
  return label;
 };
+export function renderArenaOpponentProgress(host,r){
+ const row=n("div");row.className="stat-section";row.dataset.arenaOpponent=String(r.number);
+ const head=n("div");head.className="line";
+ head.append(n("strong",r.number+" · "+r.name),n("span","Class Lv "+r.classLevel));
+ const weapon=n("p");weapon.append(r.weapon.name+" · ",gear(r.weapon.item));
+ const armour=n("p");armour.append("Armour");
+ for(const p of r.armour)armour.append(" · "+title(p.slot)+": ",p.item?gear(p.item):n("span","Unequipped"));
+ row.append(head,n("p","Enemy team · Fight "+r.bout),n("p",[r.race,title(r.role),r.characterLevel!==null?"Character Lv "+r.characterLevel:null].filter(Boolean).join(" · ")),weapon,armour);
+ host.replaceChildren(row);
+}
 export function renderGroupProgress(host,group,selected=null){
  host.replaceChildren(...groupProgressRows(group).filter(r=>selected===null||r.id===selected).map(r=>{
   const d=n("div");d.className="stat-section";const head=n("div");head.className="line";

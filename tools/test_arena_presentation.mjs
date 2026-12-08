@@ -238,3 +238,18 @@ test("Arena keeps fighter progress and Back with no Progress tab or past-fight U
  assert.match(html,/id="arenaFighterHeading">Character progress</);
  assert.doesNotMatch(html,/id="(?:progressPanel|arenaFightList|arenaFightDialog|loginReport|progressFeed)"/);
 });
+
+test("enemy details are the displayed bout's actual levels and equipment, not simulated XP",async()=>{
+ const {arenaOpponentDetails}=await import("../site/play/arena-presentation.mjs");
+ const session=newArenaManager(1800000000000,true).combatSession;
+ const preview=buildBattlePreview(session),enemy=groupCombatAtTime(session).enemies[0],details=arenaOpponentDetails(preview,1);
+ assert.equal(details.number,1);
+ assert.equal(details.bout,preview.bout);
+ assert.equal(details.name,preview.enemies[0].className);
+ assert.equal(details.characterLevel,enemy.recruitLevel);
+ assert.equal(details.classLevel,enemy.classLevel);
+ assert.deepEqual(details.weapon.item,enemy.trainingKit.equipment[enemy.loadout]);
+ for(const p of details.armour)assert.deepEqual(p.item,enemy.trainingKit.equipment[p.slot+":"+p.family]??null);
+ assert.ok(!("xp" in details)&&!("account" in details));
+ assert.equal(arenaOpponentDetails(preview,2),null);
+});
