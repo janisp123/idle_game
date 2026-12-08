@@ -1,3 +1,4 @@
+import {arenaTile} from "./arena-tactics.mjs";
 // Display only. Every position and arrow is derived from the completed fight's
 // event snapshots. No new combat, random choices, or saved replay state.
 export function arenaReplayFrame(events,requested){
@@ -19,6 +20,7 @@ const svg=(name,attrs={})=>{
  for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
  return el;
 };
+const tileStyle=kind=>kind==="tree"?"fill:#274537":kind==="wall"?"fill:#575968":kind==="mud"?"fill:#64543b":"";
 const center=p=>({x:(p.x+.5)*TILE,y:(p.y+.5)*TILE});
 function drawArrow({kind,from,to,amount}){
  const a=center(from),b=center(to),color=colors[kind],same=a.x===b.x&&a.y===b.y;
@@ -84,7 +86,7 @@ export function createArenaReplay(get,caption){
    }
    for(let y=0;y<fight.boardHeight;y++)for(let x=0;x<fight.boardWidth;x++){
     tiles.append(svg("rect",{x:x*TILE,y:y*TILE,width:TILE,height:TILE,
-     class:"arena-replay-tile "+((x+y)%2?"dark-tile":"light-tile")}));
+     class:"arena-replay-tile "+((x+y)%2?"dark-tile":"light-tile"),...(fight.arenaMap?{style:tileStyle(arenaTile(fight.arenaMap,x,y))}:{})}));
    }
    for(const fighter of fight.formation){
     const player=fighter.side==="player",number=Number(fighter.id.split(":")[1])+1;

@@ -1,3 +1,4 @@
+import {ARENA_TACTICS_VERSION} from "./arena-tactics.mjs";
 import {tacticSnapshots,awardTacticPractice,activateTactics} from "./manager-tactics.mjs?v=manager-tactics-001";
 import { APPRENTICE_BALANCE, apprenticeProgress, MASTER_CONSENT_VERSION, normalizeMasterConsent } from "./apprentice.mjs?v=auto-master-001";
 import { previewAutoEquipment, AUTO_EQUIPMENT_AT, MAX_AUTO_EQUIPMENT_PURCHASES } from "./auto-equipment.mjs?v=auto-master-001";
@@ -491,12 +492,12 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
    for(const k of arenaFields)totals[k]+=old[k];
   }
   const factor=teamBoutMs(session)/GROUP_BOUT_MS;
-  session=startGroupSession(group,shared,teamwork.level,(state.settledAtMs+remaining)>>>0,{coinRemainder:(session.coinRemainder??0)*factor,teamworkRemainder:(session.teamworkRemainder??0)*factor,rules:online?rules:GROUP_COMBAT_RULES_VERSION,partyWideBuffs:online&&state.arenaOnly===true,bonus:online?bonus:null,...(online&&arenaFavorites!==undefined?{arenaFavorites}:{})});
+  session=startGroupSession(group,shared,teamwork.level,(state.settledAtMs+remaining)>>>0,{coinRemainder:(session.coinRemainder??0)*factor,teamworkRemainder:(session.teamworkRemainder??0)*factor,rules:online?rules:GROUP_COMBAT_RULES_VERSION,partyWideBuffs:online&&state.arenaOnly===true,arenaTactics:online&&state.arenaOnly?ARENA_TACTICS_VERSION:undefined,bonus:online?bonus:null,...(online&&arenaFavorites!==undefined?{arenaFavorites}:{})});
   elapsedMs-=remaining;
  }
- if(!session)session=startGroupSession(group,shared,teamwork.level,state.settledAtMs>>>0,{rules,bonus,partyWideBuffs:state.arenaOnly===true,...(arenaFavorites!==undefined?{arenaFavorites}:{}),...(clanBuild?{clanSnapshot:clanBuild}:{})});
+ if(!session)session=startGroupSession(group,shared,teamwork.level,state.settledAtMs>>>0,{rules,bonus,partyWideBuffs:state.arenaOnly===true,arenaTactics:state.arenaOnly?ARENA_TACTICS_VERSION:undefined,...(arenaFavorites!==undefined?{arenaFavorites}:{}),...(clanBuild?{clanSnapshot:clanBuild}:{})});
  const run=ms=>{
-  const key=JSON.stringify(["group",session.seed,session.players,session.recruitment??null,session.stanceGate??null,session.staffEquipment??null,session.teamworkLevel,session.rank.grade,session.groupCombatRules??1,session.raidBonus??null,session.arenaFavorites??null,session.clanSnapshot??null,session.partyWideBuffs??null]);
+  const key=JSON.stringify(["group",session.seed,session.players,session.recruitment??null,session.stanceGate??null,session.staffEquipment??null,session.teamworkLevel,session.rank.grade,session.groupCombatRules??1,session.raidBonus??null,session.arenaFavorites??null,session.clanSnapshot??null,session.partyWideBuffs??null,session.arenaTactics??null]);
   if(outcomeCaches&&!outcomeCaches.has(key))outcomeCaches.set(key,new Map());
   const frozen=session,r=settleGroupSession(session,ms,outcomeCaches?.get(key));
   if(r.bouts&&state.arenaOnly)fightRanges.push({session:frozen,first:r.session.prizeCursor-Math.min(10,r.bouts),end:r.session.prizeCursor});
@@ -517,7 +518,7 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
   const oldRatio=groupCoinRatio(session);
   const refreshPlayers=online||!state.arenaOnly;
   const frozenPlayers=refreshPlayers?{players:desired,staffEquipment:true,teamworkLevel:teamwork.level,...(recruitmentEnabled(group)?{recruitment:true}:{})}:stanceGate===undefined?{}:{stanceGate};
-  session={...rest,...frozenPlayers,...(online?{groupCombatRules:rules,...(state.arenaOnly?{partyWideBuffs:true}:{}),...(arenaFavorites!==undefined?{arenaFavorites:[...arenaFavorites]}:{})}:{}),...([4,5,6,7,8,9,10].includes(online?rules:session.groupCombatRules)&&bonus?{raidBonus:bonus}:{})};
+  session={...rest,...frozenPlayers,...(online?{groupCombatRules:rules,...(state.arenaOnly?{partyWideBuffs:true,arenaTactics:ARENA_TACTICS_VERSION}:{}),...(arenaFavorites!==undefined?{arenaFavorites:[...arenaFavorites]}:{})}:{}),...([4,5,6,7,8,9,10].includes(online?rules:session.groupCombatRules)&&bonus?{raidBonus:bonus}:{})};
   if(online&&clanBuild){session={...session,clanSnapshot:clanBuild};session.coinRemainder=Math.floor(session.coinRemainder*groupCoinRatio(session)/oldRatio);}
   elapsedMs-=remaining;
  }

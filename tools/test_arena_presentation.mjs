@@ -126,3 +126,73 @@ test("visual replay follows real coordinates and distinguishes damage, healing, 
  assert.equal(heal.arrows[0].amount,5);assert.equal(heal.positions["player:0"].hp,17);
  assert.equal(arenaReplayFrame(events,999).index,3);
 });
+
+test("tactical arena separates obstruction from range and keeps the central lane open",async()=>{
+ const {arenaTile,clearArenaLine,inArenaReach,arenaAttackRange}=await import("../site/play/arena-tactics.mjs");
+ const forest={width:12,height:7,id:"dense_forest"},marsh={...forest,id:"marshland"};
+ const a={x:4,y:1},b={x:7,y:1};
+ assert.equal(arenaTile(forest,5,1),"tree");
+ assert.equal(clearArenaLine(forest,a,b),false);
+ assert.equal(inArenaReach(marsh,a,b,3),true);
+ assert.equal(inArenaReach(marsh,a,b,2),false);
+ assert.equal(clearArenaLine(forest,{x:4,y:3},{x:7,y:3}),true);
+ assert.equal(arenaAttackRange({ranged:false}),1);
+ assert.equal(arenaAttackRange({ranged:true}),3);
+});
+
+test("new frozen Arena bouts use the two edges; old snapshots still replay under their old rules",()=>{
+ const now=1800000000000,s=newArenaManager(now,true),session=s.combatSession;
+ const current=groupCombatAtTime(session,0);
+ assert.ok(current.arenaMap);
+ const {arenaTactics,...old}=session;
+ const prior=groupCombatAtTime(old,0);
+ assert.equal(prior.arenaMap,undefined);
+ const tiles=Object.entries(current.events[0].vitals);
+ assert.equal(Math.min(...tiles.filter(([id])=>id.startsWith("player:")).map(([,v])=>v.x)),0);
+ assert.equal(Math.max(...tiles.filter(([id])=>id.startsWith("enemy:")).map(([,v])=>v.x)),current.arenaMap.width-1);
+ assert.ok(current.events.some(e=>e.damage>0));
+ assert.equal(readArenaFight({session,index:0}).outcome,current.outcome);
+});
+test("taunts favor two in a 3×3 area, skip immune targets, and prioritize threats singly",async()=>{
+ const {arenaTauntTargets,arenaTargetValue}=await import("../site/play/arena-tactics.mjs");
+ const map={id:"open_field",width:12,height:7};
+ const tank={id:"t",role:"tank",x:4,y:3,hp:100,maxHP:100};
+ const foe=(id,x,y,role="melee",hp=100)=>({id,x,y,role,hp,maxHP:100});
+ const healer=foe("ally",2,3,"healer");
+ const a=foe("a",3,2),b=foe("b",5,4),c=foe("c",2,3);
+ assert.deepEqual(arenaTauntTargets(tank,[b,c,a],[healer],map,1).map(e=>e.id),["a","b"]);
+ a.tauntImmuneUntil=5;
+ assert.deepEqual(arenaTauntTargets(tank,[a,b,c],[healer],map,1).map(e=>e.id),["c"]);
+ const mage=foe("caster",5,3,"mage"),enemyTank=foe("enemy-tank",4,4,"tank");
+ const attacker=foe("archer",4,3,"ranged"),v=x=>arenaTargetValue(attacker,x,[],[mage,enemyTank],()=>true,0);
+ assert.ok(v(mage)>v(enemyTank));
+});
+
+test("both sides use legal strikes and heals on every zone's tactical grid",async()=>{
+ const {GROUP_ARENAS}=await import("../site/play/arenas.mjs");
+ const {arenaGap,inArenaReach,solidArenaTile}=await import("../site/play/arena-tactics.mjs");
+ const {initialBattleGroup,groupSnapshots,GROUP_IDS,selectGroupClass}=await import("../site/play/battle-group.mjs");
+ const {GROUP_CLASSES}=await import("../site/play/battle-group-classes.mjs");
+ const {resolveTeamBattle}=await import("../site/play/team-combat.mjs");
+ const group=GROUP_IDS.reduce((g,id,i)=>{
+  const c=GROUP_CLASSES[["oathkeeper","nightblade","longshot","flameweaver","lifekeeper","wardchanter","spiritcaller"][i]];
+  return selectGroupClass(g,id,c.race,c.mainClass,c.id);
+ },initialBattleGroup());
+ const roster=Object.values(groupSnapshots(group,{difficulty:5,str:20,dex:20,end:20,skill:30},10));
+ const seen=new Set();
+ for(const map of GROUP_ARENAS){
+  const r=resolveTeamBattle(roster,roster,7231,map,{player:1,enemy:1,groupCombatRules:10,arenaTactics:1,partyWideBuffs:true});
+  assert.ok(r.events.some(e=>e.damage>0),map.id+" must permit engagement");
+  for(const e of r.events){
+   const a=e.vitals[e.actor],b=e.vitals[e.target];
+   seen.add(e.type);
+   if(e.type==="engage")for(const v of Object.values(e.vitals))assert.equal(solidArenaTile(r.arenaMap,v.x,v.y),false,map.id);
+   if(a&&b&&e.type==="heal")assert.ok(inArenaReach(r.arenaMap,a,b,3),map.id+" heal");
+   if(a&&b&&["hit","finisher","miss","block","parry","dodge"].includes(e.type)){
+    const role=roster[Number((e.type==="dodge"?e.target:e.actor).split(":")[1])]?.role;
+    assert.ok(inArenaReach(r.arenaMap,a,b,["tank","melee"].includes(role)?1:3),map.id+" "+role+" "+e.type+" gap "+arenaGap(a,b));
+   }
+  }
+ }
+ for(const type of ["taunt","taunt_expired","heal","hit"])assert.ok(seen.has(type),type);
+});

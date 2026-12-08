@@ -80,7 +80,7 @@ export function fightEventText(e,names,skills=abilities,previous){
  if(moved)details.push("column "+(before.x+1)+", lane "+(before.y+1)+" → column "+(after.x+1)+", lane "+(after.y+1));
  const verb=({hit:"hit",miss:"missed",finisher:"landed a critical hit on",heal:"healed",buff:"buffed",
   ward:"protected",dodge:"dodged",intercept:"intercepted",approach:moved?"moved toward":"tried to close in on",
-  retreat:"backed away from",bleed:"made bleed",splash:"dealt splash damage to"})[e.type]??action;
+  retreat:"backed away from",taunt:"taunted",taunt_expired:"no longer taunts",bleed:"made bleed",splash:"dealt splash damage to"})[e.type]??action;
  let sentence;
  if(e.type==="block"||e.type==="parry")sentence=target+" "+(e.type==="block"?"blocked":"parried")+" "+actor;
  else if(e.type==="engage")sentence="Both teams took their starting positions";
