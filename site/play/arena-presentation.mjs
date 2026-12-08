@@ -27,14 +27,15 @@ export function buildBattlePreview(session){
   return {key:battlePreviewKey(session),group,bout:r.bout,environment:{id:r.terrain.id,name:r.terrain.name},
     players:Object.values(session.players).map((s,i)=>fighter(s,start["player:"+i],i)),
     enemies:r.enemies.map((s,i)=>fighter(s,start["enemy:"+i],i)),
-    ...(r.buffTimeline?{buffTimeline:r.buffTimeline,recovering:r.outcome!=="victory"}:{}),outcome:r.outcome,reward:r.outcome==="victory"?(group?groupWinPrize(session):teamWinPrize(session)):0};
+    ...(r.buffTimeline?{buffTimeline:r.buffTimeline,enemyBuffTimeline:r.enemyBuffTimeline,recovering:r.outcome!=="victory"}:{}),outcome:r.outcome,reward:r.outcome==="victory"?(group?groupWinPrize(session):teamWinPrize(session)):0};
 }
-export function activePartyBuffLine(p,elapsedMs,boutMs,finished=false){
- if(finished||!p?.buffTimeline?.length||!(boutMs>0))return "None active";
+export function activePartyBuffLine(p,elapsedMs,boutMs,finished=false,side="player"){
+ const timeline=side==="enemy"?p?.enemyBuffTimeline:p?.buffTimeline;
+ if(finished||!timeline?.length||!(boutMs>0))return "None active";
  const inside=elapsedMs%boutMs,duration=boutMs-(p.recovering?GROUP_RECOVERY_MS:0);
  if(inside>=duration)return "None active";
- const index=Math.min(p.buffTimeline.length-1,Math.floor(inside/duration*p.buffTimeline.length));
- const {attack,ward,tempo,spellTempo}=p.buffTimeline[index];
+ const index=Math.min(timeline.length-1,Math.floor(inside/duration*timeline.length));
+ const {attack,ward,tempo,spellTempo}=timeline[index];
  return [attack?"Attack +"+attack+"% max":"",ward?"Ward "+ward+"% max":"",tempo?"Attack tempo ×"+tempo:"",spellTempo?"Spell tempo ×"+spellTempo:""].filter(Boolean).join(" · ")||"None active";
 }
 // Presentation slots only: never add placeholder objects to combat snapshots.
