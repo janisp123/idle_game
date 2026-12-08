@@ -135,7 +135,7 @@ function perform(a,b,actors,round,ability,weapon,ctx){
    if(a.partyWideBuffs){
     applyPartySupport(x,a,mode,amount,round,duration);
     if(mode==="tempo"||mode==="magic_tempo")record(x,"tempo",{until:round+duration});
-    record(x,guard?"ward":"buff",{magnitude:guard?partyGuardPower(x):partyBuffPower(x),until:round+duration});
+    record(x,guard?"ward":"buff",{magnitude:guard?partyGuardPower(x):partyBuffPower(x),contribution:amount,until:round+duration});
     continue;
    }
    kitStatus(x,key,until,amount,round,duration);

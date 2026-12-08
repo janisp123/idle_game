@@ -6,6 +6,7 @@ import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
 import {GUEST_SAVE_KEY} from "./manager-save-key.mjs";
 import {MANAGER_SAVE_KEY,MANAGER_CLOCK_KEY,RETIRED_MANAGER_KEYS} from "./manager-migration.mjs?v=individual-stats-001";
 import {ITEM_GRADES} from "./smith.mjs?v=gear-a3";
+import {createArenaFightHistory} from "./arena-fight-history.mjs";
 import {createArenaView} from "./arena-view.mjs?v=raid-002";
 import {createRaidView} from "./raid-view.mjs?v=raid-002";
 import {cloneRewardGrade} from "./clone-opponents.mjs?v=npc-parity-001";
@@ -24,7 +25,7 @@ let analyticsScope="all",lastAnalytics=null,lastAnalyticsScope=null;
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB"),title=s=>s[0].toUpperCase()+s.slice(1);
 let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),feed=[],loginLines=[],loginSummary="No return rewards yet.",blocked=false;
 const now=()=>alphaTime(clock,Date.now());
-const arenaView=createArenaView();
+const arenaView=createArenaView(),fightHistory=createArenaFightHistory();
 import {towerProgress,TOWER_ATTEMPT_MS} from "./endless-tower.mjs";
 const raidView=createRaidView(level=>choose((s,t)=>startArenaRaid(s,level,t)));
 const editor=createGroupEditor((id,c)=>choose((s,t)=>chooseArenaClass(s,id,c.race,c.mainClass,c.id,t)),(id,stance)=>choose((s,t)=>chooseArenaStance(s,id,stance,t)));
@@ -98,7 +99,7 @@ function savedClock(raw){
 function commit(out,entry=false,newClock=clock){
  if(blocked)throw Error("Save cannot be read. Original data retained.");
  const current=managerStorage.getItem(saveKey);
- if(current!==stored){const newer=retireTestClan(readArenaManager(current));if(!newer)throw Error("Save changed in another tab");const nextClock=savedClock(current);state=newer;arenaView.reset();stored=current;clock=nextClock;lastVisible=false;render();return false;}
+ if(current!==stored){const newer=retireTestClan(readArenaManager(current));if(!newer)throw Error("Save changed in another tab");const nextClock=savedClock(current);state=newer;arenaView.reset();fightHistory.reset();stored=current;clock=nextClock;lastVisible=false;render();return false;}
  const savedState=retireTestClan(out.state);
  const serialized=JSON.stringify({...savedState,managerClock:newClock});
  if(!out.state.arenaOnly||!readArenaManager(serialized))throw Error("Candidate save failed validation");
@@ -106,7 +107,7 @@ function commit(out,entry=false,newClock=clock){
  // No separate clock write: quota failure leaves both old values intact.
  managerStorage.setItem(saveKey,serialized);stored=serialized;
  const before=state,opening=state?.coins??0;state=savedState;clock=newClock;
- arenaView.committed(before,out,entry);publish(out,entry,opening);render();text("saveStatus",savedLabel);return true;
+ arenaView.committed(before,out,entry);fightHistory.commit(out.reports);publish(out,entry,opening);render();text("saveStatus",savedLabel);return true;
 }
 function settleForAction(){return lastVisible&&document.visibilityState!=="hidden"?settleArenaLive(state,now()):enterArena(state,now());}
 function choose(action){enqueue(()=>{if(!state||blocked)return;if(!lastVisible){if(!commit(enterArena(state,now()),true))return;}const out=action(state,now());if(commit(out))lastVisible=document.visibilityState!=="hidden";});}
@@ -121,7 +122,7 @@ $("alphaCoins").addEventListener("click",()=>alpha(s=>{const r=alphaGrantCoins(s
 $("alphaMaxStats").addEventListener("click",()=>alpha(s=>{return alphaMaxStats(s,"none",s.settledAtMs,Math.random,"none");},"Six-month benchmark applied to selected character attributes and equipment."));
 $("alphaDay").addEventListener("click",()=>alpha(s=>{const c=advanceAlphaClock(clock,Date.now(),ALPHA_DAY_MS);return {...enterArena(s,alphaTime(c,Date.now())),clock:c,entry:true};},"24 hours simulated."));
 $("alphaSpeed").addEventListener("click",()=>alpha(s=>({state:s,clock:setAlphaSpeed(clock,Date.now(),clock?.speed===10?1:10)}),"Test speed changed."));
-$("alphaReset").addEventListener("click",()=>{if(!accountLab&&confirm("Reset this manager save?"))enqueue(()=>{stored=managerStorage.getItem(saveKey);blocked=false;feed=[];loginLines=[];editor.reset();arenaView.reset();$("progressFeed").replaceChildren();const t=Date.now();commit(enterArena(newArenaManager(t,true),t),false,null);});});
+$("alphaReset").addEventListener("click",()=>{if(!accountLab&&confirm("Reset this manager save?"))enqueue(()=>{stored=managerStorage.getItem(saveKey);blocked=false;feed=[];loginLines=[];editor.reset();arenaView.reset();fightHistory.reset();$("progressFeed").replaceChildren();const t=Date.now();commit(enterArena(newArenaManager(t,true),t),false,null);});});
 function tick(){if(document.visibilityState==="hidden"){lastVisible=false;return;}enqueue(()=>{if(!state||blocked)return;const out=settleForAction();if(commit(out,!lastVisible))lastVisible=true;});}
 document.addEventListener("visibilitychange",()=>{lastVisible=false;if(document.visibilityState!=="hidden")tick();});
 window.addEventListener("pagehide",()=>{lastVisible=false;});

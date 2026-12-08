@@ -478,7 +478,7 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
  let group=normalizeRecruitChoices(state.battleGroup),teamwork=state.teamwork,session=state.combatSession,old=null,clan=state.alphaClan,clanDonation=0;
  const contribute=(wins,units,ratio,carry=0)=>{if(!clan)return;const r=applyClanRewards(clan,wins,units,ratio,carry);clan=r.clan;clanDonation+=r.donated;};
  const legacyContribution=r=>{if(r.coins>0){if(r.victories!==1)throw new Error("Expected a single legacy payout");contribute(1,r.coins,1);}};
- const totals=Object.fromEntries(arenaFields.map(k=>[k,0])),practiceMs=Object.fromEntries(GROUP_IDS.map(id=>[id,0])),groupAnalytics=[];
+ const totals=Object.fromEntries(arenaFields.map(k=>[k,0])),practiceMs=Object.fromEntries(GROUP_IDS.map(id=>[id,0])),groupAnalytics=[],fightRanges=[];
  const shared=desiredArenaPlayer(state),rules=state.arenaOnly?10:GROUP_COMBAT_RULES_VERSION;
  const arenaFavorites=state.arenaOnly?(state.arenaPreferences?.favorites??[]):undefined;
  const clanBuild=state.arenaOnly?clanSnapshot(state.alphaClan):null;
@@ -498,7 +498,8 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
  const run=ms=>{
   const key=JSON.stringify(["group",session.seed,session.players,session.recruitment??null,session.stanceGate??null,session.staffEquipment??null,session.teamworkLevel,session.rank.grade,session.groupCombatRules??1,session.raidBonus??null,session.arenaFavorites??null,session.clanSnapshot??null,session.partyWideBuffs??null]);
   if(outcomeCaches&&!outcomeCaches.has(key))outcomeCaches.set(key,new Map());
-  const r=settleGroupSession(session,ms,outcomeCaches?.get(key));
+  const frozen=session,r=settleGroupSession(session,ms,outcomeCaches?.get(key));
+  if(r.bouts&&state.arenaOnly)fightRanges.push({session:frozen,first:r.session.prizeCursor-Math.min(10,r.bouts),end:r.session.prizeCursor});
   contribute(r.victories,r.rewardUnits,r.rewardRatio,session.coinRemainder);
   group=awardGroupPractice(group,session.players,r.practiceMs);teamwork=awardTeamwork(teamwork,recruitmentEnabled(group)?Math.min(r.teamworkXP,teamworkRequiredXP(teamwork.level))*RECRUIT_ARENA_TEAMWORK_RATE:r.teamworkXP);session=r.session;
   for(const k of arenaFields)totals[k]+=r[k];
@@ -506,7 +507,7 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
   if(r.bouts){groupAnalytics.push(r.analytics);if(online){if(r.bouts!==1)throw new Error("Rank advances only at a completed live bout");session={...session,rank:advanceGroupRank(session.rank,r.victories?"victory":r.defeats?"defeat":"double_death")};}}
  };
  const result=()=>({...totals,session,battleGroup:group,teamwork,practiceMs,...(clan?{alphaClan:clan,clanDonation}:{}),expertise:old?.expertise??state.expertise,autoFight:state.autoFight,
-  ...(old?.team?{team:old.team,managerTactics:old.managerTactics}:{}),...(old?.analytics?{analytics:old.analytics}:{}),...(groupAnalytics.length?{groupAnalytics}:{})});
+  ...(old?.team?{team:old.team,managerTactics:old.managerTactics}:{}),...(old?.analytics?{analytics:old.analytics}:{}),...(groupAnalytics.length?{groupAnalytics}:{}),...(fightRanges.length?{fightRanges}:{})});
  const bonusChanged=[4,5,6,7,8,9,10].includes(session.groupCombatRules)&&JSON.stringify(session.raidBonus??null)!==JSON.stringify(bonus);
  if(online||bonusChanged||!state.arenaOnly&&(JSON.stringify(session.players)!==JSON.stringify(desired)||session.teamworkLevel!==teamwork.level)){
   const remaining=(GROUP_BOUT_MS-session.elapsedMs%GROUP_BOUT_MS)%GROUP_BOUT_MS;

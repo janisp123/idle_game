@@ -64,3 +64,23 @@ test("the two parties display distinct active effects and clear at battle end",(
  assert.equal(activePartyBuffLine(p,100,10000,false,"enemy"),"Ward 22% max · Spell tempo ×1");
  assert.equal(activePartyBuffLine(p,100,10000,true,"enemy"),"None active");
 });
+import {groupCombatAtTime,GROUP_BOUT_MS} from "../site/play/battle-group-timeline.mjs";
+import {newArenaManager,enterArenaWithoutTestClan,settleArenaLive} from "../site/play/arena-manager.mjs";
+import {recentArenaFights,fightEventText,readArenaFight} from "../site/play/arena-fight-history.mjs";
+
+test("recent arena fights keep the last ten actual completions, including offline",()=>{
+ const now=1800000000000,s=newArenaManager(now,true),random=()=>.5;
+ const partial=settleArenaLive(s,now+5000,random);
+ assert.deepEqual(recentArenaFights([],partial.reports),[]);
+ const returned=enterArenaWithoutTestClan(partial.state,now+12*GROUP_BOUT_MS+5000,random);
+ const last=recentArenaFights([],returned.reports);
+ assert.equal(last.length,10);
+ assert.deepEqual(last.map(x=>x.index),[11,10,9,8,7,6,5,4,3,2]);
+ const fight=readArenaFight(last[0]),actual=groupCombatAtTime(s.combatSession,11*GROUP_BOUT_MS);
+ assert.deepEqual(fight.events,actual.events);
+ assert.equal(fight.outcome,actual.outcome);
+});
+test("fight text shows the buff caster, recipient, named ability and expiry",()=>{
+ const names={"player:0":"Your fighter 1 (Shaman)","player:1":"Your fighter 2 (Knight)"};
+ assert.match(fightEventText({round:2,actor:"player:0",target:"player:1",type:"buff",ability:"basic_war_blessing",magnitude:.27,contribution:.16,until:5},names),/Your fighter 1 \(Shaman\).*Your fighter 2 \(Knight\).*War Blessing.*16% from this fighter.*27% total.*round 5/);
+});
