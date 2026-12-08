@@ -5,7 +5,7 @@ import {teamCombatAtTime,startTeamSession,settleTeamSession} from "../site/play/
 import {newManagerGame} from "../site/play/manager-lanes.mjs";
 import {desiredArenaTeam} from "../site/play/engine.mjs";
 import {ARENAS} from "../site/play/arenas.mjs";
-import {buildBattlePreview,battlePercentage,battlePreviewKey,committedBattleResult} from "../site/play/arena-presentation.mjs";
+import {buildBattlePreview,battlePercentage,battlePreviewKey,committedBattleResult,activePartyBuffLine} from "../site/play/arena-presentation.mjs";
 function fixture(seed=73){
  const s=newManagerGame(0),session=startTeamSession(desiredArenaTeam(s),s.teamwork.level,seed);
  return {...s,combatSession:{...session,elapsedMs:BOUT_MS-1000}};
@@ -39,4 +39,20 @@ test("aggregated absence reports cannot be assigned to one frozen roster",()=>{
  const actual=committedBattleResult(old,{state:{...old,combatSession:r.session},reports:[{arena:r}]},p);
  assert.equal(actual.bouts,2);assert.equal(actual.preview,null);assert.equal(actual.outcome,null);
  assert.equal(actual.coins,r.coins);
+});
+
+test("active party buff line follows the frozen round and clears during recovery",()=>{
+ const p={recovering:true,buffTimeline:[
+  {attack:0,ward:0,tempo:0,spellTempo:0},
+  {attack:25,ward:0,tempo:1,spellTempo:0},
+  {attack:42,ward:25,tempo:2,spellTempo:1},
+  {attack:16,ward:0,tempo:0,spellTempo:0},
+ ]};
+ assert.equal(activePartyBuffLine(p,0,10000),"None active");
+ assert.equal(activePartyBuffLine(p,2500,10000),"Attack +25% max · Attack tempo ×1");
+ assert.equal(activePartyBuffLine(p,5000,10000),"Attack +42% max · Ward 25% max · Attack tempo ×2 · Spell tempo ×1");
+ assert.equal(activePartyBuffLine(p,7000,10000),"Attack +16% max");
+ assert.equal(activePartyBuffLine(p,9000,10000),"None active");
+ assert.equal(activePartyBuffLine(p,5000,10000,true),"None active");
+ assert.equal(activePartyBuffLine(null,5000,10000),"None active");
 });

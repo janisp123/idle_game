@@ -19,6 +19,17 @@ test("new arena-only game earns only fighting effort, experience and actual priz
  assert.deepEqual(readManagerGame(JSON.stringify(n)),n);
  assert.throws(()=>assignManagerWork(n,"mining"),/retired/);
 });
+test("party buff rules start at the next bout boundary, not during frozen catch-up",()=>{
+ const active=settleManagerLive(newArenaManager(now),now+5000,rand).state;
+ const old=structuredClone(active);
+ delete old.combatSession.partyWideBuffs;
+ assert.ok(readManagerGame(JSON.stringify(old)));
+ assert.equal(settleManagerLive(old,now+6000,rand).state.combatSession.partyWideBuffs,undefined);
+ assert.equal(settleManagerOffline(old,now+9000,rand).state.combatSession.partyWideBuffs,undefined);
+ const next=settleManagerLive(old,now+10001,rand).state;
+ assert.equal(next.combatSession.partyWideBuffs,true);
+ assert.deepEqual(readManagerGame(JSON.stringify(next)),next);
+});
 test("migration preserves frozen bout, coins, earned stats, gear, analytics and historical skill levels; no resource conversion",()=>{
  let old=settleManagerLive(newBattleGroupManager(now),now+5000,rand).state;
  old={...old,coins:1234,items:{...old.items,hide:99},skills:{...old.skills,hunting:{level:9,xp:xpToNextLevel(9)}}};

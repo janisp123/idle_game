@@ -1,3 +1,4 @@
+import {partyBuffPower,partyGuardPower,partySupportReadout} from "../site/play/class-effects.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {GROUP_CLASSES,GROUP_CLASS_IDS} from "../site/play/battle-group-classes.mjs";
@@ -75,7 +76,7 @@ test("pilot kits use independent cooldowns, a single action and deterministic le
 });
 
 import {fighter} from "../site/play/physical-actions.mjs";
-import {prepareClassActor,classWeapon} from "../site/play/battle-group-actions.mjs";
+import {prepareClassActor,classWeapon,expireClassEffects} from "../site/play/battle-group-actions.mjs";
 import {prepareKitActor,expireKitEffects,kitStrikeModifiers,kitControlAllowed,kitApproach,kitPactHeal,kitControlDuration} from "../site/play/class-effects.mjs";
 import {tryKitAction} from "../site/play/class-ability-policy.mjs";
 const meleeBatch=["blademaster","linebreaker","ragebreaker","ironfist","scrapbreaker"];
@@ -310,4 +311,48 @@ test("individual attribute effort is additive, isolated, monotone, and bounded b
  const archer=awardCharacterEffort(zero,"longshot",hour*100),mage=awardCharacterEffort(zero,"galescourge",hour*100);
  assert.ok(archer.DEX>archer.INT&&mage.INT>mage.DEX);
  assert.throws(()=>awardCharacterEffort(zero,"longshot",-1));assert.throws(()=>awardCharacterEffort(zero,"longshot",Number.MAX_SAFE_INTEGER));assert.throws(()=>characterAttributes("invalid",zero));assert.equal(validCharacterEffort({...zero,END:0}),false);
+});
+
+test("party-wide support reaches living teammates of every role regardless of distance",()=>{
+ const roles=["wardchanter","oathkeeper","lifekeeper","frostweaver","longshot","blademaster","ragebreaker"],snap=roster(roles);
+ const mk=(i,side="player")=>prepareKitActor(prepareClassActor({...fighter(snap[i],side),groupCombatRules:3,id:side+":"+i,x:i*4,y:i,kitRound:1,activeTactic:"defensive",retreats:2,approach:0}));
+ const party=snap.map((_,i)=>mk(i)),caster=party[0],foe=mk(0,"enemy"),events=[];
+ foe.x=30;party[6].hp=0;party[2].classGuard=.38;
+ const actors=[...party,foe],ctx={terrain:ARENAS[0],roll:()=>.5,speedRoll:()=>1,record:(x,y,type,extra={})=>events.push({x,y,type,...extra}),intercept:(x,y)=>y,move:()=>false};
+ caster.partyWideBuffs=true;
+ assert.ok(tryKitAction(caster,foe,actors,1,classWeapon(caster),ctx));
+ assert.deepEqual(events.filter(x=>x.type==="ward").map(x=>x.y.id),["player:1","player:2","player:3","player:4","player:5"]);
+ assert.equal(caster.classGuard,0);
+ assert.equal(foe.classGuard,0);
+ assert.equal(party[6].classGuard,0);
+ assert.equal(party[2].classGuard,.38);
+ assert.ok(partyGuardPower(party[5])>0);
+ assert.ok(partyGuardPower(party[2])>.38);
+ expireKitEffects(party[5],4);
+ assert.equal(partyGuardPower(party[5]),0);
+ const attacking=roster(["warcaller",...roles.slice(1)]);
+ const chant=prepareKitActor(prepareClassActor({...fighter(attacking[0],"player"),groupCombatRules:3,id:"caster",x:0,y:0,kitRound:1,activeTactic:"aggressive",retreats:2,approach:0}));
+ chant.partyWideBuffs=true;
+ chant.kitReady.primary=2;
+ events.length=0;
+ assert.ok(tryKitAction(chant,foe,[chant,...party.slice(1),foe],1,classWeapon(chant),ctx));
+ assert.deepEqual(events.filter(x=>x.type==="buff").map(x=>x.y.id),["player:1","player:2","player:3","player:4","player:5"]);
+ assert.equal(chant.classBuff,0);
+ assert.equal(foe.classBuff,0);
+});
+
+test("two support casters stack, expire separately and do not duplicate on recast",()=>{
+ const roles=["warcaller","warcaller","lifekeeper","frostweaver","longshot","blademaster","ragebreaker"],snap=roster(roles);
+ const mk=(i,side="player")=>prepareKitActor(prepareClassActor({...fighter(snap[i],side),partyWideBuffs:true,groupCombatRules:3,id:side+":"+i,x:i*4,y:i,kitRound:1,activeTactic:"aggressive",retreats:2,approach:0}));
+ const party=snap.map((_,i)=>mk(i)),foe=mk(0,"enemy"),[first,second,ally]=party;
+ foe.x=30;const ctx={terrain:ARENAS[0],roll:()=>.5,speedRoll:()=>1,record:()=>{},intercept:(x,y)=>y,move:()=>false};
+ const use=(caster,round)=>{caster.recovery=0;caster.kitReady.primary=99;caster.kitReady.secondary=round;return tryKitAction(caster,foe,[...party,foe],round,classWeapon(caster),ctx);};
+ assert.ok(use(first,1));
+ const single=partyBuffPower(ally);assert.ok(single>0);
+ assert.ok(use(second,2));assert.equal(partyBuffPower(ally),single*2);
+ assert.equal(partySupportReadout([...party,foe]).attack,Math.round(single*2*100));
+ assert.equal(use(first,3),false);
+ assert.equal(partyBuffPower(ally),single*2);
+ expireKitEffects(ally,5);assert.equal(partyBuffPower(ally),single);
+ expireKitEffects(ally,6);assert.equal(partyBuffPower(ally),0);
 });
