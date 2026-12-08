@@ -118,7 +118,7 @@ export function vitals(target) {
 
 
 // Shared physical strike. Geometry and turn policy belong to the caller.
-export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,speedRoll,record,interruptApproach,onBleed=()=>{}}){
+export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,speedRoll,record,interruptApproach,onBleed=()=>{},explainStrikes=false}){
   const attack = actor.counter && actor.shield.hp > 0 ? BASH : active;
   const kit=kitStrikeModifiers(actor,target,attack,distance);
   const counter = actor.counter;
@@ -188,11 +188,16 @@ export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,spe
     if(actor.role==="support")matchup*=COUNTERS.supportAttack;
     if(actor.role==="summoner")matchup*=COUNTERS.summonerAttack;
   }
-  const classScale=(attack.damageScale??1)*matchup*kit.impact*(1+partyBuffPower(actor))*(1-(actor.classWeaken??0))*(1-partyGuardPower(target));
+  const attackBuff=partyBuffPower(actor),ward=partyGuardPower(target),weaken=actor.classWeaken??0;
+  const classScale=(attack.damageScale??1)*matchup*kit.impact*(1+attackBuff)*(1-weaken)*(1-ward);
   const impact = Math.max(1, Math.round(base * classScale * shotImpact * (vital ? 1+Math.max(0,.65+kit.crit+(equipped?activePiece.critDamage:0)-intactArmourSum(target,"critReduction")) : 1) *
     (block ? blockImpact : parry ? (kit.parryImpact??0.35) : 1) *
     (1 - Math.min(80, materialProtection) / 100) /
     (1+resistance*(1-penetration)) * statMagicDamageFactor(target,attack.type) * combatDamageFactor(actor,target,attack) - flatGuard(target) * GUARD.flatReduction));
+  const strike=explainStrikes?{base,impact,attackBuff,ward,weaken,matchup,shotImpact,
+    protection:Math.min(80,materialProtection),armourGradeFactor:1/(1+resistance*(1-penetration)),
+    defense:block?blockImpact:parry?(kit.parryImpact??.35):1,critical:vital,brokenWeapon:!intact,
+    constrained:attack.move==="swing"&&constriction>0}:null;
   const damage = wound(actor, target, impact);
   const broken = [];
   if (block && wear(target.shield, attack.type === "blunt" ? 24 : 5)) broken.push("shield");
@@ -222,7 +227,7 @@ export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,spe
     target.recovery=Math.max(target.recovery,TACTICS.reachInterruptTurns);
   }
   record(actor, target, block ? "block" : parry ? "parry" : vital ? "finisher" : "hit",
-    { damage, move: attack.move, broken, defenseSkill: block ? "shield_block" : parry ? "blade_guard" : null });
+    { damage, move: attack.move, broken, defenseSkill: block ? "shield_block" : parry ? "blade_guard" : null,...(strike?{strike}:{}) });
   if(!block&&!parry&&attack.type!=="magic"&&!attack.ranged){
     const healing=kitPactHeal(actor,damage,actor.kitRound??1);
     if(healing)record(actor,actor,"heal",{healing,fromDamage:damage,source:"blood_pact"});

@@ -77,10 +77,34 @@ test("recent arena fights keep the last ten actual completions, including offlin
  assert.equal(last.length,10);
  assert.deepEqual(last.map(x=>x.index),[11,10,9,8,7,6,5,4,3,2]);
  const fight=readArenaFight(last[0]),actual=groupCombatAtTime(s.combatSession,11*GROUP_BOUT_MS);
- assert.deepEqual(fight.events,actual.events);
+ assert.deepEqual(fight.events.map(({strike,...event})=>event),actual.events);
  assert.equal(fight.outcome,actual.outcome);
 });
 test("fight text shows the buff caster, recipient, named ability and expiry",()=>{
  const names={"player:0":"Your fighter 1 (Shaman)","player:1":"Your fighter 2 (Knight)"};
  assert.match(fightEventText({round:2,actor:"player:0",target:"player:1",type:"buff",ability:"basic_war_blessing",magnitude:.27,contribution:.16,until:5},names),/Your fighter 1 \(Shaman\).*Your fighter 2 \(Knight\).*War Blessing.*16% from this fighter.*27% total.*round 5/);
+});
+
+test("battle details derives winner, formation and damage from the frozen fight",()=>{
+ const now=1800000000000,s=newArenaManager(now,true);
+ const entry={session:s.combatSession,index:0},fight=readArenaFight(entry);
+ const regular=groupCombatAtTime(s.combatSession,0);
+ assert.equal(fight.outcome,regular.outcome);
+ assert.deepEqual(fight.survivors,regular.survivors);
+ assert.deepEqual(fight.events.map(({strike,...event})=>event),regular.events);
+ assert.match(fight.explanation,/won|Draw/);
+ const first=regular.events[0].vitals;
+ for(const f of fight.formation){
+  assert.deepEqual([f.x,f.y],[first[f.id].x,first[f.id].y]);
+  assert.equal(f.damage,regular.events.filter(e=>e.actor===f.id).reduce((n,e)=>n+e.damage,0));
+ }
+ const hit=fight.events.find(e=>e.damage>0&&e.strike);
+ assert.ok(hit,"report should record actual strike factors");
+ assert.match(fightEventText(hit,fight.names,fight.skills),/base impact|blocked|parried|critical/);
+});
+
+test("dodge and interception text identifies the original attacker and protected fighter",()=>{
+ const names={"player:0":"Your fighter","enemy:0":"Enemy guard","enemy:1":"Enemy caster"};
+ assert.match(fightEventText({round:1,type:"dodge",actor:"enemy:0",target:"player:0",move:"thrust"},names),/Enemy guard dodged Your fighter/);
+ assert.match(fightEventText({round:1,type:"intercept",actor:"enemy:0",target:"player:0",protected:"enemy:1"},names),/Enemy guard intercepted Your fighter.*protect Enemy caster/);
 });
