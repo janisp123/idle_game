@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — RANKED-PVP-CLAN-WARS-001 (dot)
+
+Disposable candidate for separate solo and clan ranked challenges. The daily attack caps are 10 solo and 3 clan, with no defense charge. Winning against a higher rank swaps positions. The shared engine resolves standard-stat lineups; health starts full for each new match. Retry receipts and swaps are atomic. Nothing is enabled in the public service. See [ranked challenge checkpoint](mechanics/RANKED_PVP_CLAN_WARS.md).
+
 ## 2026-12-09 — SHARED-BOARD-FIRST-001 (dot)
 
 Restore the live fight board above the Arena rosters. The mode heading and planning indicator stay above the shared board; team cards stay tappable below it. Arena, Tower and both kinds of boss still use the same board. No combat, timing, rewards, account, database or saved-state changes.
