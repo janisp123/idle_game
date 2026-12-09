@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — FOREST-CANOPY-001 (dot)
+
+Make Dense Forest distinct with three staggered stands of trees and walkable gaps. Trees block movement and line of sight under the existing combat rules, use a visible tree silhouette, and require a minimum of three rows even in solo fights. Marshland now uses the mud approach penalty across the whole board, without blocking ranged sight. Version both layouts on the next live Arena boundary so all old frozen fights and other maps keep their layouts.
+
 ## 2026-12-08 — KEEP-ACCOUNT-ASSET-PIN (dot)
 
 The static publisher pins the entire `account_lab` tree, including test-only files. Keep browser journeys that exercise public UI in `tools/`; run them from disposable account CI. A routine game release must compare the exact candidate account tree to the live backend before moving `vps-release`. Do not change server policy to ship a UI update.

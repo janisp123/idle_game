@@ -141,7 +141,7 @@ test("new frozen Arena bouts use the two edges; old snapshots still replay under
  const now=1800000000000,s=newArenaManager(now,true),session=s.combatSession;
  const current=groupCombatAtTime(session,0);
  assert.ok(current.arenaMap);
- const {arenaTactics,...old}=session;
+ const {arenaTactics,terrainLayout,...old}=session;
  const prior=groupCombatAtTime(old,0);
  assert.equal(prior.arenaMap,undefined);
  const tiles=Object.entries(current.events[0].vitals);
@@ -275,4 +275,64 @@ test("the public character sheet is the only race editor and has no stance contr
  assert.match(sheet,/id="raceChoice"/);
  assert.doesNotMatch(html,/id="(?:battleGroupPanel|progressPanel|stanceInfoDialog|tacticButtons|battleGroupCharacterOpen)"/);
  assert.equal((html.match(/id="raceChoice"/g)||[]).length,1);
+});
+
+test("Dense Forest has trees that block direct sight, but doesn't seal off either team",async()=>{
+ const {arenaTile,clearArenaLine,solidArenaTile}=await import("../site/play/arena-tactics.mjs");
+ for(const height of [3,4,5,6,7]){
+  const base={id:"dense_forest",width:10,height},map={...base,forestCanopy:true};
+  const cells=Array.from({length:10*height},(_,i)=>({x:i%10,y:Math.floor(i/10)}));
+  const count=m=>cells.filter(p=>arenaTile(m,p.x,p.y)==="tree").length;
+  assert.ok(count(map)>=6&&count(map)>count(base));
+  assert.equal(clearArenaLine(map,{x:1,y:Math.floor(height/2)},{x:8,y:Math.floor(height/2)}),false);
+  const open=cells.filter(p=>!solidArenaTile(map,p.x,p.y));
+  const seen=new Set(["0:0"]),queue=[open[0]];
+  for(let i=0;i<queue.length;i++)for(const p of open){
+   const key=p.x+":"+p.y,from=queue[i];
+   if(!seen.has(key)&&Math.abs(p.x-from.x)+Math.abs(p.y-from.y)===1){seen.add(key);queue.push(p);}
+  }
+  assert.equal(seen.size,open.length,"all walkable tiles remain connected at height "+height);
+ }
+});
+
+test("the Forest board expands for solo teams without changing frozen legacy maps",()=>{
+ const now=1800000000000,session=newArenaManager(now,true).combatSession;
+ const forest=Array.from({length:64},(_,i)=>i).find(i=>groupCombatAtTime({...session,seed:i},0).terrain.id==="dense_forest");
+ assert.notEqual(forest,undefined);
+ const versioned={...session,seed:forest},{terrainLayout,...legacy}=versioned;
+ const old=buildBattlePreview(legacy),current=buildBattlePreview(versioned);
+ assert.equal(old.board.boardHeight,1);
+ assert.equal(current.board.boardHeight,3);
+ assert.equal(current.board.arenaMap.forestCanopy,true);
+ assert.notEqual(old.key,current.key);
+ assert.ok(current.board.events.some(e=>e.damage>0),"a real solo fight crosses the forest");
+ const oldSave=settleArenaLive(newArenaManager(now,true),now+3000,()=>.5).state;
+ const {terrainLayout:marker,...frozen}=oldSave.combatSession;
+ const resume={...oldSave,combatSession:frozen};
+ assert.deepEqual(settleArenaLive(resume,now+5000,()=>.5).state.combatSession,{...frozen,elapsedMs:5000});
+ assert.equal(settleArenaLive(resume,now+GROUP_BOUT_MS,()=>.5).state.combatSession.terrainLayout,marker);
+});
+
+test("Marshland is mud from spawn to spawn without adding cover",async()=>{
+ const {arenaTile,clearArenaLine,solidArenaTile}=await import("../site/play/arena-tactics.mjs");
+ const {GROUP_ARENAS}=await import("../site/play/arenas.mjs");
+ const {initialBattleGroup,groupSnapshots,selectGroupClass,upgradeBattleGroup}=await import("../site/play/battle-group.mjs");
+ const {resolveTeamBattle}=await import("../site/play/team-combat.mjs");
+ const knight=selectGroupClass(initialBattleGroup(),"member1","human","Knight","oathkeeper");
+ const equipped=upgradeBattleGroup(knight,10000,30).group;
+ const roster=Object.values(groupSnapshots(equipped,{difficulty:4,str:15,dex:15,end:15,skill:30},10)).slice(0,1);
+ const terrain=GROUP_ARENAS.find(a=>a.id==="marshland");
+ const rules={player:1,enemy:1,groupCombatRules:10,arenaTactics:1,classInstincts:true};
+ const next=resolveTeamBattle(roster,roster,73,terrain,{...rules,terrainLayout:1}),old=resolveTeamBattle(roster,roster,73,terrain,rules);
+ for(let y=0;y<next.arenaMap.height;y++)for(let x=0;x<next.arenaMap.width;x++){
+  assert.equal(arenaTile(next.arenaMap,x,y),"mud");
+  assert.equal(solidArenaTile(next.arenaMap,x,y),false);
+ }
+ assert.equal(arenaTile(old.arenaMap,0,0),"floor");
+ const firstStep=events=>{
+  const start=events[0].vitals;
+  return events.find(e=>Object.entries(e.vitals).some(([id,p])=>p.x!==start[id].x||p.y!==start[id].y))?.round;
+ };
+ assert.ok(firstStep(next.events)>firstStep(old.events),"plate takes longer on the first step, outside the old mud strip");
+ assert.ok(clearArenaLine(next.arenaMap,{x:0,y:0},{x:next.arenaMap.width-1,y:0}));
 });

@@ -9,7 +9,7 @@ import {frozenMainClassLevel} from "./fighter-unlocks.mjs";
 const title=s=>s[0].toUpperCase()+s.slice(1);
 export const battleLabels=Object.freeze({victory:"Victory",defeat:"Defeat",double_death:"Draw"});
 export function battlePreviewKey(s){
-  return s?JSON.stringify([s.timelineVersion,s.seed,Math.floor(s.elapsedMs/teamBoutMs(s)),s.players,s.recruitment??null,s.staffEquipment??null,s.teamworkLevel,s.coinRemainder??0,s.cloneEnvelope??null,s.rank?.grade??null,s.groupCombatRules??1,s.raidBonus??null,s.arenaFavorites??null,s.clanSnapshot??null,s.partyWideBuffs??null,s.arenaTactics??null,s.classInstincts??null]):"";
+  return s?JSON.stringify([s.timelineVersion,s.seed,Math.floor(s.elapsedMs/teamBoutMs(s)),s.players,s.recruitment??null,s.staffEquipment??null,s.teamworkLevel,s.coinRemainder??0,s.cloneEnvelope??null,s.rank?.grade??null,s.groupCombatRules??1,s.raidBonus??null,s.arenaFavorites??null,s.clanSnapshot??null,s.partyWideBuffs??null,s.arenaTactics??null,s.classInstincts??null,s.terrainLayout??null]):"";
 }
 export function battlePercentage(s){
   return s?Math.min(99,Math.floor(100*(s.elapsedMs%teamBoutMs(s))/teamBoutMs(s))):0;
@@ -35,7 +35,7 @@ export function buildBattlePreview(session){
   }
   return {key:battlePreviewKey(session),group,bout:r.bout,environment:{id:r.terrain.id,name:r.terrain.name},players,enemies,
     ...(group?{enemySnapshots:r.enemies,board:{events:r.events,arenaMap:r.arenaMap,formation,names,
-      boardWidth:teamArenaWidth(r.terrain,session.groupCombatRules??1),boardHeight:Math.max(players.length,enemies.length)}}:{}),
+      boardWidth:teamArenaWidth(r.terrain,session.groupCombatRules??1),boardHeight:r.arenaMap?.height??Math.max(players.length,enemies.length)}}:{}),
     ...(r.buffTimeline?{buffTimeline:r.buffTimeline,enemyBuffTimeline:r.enemyBuffTimeline,recovering:r.outcome!=="victory"}:{}),outcome:r.outcome,reward:r.outcome==="victory"?(group?groupWinPrize(session):teamWinPrize(session)):0};
 }
 // Use only the opponent already frozen for this displayed bout. Generated

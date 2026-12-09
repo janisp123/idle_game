@@ -14,9 +14,9 @@ export const ARENAS = Object.freeze([
 
 // Legacy ARENAS stays exactly five, including order, for frozen v1–v7 schedules.
 export const GROUP_ARENAS=Object.freeze([...ARENAS,...[
- {id:"dense_forest",name:"Dense Forest",startDistance:2,lineOfSight:0,cover:2,retreatSpace:1,approachSteps:1,clearance:1,detail:"Trees block lanes, short sightlines, covered approach"},
+ {id:"dense_forest",name:"Dense Forest",startDistance:2,lineOfSight:0,cover:2,retreatSpace:1,approachSteps:1,clearance:1,detail:"Thick stands of trees block sight; winding paths connect the clearings."},
  {id:"grand_hall",name:"Grand Hall",startDistance:1,lineOfSight:1,cover:0,retreatSpace:0,approachSteps:1,clearance:2,detail:"Compact three-lane starting formation, high swing clearance"},
- {id:"marshland",name:"Marshland",startDistance:2,lineOfSight:2,cover:0,retreatSpace:1,approachSteps:3,clearance:2,detail:"Long approach through mud; heavier armour slows movement"}
+ {id:"marshland",name:"Marshland",startDistance:2,lineOfSight:2,cover:0,retreatSpace:1,approachSteps:3,clearance:2,detail:"Mud slows movement everywhere, especially in heavy armour."}
 ].map(Object.freeze)]);
 export const groupArenaPool=rules=>[8,9,10].includes(rules)?GROUP_ARENAS:ARENAS;
 const AVAILABILITY_BIAS = 0.64;
