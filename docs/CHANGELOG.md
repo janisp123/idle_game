@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — TOWER-LIVE-CLIMB-001 (dot)
+
+A tap starts the climb; each win clears one floor and starts the next unless the player asks to stop. A loss or draw ends the run. The current floor can settle on return, but new floors start only when resumed. Reuse the Arena board and the exact frozen Tower battle. Old pending attempts finish as single floors; raid milestones and rewards are unchanged.
+
 ## 2026-12-08 — KEEP-ACCOUNT-ASSET-PIN (dot)
 
 The static publisher pins the entire `account_lab` tree, including test-only files. Keep browser journeys that exercise public UI in `tools/`; run them from disposable account CI. A routine game release must compare the exact candidate account tree to the live backend before moving `vps-release`. Do not change server policy to ship a UI update.
