@@ -38,6 +38,7 @@ _clan_flag = os.environ.get("VIGIL_PUBLIC_CLANS", "0")
 if _clan_flag not in {"0", "1"}:
     raise RuntimeError("Invalid public clans switch.")
 VIGIL_PUBLIC_CLANS = _clan_flag == "1"
+VIGIL_CLAN_MANAGEMENT_WRITES = VIGIL_PUBLIC_CLANS and os.environ.get("VIGIL_CLAN_MANAGEMENT_WRITES") == "1"
 if VIGIL_PUBLIC_CLANS:
     if not VIGIL_PUBLIC_SIGNUP:
         raise RuntimeError("Public clans require the public game settings.")

@@ -14,13 +14,13 @@
     <h2>Members ({{ members.paginator.count }})</h2>
     <div class="inset-list">
       <table class="inset-table" aria-label="Clan roster">
-        <thead><tr><th scope="col">Name</th><th scope="col">Rank</th>{% if may_review %}<th scope="col" class="roster-manage-head">Actions</th>{% endif %}</tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">Rank</th>{% if may_manage %}<th scope="col" class="roster-manage-head">Actions</th>{% endif %}</tr></thead>
         <tbody>
         {% for member in members %}
           <tr><td>{{ member.public_name }}</td>
           <td>{% if member.account_id == clan.owner_id %}<span class="role-tag leader">Leader</span>{% else %}<span class="role-tag">{{ member.get_role_display }}</span>{% endif %}</td>
-          {% if may_review %}<td class="roster-manage">{% if member.account_id != clan.owner_id %}{% include "vigil_clans/manage_member.html" %}{% endif %}</td>{% endif %}</tr>
-        {% empty %}<tr><td colspan="{% if may_review %}3{% else %}2{% endif %}">No members.</td></tr>{% endfor %}
+          {% if may_manage %}<td class="roster-manage">{% if member.account_id != clan.owner_id %}{% include "vigil_clans/manage_member.html" %}{% endif %}</td>{% endif %}</tr>
+        {% empty %}<tr><td colspan="{% if may_manage %}3{% else %}2{% endif %}">No members.</td></tr>{% endfor %}
         </tbody>
       </table>
     </div>

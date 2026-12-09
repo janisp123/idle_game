@@ -10,7 +10,7 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.db.models.functions import Lower
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
@@ -26,6 +26,11 @@ from .models import MAX_FIGHTING_REQUIREMENT, NAME_LENGTH, NAME_PATTERN, Clan, C
 MIN_FIGHTING_LEVEL = 10
 CLAN_BAN_DURATION = timedelta(days=7)
 ROLE_ORDER = {role: i for i, role in enumerate(ClanMember.Role.values)}
+
+
+def management_writes_enabled():
+    return getattr(settings, "VIGIL_CLAN_MANAGEMENT_WRITES", False) is True
+
 
 
 def active_bans(clan_id, account_id):
@@ -124,6 +129,7 @@ def detail(request, clan_id):
         "clan": clan, "members": members, "pending": pending,
         "ban_expires_at": active_bans(clan.pk, owner).values_list("expires_at", flat=True).first(),
         "application": application, "may_review": may_review,
+        "may_manage": may_review and management_writes_enabled(),
         "player_has_name": bool(claimed_name(owner)),
         "has_clan": ClanMember.objects.filter(account_id=owner).exists(),
         "max_name": NAME_LENGTH, "max_fighting_requirement": MAX_FIGHTING_REQUIREMENT,
@@ -263,6 +269,8 @@ def decide(request, clan_id, application_id):
 @require_POST
 @login_required
 def manage_member(request, clan_id, member_id):
+    if not management_writes_enabled():
+        raise Http404
     if not verified(request):
         return redirect("account_email_verification_sent")
     clan = get_object_or_404(Clan, pk=clan_id, owner=request.user)

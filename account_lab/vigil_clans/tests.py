@@ -1,11 +1,11 @@
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from vigil_lab.models import PlayerSave
 from vigil_lab.player_names import claim_player_name
-from .models import Clan, ClanApplication, ClanMember
+from .models import Clan, ClanApplication, ClanBan, ClanMember
 
 
 class ClanPreviewTests(TestCase):
@@ -235,6 +235,22 @@ class ClanPreviewTests(TestCase):
         self.assertFalse(ClanApplication.objects.filter(account=pending).exists())
         self.assertEqual(Clan.objects.count(), 1)
 
+    def test_management_is_off_by_default_for_ui_and_direct_posts(self):
+        leader = self.account("leader", 10)
+        target = self.account("fighter", 10)
+        clan = Clan.objects.create(name="Protected", owner=leader)
+        row = ClanMember.objects.create(clan=clan, account=target)
+        self.client.force_login(leader)
+        detail = reverse("vigil_clans:detail", args=[clan.pk])
+        action = reverse("vigil_clans:manage_member", args=[clan.pk, row.pk])
+        self.assertNotContains(self.client.get(detail), "Promote to officer")
+        self.assertEqual(self.client.post(action, {"action": "officer"}).status_code, 404)
+        self.assertEqual(self.client.post(action, {"action": "ban", "confirm": "yes"}).status_code, 404)
+        row.refresh_from_db()
+        self.assertEqual(row.role, "member")
+        self.assertFalse(ClanBan.objects.filter(clan=clan, account=target).exists())
+
+    @override_settings(VIGIL_CLAN_MANAGEMENT_WRITES=True)
     def test_leader_manage_roles_and_kick_without_touching_saves(self):
         leader = self.account("leader", 10)
         member = self.account("fighter", 10)
@@ -282,7 +298,6 @@ class ClanPreviewTests(TestCase):
     def test_seven_day_ban_blocks_this_clan_until_expiry(self):
         from datetime import timedelta
         from django.utils import timezone
-        from .models import ClanBan
 
         leader = self.account("leader", 10)
         target = self.account("fighter", 10)
@@ -293,7 +308,8 @@ class ClanPreviewTests(TestCase):
         self.client.force_login(leader)
         before = timezone.now()
         url = reverse("vigil_clans:manage_member", args=[clan.pk, row.pk])
-        self.client.post(url, {"action": "ban", "confirm": "yes"})
+        with override_settings(VIGIL_CLAN_MANAGEMENT_WRITES=True):
+            self.client.post(url, {"action": "ban", "confirm": "yes"})
         ban = ClanBan.objects.get(clan=clan, account=target)
         self.assertLessEqual(before + timedelta(days=7), ban.expires_at)
         self.assertLessEqual(ban.expires_at, timezone.now() + timedelta(days=7))
