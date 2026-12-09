@@ -309,7 +309,9 @@ class RaidAutosaveMobileCheck(LiveServerTestCase):
                 self.assertEqual(server_save(second)["raidRun"]["startedAtMs"], raid["startedAtMs"])
                 second.close()
 
-                end = raid["startedAtMs"] + raid["durationMs"]
+                # durationMs measures combat only; marked saves first plan for five seconds.
+                planning_ms = 5_000 if raid["frozen"].get("teamFocus") == 1 else 0
+                end = raid["startedAtMs"] + planning_ms + raid["durationMs"]
                 third, game = open_game(end + 30_000)
                 expect(game.locator("#raidBattle")).to_be_hidden()
                 expect(game.locator("#battleFighters")).to_be_visible()

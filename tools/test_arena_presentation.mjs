@@ -1,3 +1,4 @@
+import {groupBoutMs} from "../site/play/battle-group-timing.mjs";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
@@ -72,7 +73,7 @@ import {fightEventText,readArenaFight} from "../site/play/arena-fight-history.mj
 test("the public return credits offline bouts without retaining replay ranges",()=>{
  const now=1800000000000,s=newArenaManager(now,true),random=()=>.5;
  const partial=settleArenaLive(s,now+5000,random);
- const returned=enterArenaWithoutTestClan(partial.state,now+12*GROUP_BOUT_MS+5000,random);
+ const returned=enterArenaWithoutTestClan(partial.state,now+12*groupBoutMs(s.combatSession)+5000,random);
  assert.equal(returned.state.combatSession.prizeCursor,12);
  assert.equal(returned.reports.reduce((n,r)=>n+(r.arena?.bouts??0),0),12);
  assert.ok(returned.reports.every(r=>!r.arena?.fightRanges));
@@ -141,7 +142,7 @@ test("new frozen Arena bouts use the two edges; old snapshots still replay under
  const now=1800000000000,s=newArenaManager(now,true),session=s.combatSession;
  const current=groupCombatAtTime(session,0);
  assert.ok(current.arenaMap);
- const {arenaTactics,teamInstincts,...old}=session;
+ const {arenaTactics,teamInstincts,teamFocus,...old}=session;
  const prior=groupCombatAtTime(old,0);
  assert.equal(prior.arenaMap,undefined);
  const tiles=Object.entries(current.events[0].vitals);
