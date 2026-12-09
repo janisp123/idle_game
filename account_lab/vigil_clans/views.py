@@ -10,7 +10,7 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.db.models.functions import Lower
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
@@ -21,9 +21,20 @@ from vigil_lab.models import PlayerSave
 from vigil_lab.player_names import claimed_name
 from vigil_lab.views import verified
 
-from .models import MAX_FIGHTING_REQUIREMENT, NAME_LENGTH, NAME_PATTERN, Clan, ClanApplication, ClanMember
+from .models import MAX_FIGHTING_REQUIREMENT, NAME_LENGTH, NAME_PATTERN, Clan, ClanApplication, ClanBan, ClanMember
 
 MIN_FIGHTING_LEVEL = 10
+CLAN_BAN_DURATION = timedelta(days=7)
+ROLE_ORDER = {role: i for i, role in enumerate(ClanMember.Role.values)}
+
+
+def management_writes_enabled():
+    return getattr(settings, "VIGIL_CLAN_MANAGEMENT_WRITES", False) is True
+
+
+
+def active_bans(clan_id, account_id):
+    return ClanBan.objects.filter(clan_id=clan_id, account_id=account_id, expires_at__gt=timezone.now())
 
 
 def saved_fighting_level(owner):
@@ -116,7 +127,9 @@ def detail(request, clan_id):
     application = ClanApplication.objects.filter(account_id=owner).first()
     return render(request, "vigil_clans/detail.html", {
         "clan": clan, "members": members, "pending": pending,
+        "ban_expires_at": active_bans(clan.pk, owner).values_list("expires_at", flat=True).first(),
         "application": application, "may_review": may_review,
+        "may_manage": may_review and management_writes_enabled(),
         "player_has_name": bool(claimed_name(owner)),
         "has_clan": ClanMember.objects.filter(account_id=owner).exists(),
         "max_name": NAME_LENGTH, "max_fighting_requirement": MAX_FIGHTING_REQUIREMENT,
@@ -178,9 +191,11 @@ def apply(request, clan_id):
         account_lock(applicant)
         if ClanMember.objects.filter(account_id=applicant).exists():
             return post_error(request, "You’re already in a clan.")
+        clan = get_object_or_404(Clan.objects.select_for_update(), pk=clan_id)
+        if active_bans(clan.pk, applicant).exists():
+            return redirect("vigil_clans:detail", clan_id=clan_id)
         if ClanApplication.objects.filter(account_id=applicant, state=ClanApplication.State.PENDING).exists():
             return post_error(request, "You already have an application pending.")
-        clan = get_object_or_404(Clan.objects.select_for_update(), pk=clan_id)
         if clan.owner_id is None:
             return post_error(request, "This clan isn’t accepting applications.")
         ClanApplication.objects.filter(account_id=applicant).delete()
@@ -227,12 +242,16 @@ def decide(request, clan_id, application_id):
         return post_error(request, "That application is no longer pending.")
     with transaction.atomic():
         account_lock(candidate)
+        clan = get_object_or_404(Clan.objects.select_for_update(), pk=clan_id, owner=request.user)
         application = ClanApplication.objects.filter(
             pk=application_id, clan=clan, account_id=candidate, state=ClanApplication.State.PENDING,
         ).first()
         if application is None:
             return post_error(request, "That application is no longer pending.")
         if choices == ["accept"]:
+            if active_bans(clan.pk, candidate).exists():
+                application.delete()
+                return post_error(request, "That player is temporarily banned from this clan.")
             if ClanMember.objects.filter(account_id=candidate).exists():
                 application.delete()
                 return post_error(request, "That player has already joined a clan.")
@@ -243,6 +262,49 @@ def decide(request, clan_id, application_id):
             application.state = ClanApplication.State.DECLINED
             application.save(update_fields=["state"])
             messages.success(request, "Application declined.")
+    return redirect("vigil_clans:detail", clan_id=clan_id)
+
+
+@never_cache
+@require_POST
+@login_required
+def manage_member(request, clan_id, member_id):
+    if not management_writes_enabled():
+        raise Http404
+    if not verified(request):
+        return redirect("account_email_verification_sent")
+    clan = get_object_or_404(Clan, pk=clan_id, owner=request.user)
+    target = get_object_or_404(ClanMember.objects.exclude(account_id=request.user.pk), pk=member_id, clan=clan)
+    actions = request.POST.getlist("action")
+    if len(actions) != 1 or actions[0] not in ("officer", "general", "kick", "ban"):
+        return post_error(request, "Choose a clan member action.")
+    action = actions[0]
+    if action in ("kick", "ban") and request.POST.getlist("confirm") != ["yes"]:
+        return post_error(request, "Confirm removal before kicking or banning a member.")
+    with transaction.atomic():
+        # Match application and inactivity-removal lock order: target account, then clan.
+        get_object_or_404(get_user_model().objects.select_for_update(), pk=target.account_id)
+        clan = get_object_or_404(Clan.objects.select_for_update(), pk=clan_id, owner=request.user)
+        target = get_object_or_404(
+            ClanMember.objects.exclude(account_id=clan.owner_id), pk=member_id, clan=clan,
+            account_id=target.account_id,
+        )
+        if action in ("officer", "general"):
+            if ROLE_ORDER[action] <= ROLE_ORDER[target.role]:
+                messages.info(request, "That member already holds this rank or a higher one.")
+            else:
+                target.role = action
+                target.save(update_fields=["role"])
+                messages.success(request, f"Member promoted to {target.get_role_display()}.")
+        else:
+            if action == "ban":
+                ClanBan.objects.update_or_create(
+                    clan=clan, account_id=target.account_id,
+                    defaults={"expires_at": timezone.now() + CLAN_BAN_DURATION},
+                )
+            ClanApplication.objects.filter(clan=clan, account_id=target.account_id).delete()
+            target.delete()
+            messages.success(request, "Member removed and banned for 7 days." if action == "ban" else "Member removed from the clan.")
     return redirect("vigil_clans:detail", clan_id=clan_id)
 
 

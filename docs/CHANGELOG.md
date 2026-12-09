@@ -1,5 +1,15 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — CLAN-MANAGE-001 ROLLOUT PREPARATION (dot)
+
+Default the new management controls and server writes to off for first cutover. Active bans remain enforced during automatic joins and application approval even when management is off. Verified disabled direct actions and visible controls, and enabled leader actions, with synthetic accounts only. No live change.
+
+Reconcile the draft with the live clan overview. Use a persistent database default for new member roles so the preceding app can still create members after the additive migration; a historical-model regression caught the original missing default. Never remove this default as a shortcut for recovery. No merge, deployed feature, or production migration. Future protected admission must pin the exact new migration and verified backup; if bans have already been written, do not roll back to an older app that ignores bans without first holding clan writes.
+
+## 2026-12-09 — CLAN-MEMBER-MANAGE-001 (dot)
+
+Add a Manage control to non-leader members for the clan owner. Officer and General are rank labels only in this increment. Kicks remove membership without blocking reapplication; a confirmed seven-day ban affects only that clan and blocks both automatic and approved membership. Account and player progress are unchanged. Additive database migration and public rollout remain separately gated.
+
 ## 2026-12-09 — CLAN-OVERVIEW-RELEASE-RECHECK-001 (dot)
 
 Repackage the already merged Clan overview with a regression proving that one verified account cannot read another clan by supplying account or clan IDs. No production code, rules, migrations, or settings changed. The previous request stopped before deployment and remains unshipped.

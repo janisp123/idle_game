@@ -1,0 +1,30 @@
+<details class="member-manage">
+  <summary aria-label="Manage {{ member.public_name }}">Manage</summary>
+  <div class="member-actions">
+    {% if member.role != "general" %}
+    <form action="{% url 'vigil_clans:manage_member' clan.pk member.pk %}" method="post">
+      {% csrf_token %}
+      {% if member.role == "member" %}<button name="action" value="officer" type="submit">Promote to officer</button>{% endif %}
+      <button name="action" value="general" type="submit">Promote to general</button>
+    </form>
+    {% endif %}
+    <details>
+      <summary>Kick from clan</summary>
+      <form action="{% url 'vigil_clans:manage_member' clan.pk member.pk %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="confirm" value="yes">
+        <p>Remove {{ member.public_name }}? They can apply again.</p>
+        <button name="action" value="kick" type="submit">Confirm kick</button>
+      </form>
+    </details>
+    <details>
+      <summary>Ban from clan for 7 days</summary>
+      <form action="{% url 'vigil_clans:manage_member' clan.pk member.pk %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="confirm" value="yes">
+        <p>Remove {{ member.public_name }} and prevent them from rejoining this clan for 7 days?</p>
+        <button name="action" value="ban" type="submit">Confirm 7-day ban</button>
+      </form>
+    </details>
+  </div>
+</details>

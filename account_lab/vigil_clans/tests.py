@@ -1,11 +1,11 @@
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from vigil_lab.models import PlayerSave
 from vigil_lab.player_names import claim_player_name
-from .models import Clan, ClanApplication, ClanMember
+from .models import Clan, ClanApplication, ClanBan, ClanMember
 
 
 class ClanPreviewTests(TestCase):
@@ -234,6 +234,120 @@ class ClanPreviewTests(TestCase):
         self.assertEqual(apply["Location"], "/account-lab/#accountPanel")
         self.assertFalse(ClanApplication.objects.filter(account=pending).exists())
         self.assertEqual(Clan.objects.count(), 1)
+
+    def test_management_is_off_by_default_for_ui_and_direct_posts(self):
+        leader = self.account("leader", 10)
+        target = self.account("fighter", 10)
+        clan = Clan.objects.create(name="Protected", owner=leader)
+        row = ClanMember.objects.create(clan=clan, account=target)
+        self.client.force_login(leader)
+        detail = reverse("vigil_clans:detail", args=[clan.pk])
+        action = reverse("vigil_clans:manage_member", args=[clan.pk, row.pk])
+        self.assertNotContains(self.client.get(detail), "Promote to officer")
+        self.assertEqual(self.client.post(action, {"action": "officer"}).status_code, 404)
+        self.assertEqual(self.client.post(action, {"action": "ban", "confirm": "yes"}).status_code, 404)
+        row.refresh_from_db()
+        self.assertEqual(row.role, "member")
+        self.assertFalse(ClanBan.objects.filter(clan=clan, account=target).exists())
+
+    @override_settings(VIGIL_CLAN_MANAGEMENT_WRITES=True)
+    def test_leader_manage_roles_and_kick_without_touching_saves(self):
+        leader = self.account("leader", 10)
+        member = self.account("fighter", 10)
+        outsider = self.account("outsider", 10)
+        clan = Clan.objects.create(name="Protected", owner=leader)
+        owner_row = ClanMember.objects.create(clan=clan, account=leader)
+        row = ClanMember.objects.create(clan=clan, account=member)
+        detail = reverse("vigil_clans:detail", args=[clan.pk])
+        action = reverse("vigil_clans:manage_member", args=[clan.pk, row.pk])
+        self.client.force_login(outsider)
+        self.assertNotContains(self.client.get(detail), "Promote to officer")
+        self.assertEqual(self.client.post(action, {"action": "general"}).status_code, 404)
+        self.client.force_login(member)
+        self.assertEqual(self.client.post(action, {"action": "kick"}).status_code, 404)
+        self.client.force_login(leader)
+        self.assertContains(self.client.get(detail), "Promote to officer")
+        self.assertEqual(self.client.get(action).status_code, 405)
+        secured = Client(enforce_csrf_checks=True)
+        secured.force_login(leader)
+        self.assertEqual(secured.post(action, {"action": "general"}).status_code, 403)
+        self.assertContains(self.client.post(action, {"action": ["kick", "ban"], "confirm": "yes"}, follow=True), "Choose a clan member action")
+        self.assertTrue(ClanMember.objects.filter(pk=row.pk, role="member").exists())
+        self.client.post(action, {"action": "officer"})
+        row.refresh_from_db()
+        self.assertEqual(row.role, "officer")
+        self.client.post(action, {"action": "general"})
+        row.refresh_from_db()
+        self.assertEqual(row.role, "general")
+        self.client.post(action, {"action": "officer"})
+        row.refresh_from_db()
+        self.assertEqual(row.role, "general")
+        self.assertEqual(self.client.post(reverse("vigil_clans:manage_member", args=[clan.pk, owner_row.pk]), {"action": "kick"}).status_code, 404)
+        foreign = Clan.objects.create(name="Foreign", owner=outsider)
+        foreign_row = ClanMember.objects.create(clan=foreign, account=outsider)
+        self.assertEqual(self.client.post(reverse("vigil_clans:manage_member", args=[clan.pk, foreign_row.pk]), {"action": "kick"}).status_code, 404)
+        self.assertContains(self.client.post(action, {"action": "kick"}, follow=True), "Confirm removal")
+        self.assertTrue(ClanMember.objects.filter(pk=row.pk).exists())
+        self.client.post(action, {"action": "kick", "confirm": "yes"})
+        self.assertFalse(ClanMember.objects.filter(pk=row.pk).exists())
+        self.assertEqual(PlayerSave.objects.get(owner=member).revision, 1)
+        self.client.force_login(member)
+        self.client.post(reverse("vigil_clans:apply", args=[clan.pk]))
+        self.assertTrue(ClanApplication.objects.filter(account=member, clan=clan).exists())
+
+    def test_seven_day_ban_blocks_this_clan_until_expiry(self):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        leader = self.account("leader", 10)
+        target = self.account("fighter", 10)
+        other = self.account("other", 10)
+        clan = Clan.objects.create(name="Protected", owner=leader, recruitment=Clan.Recruitment.ANY)
+        other_clan = Clan.objects.create(name="Other", owner=other, recruitment=Clan.Recruitment.MANUAL)
+        row = ClanMember.objects.create(clan=clan, account=target)
+        self.client.force_login(leader)
+        before = timezone.now()
+        url = reverse("vigil_clans:manage_member", args=[clan.pk, row.pk])
+        with override_settings(VIGIL_CLAN_MANAGEMENT_WRITES=True):
+            self.client.post(url, {"action": "ban", "confirm": "yes"})
+        ban = ClanBan.objects.get(clan=clan, account=target)
+        self.assertLessEqual(before + timedelta(days=7), ban.expires_at)
+        self.assertLessEqual(ban.expires_at, timezone.now() + timedelta(days=7))
+        self.assertFalse(ClanMember.objects.filter(pk=row.pk).exists())
+        self.client.force_login(target)
+        apply = reverse("vigil_clans:apply", args=[clan.pk])
+        detail = reverse("vigil_clans:detail", args=[clan.pk])
+        self.assertContains(self.client.get(detail), "You can apply again")
+        self.assertNotContains(self.client.get(detail), "Apply to clan")
+        self.assertContains(self.client.post(apply, follow=True), "You can apply again")
+        self.assertFalse(ClanMember.objects.filter(account=target).exists())
+        self.client.post(reverse("vigil_clans:apply", args=[other_clan.pk]))
+        self.assertTrue(ClanApplication.objects.filter(account=target, clan=other_clan).exists())
+        self.client.post(reverse("vigil_clans:withdraw"))
+        pending = ClanApplication.objects.create(clan=clan, account=target, player_name="Vigilfighter")
+        self.client.force_login(leader)
+        self.assertContains(self.client.post(reverse("vigil_clans:decide", args=[clan.pk, pending.pk]), {"decision":"accept"}, follow=True), "temporarily banned")
+        self.assertFalse(ClanMember.objects.filter(account=target).exists())
+        ban.expires_at = timezone.now() - timedelta(seconds=1)
+        ban.save(update_fields=["expires_at"])
+        self.client.force_login(target)
+        self.client.post(apply)
+        self.assertTrue(ClanMember.objects.filter(clan=clan, account=target, role="member").exists())
+
+    def test_previous_app_can_insert_a_member_after_role_migration(self):
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+
+        old_apps = MigrationExecutor(connection).loader.project_state([
+            ("vigil_clans", "0003_clan_auto_remove_inactive_clan_minimum_fighting_and_more"),
+        ]).apps
+        old_member = old_apps.get_model("vigil_clans", "ClanMember")
+        leader = self.account("compatleader", 10)
+        other = self.account("compatmember", 10)
+        clan = Clan.objects.create(name="CompatClan", owner=leader)
+        inserted = old_member.objects.create(clan_id=clan.pk, account_id=other.pk)
+        self.assertEqual(ClanMember.objects.get(pk=inserted.pk).role, "member")
+        self.assertEqual(PlayerSave.objects.get(owner=other).revision, 1)
 
     def test_my_clan_summary_is_private_and_uses_starting_level(self):
         leader = self.account("summleader", 10)
