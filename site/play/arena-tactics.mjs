@@ -57,7 +57,7 @@ export const TEAM_INSTINCTS_VERSION=1;
 export const TEAM_INSTINCTS_FENCE=2;
 // Rollback bridge: set to undefined to stop creating new marked encounters.
 // The decoder and resolver must always remain available for existing fights.
-export const NEW_TEAM_INSTINCTS=undefined;
+export const NEW_TEAM_INSTINCTS=TEAM_INSTINCTS_VERSION;
 export const freezeTeamInstincts=version=>version===TEAM_INSTINCTS_VERSION?
  {arenaTactics:TEAM_INSTINCTS_FENCE,teamInstincts:TEAM_INSTINCTS_VERSION}:{};
 const bearingDamage=a=>["melee","ranged","mage","summoner","support"].includes(a.role);
