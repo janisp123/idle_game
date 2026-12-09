@@ -1,8 +1,20 @@
 // Shared geometry and team-first scoring for versioned Arena bouts.
 export const ARENA_TACTICS_VERSION=1;
+export const PACKED_GATEHOUSE_LAYOUT=1;
+// Two facing ranks. In an uneven matchup, the shorter rank is centered
+// and the unused parts of its column are walls, not an escape lane.
+export const packedGatehouse=(playerCount,enemyCount)=>{
+ const height=Math.max(playerCount,enemyCount);
+ return {id:"gatehouse_chamber",width:2,height,packed:true,
+  ranks:[playerCount,enemyCount].map(count=>({first:Math.floor((height-count)/2),count}))};
+};
 export const arenaGap=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export const arenaAttackRange=weapon=>weapon.ranged?3:1;
-export function arenaTile({id,width,height},x,y){
+export function arenaTile({id,width,height,ranks},x,y){
+ if(ranks){
+  const rank=ranks[x];
+  return rank&&y>=rank.first&&y<rank.first+rank.count?"floor":"wall";
+ }
  const middle=Math.floor(height/2),centre=Math.floor(width/2);
  if(id==="marshland"&&Math.abs(x-centre)<=1)return "mud";
  if(id==="narrow_bridge"&&Math.abs(x-centre)<=1&&Math.abs(y-middle)>1)return "wall";

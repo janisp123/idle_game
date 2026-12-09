@@ -141,7 +141,7 @@ test("new frozen Arena bouts use the two edges; old snapshots still replay under
  const now=1800000000000,s=newArenaManager(now,true),session=s.combatSession;
  const current=groupCombatAtTime(session,0);
  assert.ok(current.arenaMap);
- const {arenaTactics,...old}=session;
+ const {arenaTactics,arenaLayout,...old}=session;
  const prior=groupCombatAtTime(old,0);
  assert.equal(prior.arenaMap,undefined);
  const tiles=Object.entries(current.events[0].vitals);
@@ -275,4 +275,46 @@ test("the public character sheet is the only race editor and has no stance contr
  assert.match(sheet,/id="raceChoice"/);
  assert.doesNotMatch(html,/id="(?:battleGroupPanel|progressPanel|stanceInfoDialog|tacticButtons|battleGroupCharacterOpen)"/);
  assert.equal((html.match(/id="raceChoice"/g)||[]).length,1);
+});
+
+test("the packed Gatehouse opens only occupied tiles and never allows retreats",async()=>{
+ const {GROUP_ARENAS}=await import("../site/play/arenas.mjs");
+ const {solidArenaTile}=await import("../site/play/arena-tactics.mjs");
+ const {initialBattleGroup,groupSnapshots}=await import("../site/play/battle-group.mjs");
+ const {resolveTeamBattle}=await import("../site/play/team-combat.mjs");
+ const roster=Object.values(groupSnapshots(initialBattleGroup(),{difficulty:4,str:15,dex:15,end:15,skill:30},10));
+ const terrain=GROUP_ARENAS.find(a=>a.id==="gatehouse_chamber"),opts={player:1,enemy:1,groupCombatRules:10,arenaTactics:1,classInstincts:true};
+ for(const [a,b] of [[1,1],[3,3],[7,7],[7,3],[3,7]]){
+  const r=resolveTeamBattle(roster.slice(0,a),roster.slice(0,b),73,terrain,{...opts,arenaLayout:1});
+  assert.equal(r.arenaMap.width,2);
+  const first=Object.values(r.events[0].vitals),used=new Set(first.map(v=>v.x+":"+v.y));
+  assert.equal(used.size,a+b);
+  for(let y=0;y<r.arenaMap.height;y++)for(let x=0;x<2;x++)assert.equal(solidArenaTile(r.arenaMap,x,y),!used.has(x+":"+y));
+  assert.ok(r.events.some(e=>e.damage>0),"real damage starts in the room");
+  assert.ok(!r.events.some(e=>e.type==="retreat"));
+  for(const event of r.events)for(const v of Object.values(event.vitals))if(v.hp>0)assert.ok(v.x>=0&&v.x<2&&v.y>=0&&v.y<r.arenaMap.height&&!solidArenaTile(r.arenaMap,v.x,v.y));
+ }
+ const legacy=resolveTeamBattle(roster,roster,73,terrain,opts);
+ assert.ok(legacy.arenaMap.width>2);
+ const field=GROUP_ARENAS.find(a=>a.id==="open_field");
+ assert.deepEqual(resolveTeamBattle(roster,roster,73,field,{...opts,arenaLayout:1}),resolveTeamBattle(roster,roster,73,field,opts));
+});
+
+test("Gatehouse layout is frozen at the bout boundary and the live board uses its real size",()=>{
+ const now=1800000000000,session=newArenaManager(now,true).combatSession;
+ const seed=Array.from({length:64},(_,i)=>i).find(i=>groupCombatAtTime({...session,seed:i},0).terrain.id==="gatehouse_chamber");
+ assert.notEqual(seed,undefined);
+ const packed={...session,seed}, {arenaLayout,...legacy}=packed;
+ const old=buildBattlePreview(legacy),current=buildBattlePreview(packed);
+ assert.equal(old.environment.id,"gatehouse_chamber");
+ assert.ok(old.board.boardWidth>2);
+ assert.equal(current.board.boardWidth,2);
+ assert.equal(current.board.boardHeight,1);
+ assert.notEqual(old.key,current.key);
+ const game=newArenaManager(now,true);
+ const mid=settleArenaLive(game,now+3000,()=>.5).state;
+ const {arenaLayout:layout,...before}=mid.combatSession;
+ const resume={...mid,combatSession:before};
+ assert.deepEqual(settleArenaLive(resume,now+5000,()=>.5).state.combatSession,{...before,elapsedMs:5000});
+ assert.equal(settleArenaLive(resume,now+GROUP_BOUT_MS,()=>.5).state.combatSession.arenaLayout,layout);
 });

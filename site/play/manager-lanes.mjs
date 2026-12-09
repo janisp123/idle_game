@@ -1,4 +1,4 @@
-import {ARENA_TACTICS_VERSION} from "./arena-tactics.mjs";
+import {ARENA_TACTICS_VERSION,PACKED_GATEHOUSE_LAYOUT} from "./arena-tactics.mjs";
 // Public arena-only manager and historical save/fixture compatibility.
 // The retired work lane is isolated in legacy-work-lane.mjs.
 import {settleLegacyWorkPair} from "./legacy-work-lane.mjs";
@@ -78,7 +78,7 @@ export function enableArenaOnly(s){
  const {managerWork,overlapParity,...next}=enableBattleGroupManager(s);
  return {...next,battleGroup:migrateGroupAttributes(next.battleGroup),arenaOnly:true,items:Object.fromEntries(Object.keys(s.items).map(id=>[id,0]))};
 }
-export function newArenaManager(now=Date.now(),recruit=false){const s=enableArenaOnly(newBattleGroupManager(now));if(!recruit)return s;const battleGroup=initialRecruitGroup();return {...s,battleGroup,combatSession:startGroupSession(battleGroup,desiredArenaPlayer(s),s.teamwork.level,now>>>0,{rules:10,arenaFavorites:[],classInstincts:true,arenaTactics:ARENA_TACTICS_VERSION})};}
+export function newArenaManager(now=Date.now(),recruit=false){const s=enableArenaOnly(newBattleGroupManager(now));if(!recruit)return s;const battleGroup=initialRecruitGroup();return {...s,battleGroup,combatSession:startGroupSession(battleGroup,desiredArenaPlayer(s),s.teamwork.level,now>>>0,{rules:10,arenaFavorites:[],classInstincts:true,arenaLayout:PACKED_GATEHOUSE_LAYOUT,arenaTactics:ARENA_TACTICS_VERSION})};}
 function managerUpgradePreview(s){
  return s.battleGroup?previewGroupUpgrade(s.battleGroup,s.coins,s.skills.fighting.level):managerEquipmentPreview(s);
 }

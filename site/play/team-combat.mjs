@@ -12,7 +12,7 @@ export const TEAM_COMBAT_BALANCE=Object.freeze({maxRoster:7,maxRounds:PHYSICAL_R
 import {validCombatAttributes,statInitiative} from "./stat-combat.mjs";
 import {validClanCombat} from "./alpha-clan.mjs";
 import {RAID_RULES_VERSION,RAID_MAX_ROUNDS,RAID_MONSTER_BALANCE,raidDefinition} from "./raid-rules.mjs";
-import {ARENA_TACTICS_VERSION,arenaAttackRange,arenaTile,solidArenaTile,inArenaReach,arenaTargetValue,arenaHealPriority,arenaTauntTargets,backlineThreat} from "./arena-tactics.mjs";
+import {ARENA_TACTICS_VERSION,PACKED_GATEHOUSE_LAYOUT,packedGatehouse,arenaAttackRange,arenaTile,solidArenaTile,inArenaReach,arenaTargetValue,arenaHealPriority,arenaTauntTargets,backlineThreat} from "./arena-tactics.mjs";
 const alive=a=>a.hp>0;
 const canStrike=(a,b,range,at=a)=>a.arenaMap?inArenaReach(a.arenaMap,at,b,range+1):distance(at,b)<=range;
 const gap=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -64,7 +64,10 @@ function chooseTarget(a,actors,coordinated,roll){
     const taunter=foes.find(b=>b.id===a.tauntBy);
     if(taunter)return taunter;
     const legal=b=>canStrike(a,b,range);
-    return foes.map(b=>({b,score:(legal(b)?7:0)-Math.max(0,gap(a,b)-range-1)*1.25+
+    // With no escape lane, take a reachable target over chasing a better
+    // target through a rank that is still occupied.
+    const reachable=a.arenaMap.packed?foes.filter(legal):[];
+    return (reachable.length?reachable:foes).map(b=>({b,score:(legal(b)?7:0)-Math.max(0,gap(a,b)-range-1)*1.25+
       arenaTargetValue(a,b,peers,foes,legal,peers.filter(c=>c.targetId===b.id).length),tie:roll()}))
       .sort((x,y)=>y.score-x.score||x.tie-y.tie)[0]?.b;
   }
@@ -87,7 +90,7 @@ function chooseTarget(a,actors,coordinated,roll){
   }).sort((a,b)=>b.score-a.score||a.tie-b.tie)[0]?.b;
 }
 function move(a,target,actors,height,width,retreat,roll,terrain,heal=false){
-  if(rooted(a))return false;
+  if(rooted(a)||retreat&&a.arenaMap?.packed)return false;
   const opponents=other(actors,a);
   const nearest=p=>Math.min(...opponents.map(e=>gap(p,e)));
   const steps=adjacent(a,actors,height,width,a.side,terrain);
@@ -180,12 +183,18 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   }
   const elimination=rules===ELIMINATION_RULES_VERSION;
   const maxRounds=raid||encounter?RAID_MAX_ROUNDS:elimination?ELIMINATION_MAX_ROUNDS:TEAM_COMBAT_BALANCE.maxRounds;
-  const height=Math.max(players.length,enemies.length),width=teamArenaWidth(terrain,rules),roll=seededRandom(seed),speedRoll=seededRandom((seed^0x85ebca6b)>>>0),
+  const tight=levels.arenaTactics===ARENA_TACTICS_VERSION&&levels.arenaLayout===PACKED_GATEHOUSE_LAYOUT&&terrain.id==="gatehouse_chamber"?packedGatehouse(players.length,enemies.length):null;
+  const height=tight?.height??Math.max(players.length,enemies.length),width=tight?.width??teamArenaWidth(terrain,rules),roll=seededRandom(seed),speedRoll=seededRandom((seed^0x85ebca6b)>>>0),
     initiative=seededRandom((seed^0x9e3779b9)>>>0),decision=seededRandom((seed^0x517cc1b7)>>>0);
   const tactical=seededRandom((seed^0x4f7b3241)>>>0);
-  const arenaMap=levels.arenaTactics===ARENA_TACTICS_VERSION?{id:terrain.id,width,height}:null;
+  const arenaMap=tight??(levels.arenaTactics===ARENA_TACTICS_VERSION?{id:terrain.id,width,height}:null);
   if(arenaMap)for(const side of ["player","enemy"]){
     const team=actors.filter(a=>a.side===side);
+    if(tight){
+      const x=Number(side==="enemy"),rank=tight.ranks[x];
+      team.forEach((unit,i)=>Object.assign(unit,{x,y:rank.first+i,arenaMap,retreats:0}));
+      continue;
+    }
     const shift=side==="player"?-Math.min(...team.map(a=>a.x)):width-1-Math.max(...team.map(a=>a.x));
     for(const a of team){a.x+=shift;a.arenaMap=arenaMap;}
   }
