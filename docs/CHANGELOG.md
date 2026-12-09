@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — CLAN-OVERVIEW-RELEASE-RECHECK-001 (dot)
+
+Repackage the already merged Clan overview with a regression proving that one verified account cannot read another clan by supplying account or clan IDs. No production code, rules, migrations, or settings changed. The previous request stopped before deployment and remains unshipped.
+
 ## 2026-12-09 — CLAN-OVERVIEW-001 (dot)
 
 The Clan tab shows a signed-in player's real clan name and its starting level (Lv 1). When ranked Clan Wars is enabled, top-ten names use the existing highest gear grade colour and serif styling, with an explicit rank number. Guests make no clan overview request. No clan leveling, rank write, or database migration.
