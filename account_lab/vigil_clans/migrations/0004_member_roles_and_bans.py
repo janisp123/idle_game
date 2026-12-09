@@ -23,7 +23,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='clanmember',
             name='role',
-            field=models.CharField(choices=[('member', 'Member'), ('officer', 'Officer'), ('general', 'General')], default='member', max_length=8),
+            field=models.CharField(choices=[('member', 'Member'), ('officer', 'Officer'), ('general', 'General')], db_default='member', default='member', max_length=8),
         ),
         migrations.AddConstraint(
             model_name='clanmember',

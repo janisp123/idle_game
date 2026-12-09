@@ -5,6 +5,7 @@ from . import views
 app_name = "vigil_clans"
 urlpatterns = [
     path("", views.directory, name="directory"),
+    path("mine/", views.my_clan, name="my_clan"),
     path("create/", views.create, name="create"),
     path("<int:clan_id>/", views.detail, name="detail"),
     path("<int:clan_id>/apply/", views.apply, name="apply"),

@@ -317,3 +317,62 @@ class ClanPreviewTests(TestCase):
         self.client.force_login(target)
         self.client.post(apply)
         self.assertTrue(ClanMember.objects.filter(clan=clan, account=target, role="member").exists())
+
+    def test_previous_app_can_insert_a_member_after_role_migration(self):
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+
+        old_apps = MigrationExecutor(connection).loader.project_state([
+            ("vigil_clans", "0003_clan_auto_remove_inactive_clan_minimum_fighting_and_more"),
+        ]).apps
+        old_member = old_apps.get_model("vigil_clans", "ClanMember")
+        leader = self.account("compatleader", 10)
+        other = self.account("compatmember", 10)
+        clan = Clan.objects.create(name="CompatClan", owner=leader)
+        inserted = old_member.objects.create(clan_id=clan.pk, account_id=other.pk)
+        self.assertEqual(ClanMember.objects.get(pk=inserted.pk).role, "member")
+        self.assertEqual(PlayerSave.objects.get(owner=other).revision, 1)
+
+    def test_my_clan_summary_is_private_and_uses_starting_level(self):
+        leader = self.account("summleader", 10)
+        outsider = self.account("summoutsider", 10)
+        path = reverse("vigil_clans:my_clan")
+        self.assertEqual(self.client.get(path).status_code, 401)
+        self.client.force_login(leader)
+        self.post_create("ClanSummary")
+        page = self.client.get(path)
+        self.assertEqual(page.json(), {"clan": {"name": "ClanSummary", "level": 1, "rank": None}})
+        self.assertIn("no-store", page.headers["Cache-Control"])
+        self.assertEqual(self.client.post(path).status_code, 405)
+        self.client.force_login(outsider)
+        self.assertEqual(self.client.get(path).json(), {"clan": None})
+
+    def test_my_clan_summary_never_selects_another_accounts_clan(self):
+        first = self.account("summfirst", 10)
+        second = self.account("summsecond", 10)
+        path = reverse("vigil_clans:my_clan")
+        self.client.force_login(first)
+        self.post_create("FirstClan")
+        first_clan = Clan.objects.get(owner=first)
+        self.client.force_login(second)
+        self.post_create("SecondClan")
+        result = self.client.get(path, {"clan_id": first_clan.pk, "account": first.pk})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json(), {"clan": {"name": "SecondClan", "level": 1, "rank": None}})
+        self.assertIn("no-store", result.headers["Cache-Control"])
+
+    def test_my_clan_summary_reads_ranked_ladder_when_installed(self):
+        from django.apps import apps
+        if not apps.is_installed("vigil_ranked"):
+            self.skipTest("requires the disposable ranked candidate")
+        owner = self.account("summrank", 10)
+        self.client.force_login(owner)
+        self.post_create("RankedSummary")
+        clan = Clan.objects.get(owner=owner)
+        ladder = apps.get_model("vigil_ranked", "Ladder").objects.create(mode="clan")
+        entry = apps.get_model("vigil_ranked", "Entry").objects.create(ladder=ladder, clan=clan, rank=10)
+        path = reverse("vigil_clans:my_clan")
+        self.assertEqual(self.client.get(path).json(), {"clan":{"name":"RankedSummary","level":1,"rank":10}})
+        entry.rank=11
+        entry.save(update_fields=["rank"])
+        self.assertEqual(self.client.get(path).json()["clan"]["rank"], 11)

@@ -73,3 +73,6 @@
   padding: .12em .42em;
   font-weight: 700;
 }
+
+.vigil-clan-overview:not([hidden]){display:flex;align-items:baseline;gap:.2rem .55rem;flex-wrap:wrap}
+.vigil-clan-name[data-gear-grade="S"]{font-family:Georgia,serif;font-size:1.13em;letter-spacing:.015em}

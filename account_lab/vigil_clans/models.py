@@ -51,7 +51,7 @@ class ClanMember(models.Model):
         OFFICER = "officer", "Officer"
         GENERAL = "general", "General"
 
-    role = models.CharField(max_length=8, choices=Role.choices, default=Role.MEMBER)
+    role = models.CharField(max_length=8, choices=Role.choices, default=Role.MEMBER, db_default="member")
     last_seen_at = models.DateTimeField(default=timezone.now)
     player_name = models.CharField(max_length=NAME_LENGTH, blank=True)
     account = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
