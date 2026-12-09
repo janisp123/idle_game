@@ -33,6 +33,7 @@ DATABASES = {"default": {
 
 # Closed stays the default. Do not start a broken public registration flow.
 VIGIL_PUBLIC_SIGNUP = os.environ.get("VIGIL_PUBLIC_SIGNUP", "0") == "1"
+VIGIL_WORLD_BOSS = os.environ.get("VIGIL_WORLD_BOSS") == "1" and VIGIL_PUBLIC_SIGNUP
 _clan_flag = os.environ.get("VIGIL_PUBLIC_CLANS", "0")
 if _clan_flag not in {"0", "1"}:
     raise RuntimeError("Invalid public clans switch.")

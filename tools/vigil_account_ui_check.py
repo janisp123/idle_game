@@ -183,3 +183,43 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(phone.locator("#signInRules")).to_be_attached()
             expect(phone.locator("#signInRules")).not_to_be_visible()
             browser.close()
+
+
+from django.test import override_settings
+from django.conf import settings
+from vigil_lab.models import WorldBossSpawn
+
+
+@override_settings(VIGIL_WORLD_BOSS=True)
+class QueenAntMobileCheck(LiveServerTestCase):
+    def test_mobile_attack_uses_real_csrf_and_draws_the_shared_boss(self):
+        user = account("queen-mobile@example.test")
+        WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=200, remaining_hp=200)
+        self.client.force_login(user)
+        session = self.client.cookies[settings.SESSION_COOKIE_NAME]
+        with sync_playwright() as runtime:
+            kwargs = {"headless": True}
+            if os.environ.get("CHROMIUM_PATH"):
+                kwargs["executable_path"] = os.environ["CHROMIUM_PATH"]
+            browser = runtime.chromium.launch(**kwargs)
+            with browser.new_context(**runtime.devices["Pixel 7"]) as context:
+                context.add_cookies([{"name": session.key, "value": session.value, "url": self.live_server_url}])
+                page = context.new_page()
+                self.assertEqual(page.goto(self.live_server_url + "/account-lab/").status, 200)
+                rules = page.get_by_role("button", name="Close", exact=True)
+                if rules.count():
+                    rules.click()
+                expect(page.locator("#accountStatus")).to_contain_text("Saved to account")
+                game = page.frame_locator('iframe')
+                game.get_by_text("World Bosses", exact=True).click()
+                expect(game.locator("#worldBossStatus")).to_contain_text("200 / 200 shared HP")
+                button = game.get_by_role("button", name="Attack Queen Ant")
+                expect(button).to_be_enabled()
+                button.click()
+                expect(game.get_by_role("img", name="Queen Ant battle board")).to_be_visible()
+                expect(game.locator('[data-boss="queen-ant"] image')).to_have_attribute("width", "120")
+                expect(game.locator("#worldBossNote")).to_contain_text("Damage today")
+                self.assertGreater(game.locator("#worldBossHealth").evaluate("el => el.max - el.value"), 0)
+                expect(button).to_be_disabled()
+                self.assertTrue(game.locator("#worldBossesPanel").evaluate("el => el.scrollWidth <= el.clientWidth"))
+            browser.close()
