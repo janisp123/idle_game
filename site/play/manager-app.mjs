@@ -1,5 +1,5 @@
 import {xpToNextLevel} from "./engine.mjs?v=raid-001";
-import {newArenaManager,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,startArenaRaid,startArenaTower,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
+import {newArenaManager,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,startArenaRaid,startArenaTower,stopArenaTowerAfterFloor,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
 import {createGroupEditor} from "./battle-group-editor.mjs?v=individual-stats-001";
 import {GUEST_SAVE_KEY} from "./manager-save-key.mjs";
 import {MANAGER_SAVE_KEY,MANAGER_CLOCK_KEY,RETIRED_MANAGER_KEYS} from "./manager-migration.mjs?v=individual-stats-001";
@@ -52,6 +52,8 @@ $("arenaFighterDialog").addEventListener("close",()=>{
 });
 const arenaView=createArenaView(showFighterProgress,showOpponentProgress);
 import {towerProgress,TOWER_ATTEMPT_MS} from "./endless-tower.mjs";
+import {createTowerView} from "./tower-view.mjs?v=tower-climb-001";
+const towerView=createTowerView($("towerLiveBoard"));
 const raidView=createRaidView(level=>choose((s,t)=>startArenaRaid(s,level,t)));
 const editor=createGroupEditor((id,c)=>choose((s,t)=>chooseArenaClass(s,id,c.race,c.mainClass,c.id,t)));
 const node=(tag,content)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;return n;};
@@ -69,7 +71,12 @@ function renderPreferences(){
 for(const arena of GROUP_ARENAS){const b=node("button");b.type="button";b.dataset.zone=arena.id;b.style.minHeight="44px";b.addEventListener("click",()=>{if(!state||Date.now()<preferenceUnlockAt(state.arenaPreferences))return;const i=preferenceDraft.indexOf(arena.id);if(i>=0)preferenceDraft.splice(i,1);else if(preferenceDraft.length<3)preferenceDraft.push(arena.id);renderPreferences();});$("arenaPreferenceChoices").append(b);}
 $("arenaPreferenceSave").addEventListener("click",()=>{const selected=[...preferenceDraft];choose((s,t)=>Date.now()<preferenceUnlockAt(s.arenaPreferences)?{state:s,reports:[]}:chooseArenaPreferences(s,selected,t));});
 $("towerAttempt").addEventListener("click",()=>choose((s,t)=>startArenaTower(s,t)));
-function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; text("towerHighest","Highest cleared floor: "+t.highest);text("towerNext","Next floor: "+next+" · "+(next<=50?"Raid unlocks every 10 floors":"Endless challenge"));text("towerLast",t.last?"Floor "+t.last.floor+" · "+t.last.outcome+(t.last.coins?" · +"+fmt(t.last.coins)+" coins":""):"No tower attempts yet.");$("towerAttempt").disabled=Boolean(run||state.raidRun);$("towerAttempt").textContent=run?"Fighting floor "+run.floor:"Attempt floor "+next;$("towerFight").hidden=!run;const left=run?Math.max(0,run.startedAtMs+TOWER_ATTEMPT_MS-state.settledAtMs):0;text("towerFightStatus",run?"Tower floor "+run.floor+" · "+Math.ceil(left/1000)+"s remaining":"");$("towerFightProgress").value=run?100*(1-left/TOWER_ATTEMPT_MS):0;}
+$("towerStop").addEventListener("click",()=>choose((s,t)=>stopArenaTowerAfterFloor(s,t)));
+function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; text("towerHighest","Highest cleared floor: "+t.highest);text("towerNext","Next floor: "+next+" · "+(next<=50?"Raid unlocks every 10 floors":"Endless challenge"));text("towerLast",t.last?"Floor "+t.last.floor+" · "+t.last.outcome+(t.last.coins?" · +"+fmt(t.last.coins)+" coins":""):"No tower attempts yet.");$("towerAttempt").disabled=Boolean(run||state.raidRun);$("towerAttempt").textContent=run?"Fighting floor "+run.floor:"Start at floor "+next;$("towerFight").hidden=!run;const left=run?Math.max(0,run.startedAtMs+TOWER_ATTEMPT_MS-state.settledAtMs):0;text("towerFightStatus",run?"Tower floor "+run.floor+" · "+Math.ceil(left/1000)+"s remaining":"");$("towerFightProgress").value=run?100*(1-left/TOWER_ATTEMPT_MS):0;
+ $("towerStop").hidden=!run||run.autoClimb===undefined;
+ $("towerStop").disabled=run?.autoClimb!==true;
+ $("towerStop").textContent=run?.autoClimb===false?"Stopping after this floor":"Stop after this floor";
+ towerView.render(run,state.settledAtMs);}
 function render(){
  if(!state)return;
  text("character-heading",state.name==="Wanderer"?"Your Arena":state.name);

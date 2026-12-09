@@ -6,7 +6,7 @@ import {enrollAlphaClan,advanceConstruction,setClanPriority,clanWeekEnd} from ".
 import {validClanRegistration,registerClanRaid,settleClanRaid} from "./clan-raid.mjs";
 import {activeGroupIds} from "./battle-group.mjs?v=group-001";
 import {groupCoinRatio} from "./battle-group-timeline.mjs?v=raid-001";
-import {towerProgress,validTower,raidUnlocked,beginTower,advanceTower} from "./endless-tower.mjs";
+import {towerProgress,validTower,raidUnlocked,beginTower,advanceTower,stopTowerAfterFloor} from "./endless-tower.mjs";
 export {newArenaManager,enableArenaOnly};
 export function readArenaManager(value){
  try{
@@ -23,7 +23,7 @@ function settlePublic(s,now=Date.now(),random=Math.random,online=false){
  requireArena(s);const settle=online?settleManagerLive:enterManagerGame;
  const tower=towerProgress(s);
  const keep=out=>({...out,state:{...out.state,tower:out.state.tower??tower}});
- if(tower.run){const out=advanceTower(s,now);if(!out.finished)return {state:out.state,reports:[]};const after=settle(out.state,Math.max(now,out.state.settledAtMs),random);return {...after,state:{...after.state,tower:out.state.tower},towerFinished:out.finished};}
+ if(tower.run){const out=advanceTower(s,now);if(!out.finished||out.state.tower.run)return {state:out.state,reports:[],...(out.finished?{towerFinished:out.finished}:{})};const after=settle(out.state,Math.max(now,out.state.settledAtMs),random);return {...after,state:{...after.state,tower:out.state.tower},towerFinished:out.finished};}
  if(!s.raidRun)return keep(settle(s,now,random));
  const out=advanceRaid(s,now);
  if(!out.finished)return keep({state:out.state,reports:[]});
@@ -51,7 +51,8 @@ export function startArenaRaid(s,level,now=s.settledAtMs,random=Math.random){
  const out=settleArenaLive(s,now,random);
  return {...out,state:beginRaid(out.state,level)};
 }
-export function startArenaTower(s,now=s.settledAtMs,random=Math.random){requireArena(s);if(s.raidRun||towerProgress(s).run)return {state:s,reports:[]};const out=settleArenaLive(s,now,random);return {...out,state:beginTower(out.state)};}
+export function startArenaTower(s,now=s.settledAtMs,random=Math.random){requireArena(s);if(s.raidRun||towerProgress(s).run)return {state:s,reports:[]};const out=settleArenaLive(s,now,random);return {...out,state:beginTower(out.state,true)};}
+export const stopArenaTowerAfterFloor=(s,now=s.settledAtMs,random=Math.random)=>settleArenaLive(stopTowerAfterFloor(requireArena(s)),now,random);
 const chooseGroup=(fn,s,args)=>{if(s.raidRun||towerProgress(s).run)return {state:s,reports:[]};const out=fn(requireArena(s),...args);return {...out,state:{...out.state,tower:towerProgress(s)}};};
 export const chooseArenaClass=(s,...args)=>chooseGroup(chooseManagerGroupClass,s,args);
 export const chooseArenaStance=(s,...args)=>chooseGroup(chooseManagerGroupStance,s,args);

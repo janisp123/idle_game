@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newArenaManager,enterArena,settleArenaLive,readArenaManager,startArenaTower,startArenaRaid,chooseArenaClass} from "../site/play/arena-manager.mjs";
+import {newArenaManager,enterArena,settleArenaLive,readArenaManager,startArenaTower,startArenaRaid,chooseArenaClass,stopArenaTowerAfterFloor} from "../site/play/arena-manager.mjs";
 import {towerProgress,towerDifficulty,raidUnlocked,resolveTower,TOWER_ATTEMPT_MS} from "../site/play/endless-tower.mjs";
 const now=1800000000000,rand=()=>.5;
 const fresh=()=>enterArena(newArenaManager(now),now,rand,now).state;
@@ -22,11 +22,31 @@ test("tower floor attempt freezes and persists, settles exactly once, pauses nor
  const mid=settleArenaLive(start,now+TOWER_ATTEMPT_MS/2,rand,now).state;
  assert.deepEqual(mid.combatSession,start.combatSession);assert.equal(mid.coins,start.coins);
  const restored=readArenaManager(JSON.stringify(mid));assert.deepEqual(restored,mid);
- const result=resolveTower(r),end=now+TOWER_ATTEMPT_MS,done=enterArena(restored,end,rand,now);
+ const stopped=stopArenaTowerAfterFloor(restored,now+TOWER_ATTEMPT_MS/2,rand).state;
+ assert.equal(stopped.tower.run.autoClimb,false);
+ const result=resolveTower(r),end=now+TOWER_ATTEMPT_MS,done=enterArena(stopped,end,rand,now);
  assert.equal(done.towerFinished.outcome,result.outcome);assert.equal(done.state.tower.highest,Number(result.outcome==="victory"));assert.equal(done.state.tower.run,null);
  assert.equal(done.towerFinished.coins,result.outcome==="victory"?5:0);
  assert.equal(done.state.coins+(done.autoEquipment?.spent??0),mid.coins+done.towerFinished.coins);
  const repeat=enterArena(readArenaManager(JSON.stringify(done.state)),end,rand,now);assert.equal(repeat.towerFinished,undefined);assert.equal(repeat.state.coins,done.state.coins);
  const next=startArenaTower(repeat.state,end,rand).state;assert.equal(next.tower.run.floor,done.state.tower.highest+1);
  const broken=structuredClone(next);broken.tower.run.floor+=2;assert.equal(readArenaManager(JSON.stringify(broken)),null);
+});
+
+test("tower wins roll into the next floor once, using the same battle on the live board",async()=>{
+ const {towerBoardModel}=await import("../site/play/tower-view.mjs");
+ const start=startArenaTower(fresh(),now,rand).state,run=start.tower.run;
+ assert.equal(run.autoClimb,true);
+ assert.equal(resolveTower(run).outcome,"victory");
+ assert.deepEqual(towerBoardModel(run).events,resolveTower(run).events);
+ const end=now+TOWER_ATTEMPT_MS,done=settleArenaLive(start,end,rand,now);
+ assert.equal(done.state.tower.highest,1);
+ assert.equal(done.state.tower.run.floor,2);
+ assert.equal(done.state.coins,start.coins+5);
+ assert.deepEqual(done.state.combatSession,start.combatSession);
+ const restored=readArenaManager(JSON.stringify(done.state));
+ assert.equal(settleArenaLive(restored,end,rand,now).state.coins,done.state.coins);
+ const back=enterArena(start,end+5*TOWER_ATTEMPT_MS,rand,now);
+ assert.equal(back.state.tower.highest,1);
+ assert.equal(back.state.tower.run.startedAtMs,end+5*TOWER_ATTEMPT_MS);
 });

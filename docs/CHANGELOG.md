@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — TOWER-LIVE-CLIMB-001 (dot)
+
+A tap starts the climb; each win clears one floor and starts the next unless the player asks to stop. A loss or draw ends the run. The current floor can settle on return, but new floors start only when resumed. Reuse the Arena board and the exact frozen Tower battle. The Tower has a responsive masonry room frame and a stone floor palette; wall art does not add combat obstacles. Old pending attempts finish as single floors; raid milestones and rewards are unchanged.
+
 ## 2026-12-09 — WORLD-BOSS-QUEEN-ANT-001 STARTED (dot)
 
 Owner approved standard stats for the alpha. Draft #317 holds the design. Implemented deterministic melee boss, one attack per UTC day, and one 500-coin contribution reward credited on next save load. Calibrated 80,025 HP from 60 seeded attempts. Local Django and Arena checks passed; mobile, PostgreSQL concurrency and exact release checks are pending. Protected backend rollout separate.
