@@ -454,7 +454,7 @@ try{
     await advanceLive(fixedNow+liveBoutMs,fixedNow+2*liveBoutMs);
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));if(document.getElementById("saveStatus").textContent==="Progress not saved")throw Error(document.getElementById("migrationNotice").textContent);return s.combatSession.prizeCursor===2&&s.arenaOnly&&s.managerWork===undefined&&s.skills.hunting.xp===0&&Object.values(s.items).every(v=>v===0)&&s.skills.fighting.xp>0&&document.querySelectorAll(".battle-fighter").length===14;})()`),"manager combat only");
     const arena=await evaluate(`(()=>({phase:document.getElementById("battleFighters").dataset.phase,percent:document.getElementById("battleCalculation").value,environment:document.getElementById("arenaEnvironment").textContent,bars:document.querySelectorAll(".battle-fighter progress").length,players:document.getElementById("arenaPlayers").children.length,enemies:document.getElementById("arenaEnemies").children.length,icons:document.querySelectorAll(".arena-match svg").length,overflow:document.documentElement.scrollWidth-innerWidth}))()`);
-    assert.ok([planningDelay?"planning":"calculating","resolved"].includes(arena.phase));assert.ok(arena.percent>=0&&arena.percent<=100);assert.notEqual(arena.environment,"—");assert.equal(arena.bars,0);assert.equal(arena.players,7);assert.equal(arena.enemies,7);assert.equal(await evaluate('document.querySelectorAll(".arena-slot-locked").length'),0);assert.ok(arena.icons>=15);assert.ok(arena.overflow<=2);
+    assert.ok(["planning","calculating","resolved"].includes(arena.phase),"a previous fight may still be playing while the game prepares the next one");assert.ok(arena.percent>=0&&arena.percent<=100);assert.notEqual(arena.environment,"—");assert.equal(arena.bars,0);assert.equal(arena.players,7);assert.equal(arena.enemies,7);assert.equal(await evaluate('document.querySelectorAll(".arena-slot-locked").length'),0);assert.ok(arena.icons>=15);assert.ok(arena.overflow<=2);
     assert.ok(await evaluate(`(()=>{
       const board=document.getElementById("arenaLiveBoard"),teams=document.getElementById("arenaRosters");
       return document.querySelectorAll("#arenaLiveBoard").length===1 && board.checkVisibility() &&
@@ -521,7 +521,7 @@ try{
       return {...data,back:document.activeElement===button,unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
     assert.deepEqual(enemyProgress,{open:true,enemy:"1",level:true,gear:true,noInventedXP:true,fit:true,back:true,unchanged:true});
     await advanceLive(resultStart,resultStart+planningDelay+5000);
-    const stepBoard=expr=>evaluate(`(async()=>{window.__stepArenaBoard();await new Promise(r=>setTimeout(r,0));return (${expr});})()`);
+    const stepBoard=expr=>evaluate(`(async()=>{for(let i=0;i<8;i++){window.__stepArenaBoard();await new Promise(r=>setTimeout(r,0));if(${expr})return true;}return false;})()`);
     const changedPositions=`[...document.querySelectorAll("#arenaLiveBoard [data-fighter]")].map(f=>f.style.transform).join("|")!==${JSON.stringify(starting.positions)}`;
     await until(()=>stepBoard(changedPositions),"live Arena visibly moves before settlement");
     assert.equal(await evaluate('document.querySelector("#arenaLiveBoard [data-action=move]")===null && !document.querySelector(".arena-live-legend").textContent.includes("Gold")'),true);
