@@ -3,7 +3,6 @@ import {RAID_LEVELS,RAID_CATALOG,RAID_ROUND_MS,RAID_MAX_ROUNDS,activeRaidBuff} f
 import {raidPlaybackResult} from "./raid-session.mjs?v=raid-002";
 import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
 import {GROUP_IDS} from "./battle-group.mjs?v=group-001";
-import {createArenaBoard} from "./arena-board.mjs";
 import {teamArenaWidth} from "./team-combat.mjs?v=raid-002";
 import {raidUnlocked,towerProgress} from "./endless-tower.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
@@ -42,34 +41,32 @@ export function raidBoardFrame(board,elapsed){
  const within=(elapsed%RAID_ROUND_MS)/RAID_ROUND_MS;
  return frames[Math.floor(within*frames.length)];
 }
-export function createRaidView(onStart){
+export function createRaidView(onStart,board){
  const buttons=RAID_LEVELS.map(level=>{
   const d=RAID_CATALOG[level],b=node("button");b.type="button";b.dataset.raidLevel=String(level);
   b.append(node("strong","Lv "+level+" · "+d.boss.name),node("small","Resists "+d.resistance+" ("+pct(d.resistFraction)+")"),node("small",rewards(d)+" · "+d.coins.toLocaleString()+" coins"));
   b.addEventListener("click",()=>onStart(level));$("raidChoices").append(b);return b;
  });
- const host=$("raidLiveBoard"),board=createArenaBoard(host);
  let current=null,model=null;
- return {render(s){
+ return {render(s,unavailable=false){
   const now=s.settledAtMs,run=s.raidRun,buff=activeRaidBuff(s.raidBuff??null,now);
   $("raidBuff").textContent=buff?"Blessing · Lv "+buff.level+" · "+rewards(RAID_CATALOG[buff.level])+" · "+blessingTime(buff.expiresAtMs-now)+" remaining":"No active raid blessing";
   $("raidLast").textContent=s.raidLast?"Last raid: "+RAID_CATALOG[s.raidLast.level].boss.name+" · "+(s.raidLast.outcome==="victory"?"Victory · +"+s.raidLast.coins+" coins":"Defeat"):"No raids completed yet.";
-  for(const b of buttons){const level=Number(b.dataset.raidLevel),unlocked=raidUnlocked(s,level);const full=Object.values(s.battleGroup).every(m=>m.recruitment?.active!==false);b.disabled=Boolean(run||towerProgress(s).run||!unlocked||!full);b.lastElementChild.textContent=unlocked&&!full?"Locked · Recruit all seven characters":unlocked?rewards(RAID_CATALOG[level])+" · "+RAID_CATALOG[level].coins.toLocaleString()+" coins":"Locked · Clear tower floor "+level;}
-  $("raidBattle").hidden=!run;$("battleFighters").hidden=Boolean(run||towerProgress(s).run);$("arenaNext").hidden=Boolean(run||towerProgress(s).run);
+  for(const b of buttons){const level=Number(b.dataset.raidLevel),unlocked=raidUnlocked(s,level);const full=Object.values(s.battleGroup).every(m=>m.recruitment?.active!==false);b.disabled=Boolean(unavailable||run||towerProgress(s).run||!unlocked||!full);b.lastElementChild.textContent=unlocked&&!full?"Locked · Recruit all seven characters":unlocked?rewards(RAID_CATALOG[level])+" · "+RAID_CATALOG[level].coins.toLocaleString()+" coins":"Locked · Clear tower floor "+level;}
+  $("raidBattle").hidden=!run;
   if(!run){
-   if(current){board.close();current=null;model=null;delete host.dataset.frame;}
+   if(current){board.close();current=null;model=null;}
    return;
   }
   if(current!==run){
    const r=raidPlaybackResult(run);
-   if(!r){board.close();current=null;model=null;delete host.dataset.frame;$("raidBattle").hidden=true;return;}
+   if(!r){board.close();current=null;model=null;$("raidBattle").hidden=true;return;}
    current=run;model=raidBoardModel(run,r);board.open(model);
    $("raidHeading").textContent="Raid · "+RAID_CATALOG[run.level].boss.name;
    $("raidTerrain").textContent=r.terrain.name+" · Lv "+run.level;
   }
   const elapsed=Math.min(run.durationMs,Math.max(0,now-run.startedAtMs));
   const frame=raidBoardFrame(model,elapsed),{positions}=board.draw(frame),boss=positions["enemy:0"];
-  host.dataset.frame=frame;
   $("raidBossHealth").textContent=boss.hp.toLocaleString()+" / "+boss.maxHP.toLocaleString()+" boss HP";
   $("raidTimer").textContent=time(elapsed)+" elapsed · "+time(RAID_ROUND_MS*RAID_MAX_ROUNDS-elapsed)+" until limit";
   $("raidProgress").value=Math.min(100,100*elapsed/(RAID_ROUND_MS*RAID_MAX_ROUNDS));

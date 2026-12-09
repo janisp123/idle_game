@@ -542,11 +542,11 @@ try{
     assert.equal(await evaluate('Array.from(document.querySelectorAll("#raidChoices button")).every(b=>b.disabled)'),true);
     await evaluate('document.getElementById("endlessTowerPanel").open=true;document.getElementById("towerAttempt").click()');
     await until(()=>evaluate('!document.getElementById("towerFight").hidden && document.getElementById("towerAttempt").disabled'),"tower attempt rendered");
-    assert.ok(await evaluate('document.getElementById("towerLiveBoard").checkVisibility() && document.querySelectorAll("#towerLiveBoard [data-role-glyph]").length===14 && document.getElementById("towerLiveBoard").dataset.floor==="1"'));
+    assert.ok(await evaluate('document.getElementById("arenaLiveBoard").checkVisibility() && document.getElementById("arenaLiveGrid").dataset.mode==="tower" && document.querySelectorAll("#arenaLiveBoard [data-role-glyph]").length===14 && document.getElementById("arenaLiveBoard").dataset.floor==="1"'));
     assert.ok(await evaluate(`(()=>{
-      const tower=document.querySelector("#towerLiveBoard"),room=tower.closest(".tower-room"),
+      const tower=document.querySelector("#arenaLiveBoard"),room=tower.closest('[data-mode="tower"]'),
         arena=document.getElementById("arenaLiveBoard");
-      if(!room || !room.checkVisibility() || arena.closest(".tower-room")) return false;
+      if(!room || !room.checkVisibility() || arena!==tower || document.querySelectorAll(".arena-card svg.arena-board").length!==1) return false;
       const style=getComputedStyle(room);
       const towerTile=tower.querySelector(".arena-replay-tile:not([style]),.arena-replay-tile[style='']");
       return style.backgroundImage!=="none" && Number.parseFloat(style.paddingLeft)>0
@@ -556,12 +556,12 @@ try{
     })()`),"Tower has a visible masonry room frame on desktop and phone; Arena is unchanged");
     const expectedTower=await evaluate(`(async()=>{const {resolveTower}=await import("/play/endless-tower.mjs");return resolveTower(JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).tower.run).outcome;})()`);
     await evaluate(`Date.now=()=>${fixedNow+35000}`);
-    await until(()=>evaluate('Number(document.getElementById("towerLiveBoard").dataset.frame)>0'),"Tower board advances on the saved floor clock");
+    await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"Tower board advances on the saved floor clock");
     await shot("tower-"+width);
     await evaluate(`Date.now=()=>${fixedNow+40000}`);
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.tower?.last?.floor===1&&s.tower.last.outcome===${JSON.stringify(expectedTower)};})()`),"tower floor settles exactly once");
     if(expectedTower==="victory"){
-      await until(()=>evaluate('document.getElementById("towerLiveBoard").dataset.floor==="2"'),"a win opens floor two automatically");
+      await until(()=>evaluate('document.getElementById("arenaLiveBoard").dataset.floor==="2"'),"a win opens floor two automatically");
       await evaluate('document.getElementById("towerStop").click()');
       await until(()=>evaluate('document.getElementById("towerStop").disabled'),"stop after floor recorded");
       await evaluate(`Date.now=()=>${fixedNow+50000}`);
@@ -573,9 +573,9 @@ try{
     await until(()=>evaluate('!document.querySelector("#raidChoices button").disabled'),"floor 10 raid unlock");
     assert.equal(await evaluate('Array.from(document.querySelectorAll("#raidChoices button")).filter(b=>!b.disabled).length'),1);
     await evaluate('document.getElementById("raidChoices").querySelector("button").click()');
-    await until(()=>evaluate(`document.getElementById("raidLiveBoard").checkVisibility() && document.querySelectorAll("#raidLiveBoard [data-team=enemy][data-size='1']").length===6`),"live raid board rendered");
+    await until(()=>evaluate(`document.getElementById("arenaLiveBoard").checkVisibility() && document.querySelectorAll("#arenaLiveBoard [data-team=enemy][data-size='1']").length===6`),"live raid board rendered");
     assert.ok(await evaluate(`(()=>{
-      const board=document.getElementById("raidLiveBoard"),room=board.closest(".raid-room");
+      const board=document.getElementById("arenaLiveBoard"),room=board.closest('[data-mode="raid"]');
       const boss=board.querySelector("[data-boss=raid][data-size='3']");
       const size=boss?.querySelector(".raid-board-boss").getBBox();
       const tile=board.querySelector(".arena-replay-tile");
@@ -594,10 +594,10 @@ try{
     assert.equal(raid.frozen.teamInstincts,raidRules?1:undefined);
     assert.equal(raid.frozen.arenaTactics,raidRules?2:undefined);
     await evaluate(`Date.now=()=>${raid.startedAtMs+2600}`);
-    await until(()=>evaluate('Number(document.getElementById("raidLiveBoard").dataset.frame)>0'),"raid board advances on recorded combat clock");
+    await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"raid board advances on recorded combat clock");
     await shot("raid-"+width);
     await evaluate(`Date.now=()=>${raid.startedAtMs+raid.durationMs+500}`);
-    await until(()=>evaluate('document.getElementById("raidBattle").hidden && !document.getElementById("battleFighters").hidden && !document.getElementById("raidLiveBoard").childElementCount'),"raid settles and releases the board");
+    await until(()=>evaluate('document.getElementById("raidBattle").hidden && !document.getElementById("battleFighters").hidden && document.getElementById("arenaLiveGrid").dataset.mode==="arena" && !document.querySelector("#arenaLiveBoard [data-boss=raid]")'),"raid settles and releases the board");
     // Reload with the same shape as the production report: an otherwise
     // valid raid save whose duration no longer matches deterministic replay.
     const broken=structuredClone(raidSave);
