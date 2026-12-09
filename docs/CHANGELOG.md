@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — WORLD-EVENT-CLOCK-001 STARTED (dot)
+
+Record the [28-hour world-event design](superpowers/specs/2026-12-09-world-event-clock-design.md) on `dot/vigil-world-event-clock`. The owner selected resetting attempts without resetting unfinished boss HP. Current server eligibility uses midnight UTC. Design approval is next; no code, migration, or deployment at this checkpoint.
+
 ## 2026-12-09 — SHARED-BOARD-FIRST-001 (dot)
 
 Restore the live fight board above the Arena rosters. The mode heading and planning indicator stay above the shared board; team cards stay tappable below it. Arena, Tower and both kinds of boss still use the same board. No combat, timing, rewards, account, database or saved-state changes.
