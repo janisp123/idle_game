@@ -455,6 +455,11 @@ try{
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));if(document.getElementById("saveStatus").textContent==="Progress not saved")throw Error(document.getElementById("migrationNotice").textContent);return s.combatSession.prizeCursor===2&&s.arenaOnly&&s.managerWork===undefined&&s.skills.hunting.xp===0&&Object.values(s.items).every(v=>v===0)&&s.skills.fighting.xp>0&&document.querySelectorAll(".battle-fighter").length===14;})()`),"manager combat only");
     const arena=await evaluate(`(()=>({phase:document.getElementById("battleFighters").dataset.phase,percent:document.getElementById("battleCalculation").value,environment:document.getElementById("arenaEnvironment").textContent,bars:document.querySelectorAll(".battle-fighter progress").length,players:document.getElementById("arenaPlayers").children.length,enemies:document.getElementById("arenaEnemies").children.length,icons:document.querySelectorAll(".arena-match svg").length,overflow:document.documentElement.scrollWidth-innerWidth}))()`);
     assert.ok([planningDelay?"planning":"calculating","resolved"].includes(arena.phase));assert.ok(arena.percent>=0&&arena.percent<=100);assert.notEqual(arena.environment,"—");assert.equal(arena.bars,0);assert.equal(arena.players,7);assert.equal(arena.enemies,7);assert.equal(await evaluate('document.querySelectorAll(".arena-slot-locked").length'),0);assert.ok(arena.icons>=15);assert.ok(arena.overflow<=2);
+    assert.ok(await evaluate(`(()=>{
+      const board=document.getElementById("arenaLiveBoard"),teams=document.getElementById("arenaRosters");
+      return document.querySelectorAll("#arenaLiveBoard").length===1 && board.checkVisibility() &&
+        teams.checkVisibility() && board.getBoundingClientRect().bottom<=teams.getBoundingClientRect().top;
+    })()`),"the single live board is above the Arena rosters");
     await shot("manager-"+width);
     await evaluate('document.getElementById("alphaTools").open=true;document.getElementById("alphaCoins").click()');
     await until(()=>evaluate('document.getElementById("alphaStatus").textContent==="Test credit added."'),"manager test coins");
@@ -560,7 +565,7 @@ try{
     assert.equal(await evaluate('Array.from(document.querySelectorAll("#raidChoices button")).every(b=>b.disabled)'),true);
     await evaluate('document.getElementById("endlessTowerPanel").open=true;document.getElementById("towerAttempt").click()');
     await until(()=>evaluate('!document.getElementById("towerFight").hidden && document.getElementById("towerAttempt").disabled'),"tower attempt rendered");
-    assert.ok(await evaluate('document.getElementById("arenaLiveBoard").checkVisibility() && document.getElementById("arenaLiveGrid").dataset.mode==="tower" && document.querySelectorAll("#arenaLiveBoard [data-role-glyph]").length===14 && document.getElementById("arenaLiveBoard").dataset.floor==="1"'));
+    assert.ok(await evaluate('document.getElementById("arenaLiveBoard").checkVisibility() && document.getElementById("arenaLiveGrid").dataset.mode==="tower" && document.getElementById("arenaRosters").hidden && document.querySelectorAll("#arenaLiveBoard [data-role-glyph]").length===14 && document.getElementById("arenaLiveBoard").dataset.floor==="1"'));
     assert.ok(await evaluate(`(()=>{
       const tower=document.querySelector("#arenaLiveBoard"),room=tower.closest('[data-mode="tower"]'),
         arena=document.getElementById("arenaLiveBoard");
@@ -603,7 +608,7 @@ try{
         && getComputedStyle(room).backgroundImage!=="none"
         && getComputedStyle(tile).fill==="rgb(74, 49, 56)"
         && document.getElementById("raidBossHealth").textContent.includes("boss HP")
-        && document.getElementById("battleFighters").hidden && !document.querySelector(".raid-match")
+        && document.getElementById("battleFighters").hidden && document.getElementById("arenaRosters").hidden && !document.querySelector(".raid-match")
         && room.getBoundingClientRect().right<=innerWidth+1 && document.documentElement.scrollWidth-innerWidth<=2;
     })()`),"raid room, 3×3 boss and 1×1 minions replace old cards without overflow");
     const raidSave=await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}))`);
