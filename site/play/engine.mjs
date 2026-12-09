@@ -514,7 +514,10 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
  // adopts the new aligned rules and snapshots together.
  const switchInstincts=online&&state.arenaOnly===true&&session.classInstincts!==true;
  if(online||bonusChanged||!state.arenaOnly&&(JSON.stringify(session.players)!==JSON.stringify(desired)||session.teamworkLevel!==teamwork.level)){
-  const duration=teamBoutMs(session),remaining=(duration-session.elapsedMs%duration)%duration;
+  const duration=teamBoutMs(session);
+  // A saved marked session at frame zero has already entered planning.
+  // A rollback may stop new freezes, not shorten that committed first bout.
+  const remaining=session.teamFocus&&session.elapsedMs===0?duration:(duration-session.elapsedMs%duration)%duration;
   if(elapsedMs<remaining){run(elapsedMs);return result();}
   if(remaining)run(remaining);
   const {raidBonus:oldBonus,stanceGate,teamInstincts,teamFocus,arenaTactics,...rest}=session;

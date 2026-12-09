@@ -1,17 +1,21 @@
+import {planningWindow,planningMs} from "./team-focus.mjs";
+import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
+import {raidAttemptMs} from "./raid-session.mjs";
 import {xpToNextLevel} from "./engine.mjs?v=raid-001";
 import {newArenaManager,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,startArenaRaid,startArenaTower,stopArenaTowerAfterFloor,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
 import {createGroupEditor} from "./battle-group-editor.mjs?v=individual-stats-001";
 import {GUEST_SAVE_KEY} from "./manager-save-key.mjs";
 import {MANAGER_SAVE_KEY,MANAGER_CLOCK_KEY,RETIRED_MANAGER_KEYS} from "./manager-migration.mjs?v=individual-stats-001";
 import {ITEM_GRADES} from "./smith.mjs?v=gear-a3";
-import {createArenaView} from "./arena-view.mjs?v=raid-002";
-import {createRaidView} from "./raid-view.mjs?v=raid-002";
+import {createArenaView} from "./arena-view.mjs?v=shared-battle-001";
+import {createRaidView} from "./raid-view.mjs?v=shared-battle-001";
 import {cloneRewardGrade} from "./clone-opponents.mjs?v=npc-parity-001";
 import {ALPHA_TOOLS_ENABLED,alphaTime,parseAlphaClock,setAlphaSpeed,advanceAlphaClock,alphaMaxStats,alphaGrantCoins,ALPHA_DAY_MS} from "./alpha-tools.mjs?v=individual-stats-001";
 
 import {activeGroupIds,mainClassUnlocked} from "./battle-group.mjs?v=group-001";
 import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
-import {setupWorldBoss} from "./world-boss-view.mjs";
+import {createBattleScreen} from "./shared-battle-screen.mjs";
+import {setupWorldBoss} from "./world-boss-view.mjs?v=shared-battle-001";
 import {renderArenaOpponentProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {GROUP_ARENAS} from "./arenas.mjs?v=bal-002";
 import {preferenceUnlockAt} from "./arena-preferences.mjs";
@@ -23,11 +27,6 @@ const saveKey=guestPlay?GUEST_SAVE_KEY:MANAGER_SAVE_KEY;
 const savedLabel=guestPlay?"Guest progress · not saved to an account":"Saved locally";
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB");
 let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),blocked=false;
-setupWorldBoss($("worldBossesPanel"),{signedIn:accountLab&&!guestPlay,getParty:()=>{
- const group=state?.battleGroup;
- return group?activeGroupIds(group).map(id=>mainClassUnlocked(group[id])?
-    GROUP_CLASSES[group[id].selected].role:"recruit"):[];
-}});
 const now=()=>alphaTime(clock,Date.now());
 let inspectedCharacter=0,inspectedTeam="arenaPlayers";
 function showFighterProgress(number){
@@ -50,11 +49,20 @@ $("arenaFighterDialog").addEventListener("close",()=>{
  if($("arenaFighterDialog").open)return;
  $(inspectedTeam).querySelector('[data-arena-character="'+inspectedCharacter+'"]')?.focus({preventScroll:true});
 });
-const arenaView=createArenaView(showFighterProgress,showOpponentProgress);
-import {towerProgress,TOWER_ATTEMPT_MS} from "./endless-tower.mjs";
-import {createTowerView} from "./tower-view.mjs?v=tower-climb-001";
-const towerView=createTowerView($("towerLiveBoard"));
-const raidView=createRaidView(level=>choose((s,t)=>startArenaRaid(s,level,t)));
+const battleScreen=createBattleScreen($("arenaLiveGrid"),$("arenaLiveBoard"));
+const arenaView=createArenaView(showFighterProgress,showOpponentProgress,battleScreen.port("arena"));
+import {towerProgress,towerAttemptMs} from "./endless-tower.mjs";
+import {createTowerView} from "./tower-view.mjs?v=shared-battle-001";
+const towerView=createTowerView(battleScreen.port("tower"));
+const raidView=createRaidView(level=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:startArenaRaid(s,level,t)),battleScreen.port("raid"));
+const worldView=setupWorldBoss($("worldBossesPanel"),{
+ signedIn:accountLab&&!guestPlay,board:battleScreen.port("world"),back:$("worldBossBack"),heading:$("worldBossFightHeading"),
+ canEnter:()=>Boolean(state&&!state.raidRun&&!towerProgress(state).run),onChange:render,getParty:()=>{
+  const group=state?.battleGroup;
+  return group?activeGroupIds(group).map(id=>mainClassUnlocked(group[id])?
+    GROUP_CLASSES[group[id].selected].role:"recruit"):[];
+ }
+});
 const editor=createGroupEditor((id,c)=>choose((s,t)=>chooseArenaClass(s,id,c.race,c.mainClass,c.id,t)));
 const node=(tag,content)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;return n;};
 function text(id,value){$(id).textContent=value;}
@@ -70,13 +78,31 @@ function renderPreferences(){
 }
 for(const arena of GROUP_ARENAS){const b=node("button");b.type="button";b.dataset.zone=arena.id;b.style.minHeight="44px";b.addEventListener("click",()=>{if(!state||Date.now()<preferenceUnlockAt(state.arenaPreferences))return;const i=preferenceDraft.indexOf(arena.id);if(i>=0)preferenceDraft.splice(i,1);else if(preferenceDraft.length<3)preferenceDraft.push(arena.id);renderPreferences();});$("arenaPreferenceChoices").append(b);}
 $("arenaPreferenceSave").addEventListener("click",()=>{const selected=[...preferenceDraft];choose((s,t)=>Date.now()<preferenceUnlockAt(s.arenaPreferences)?{state:s,reports:[]}:chooseArenaPreferences(s,selected,t));});
-$("towerAttempt").addEventListener("click",()=>choose((s,t)=>startArenaTower(s,t)));
+$("towerAttempt").addEventListener("click",()=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:startArenaTower(s,t)));
 $("towerStop").addEventListener("click",()=>choose((s,t)=>stopArenaTowerAfterFloor(s,t)));
-function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; text("towerHighest","Highest cleared floor: "+t.highest);text("towerNext","Next floor: "+next+" · "+(next<=50?"Raid unlocks every 10 floors":"Endless challenge"));text("towerLast",t.last?"Floor "+t.last.floor+" · "+t.last.outcome+(t.last.coins?" · +"+fmt(t.last.coins)+" coins":""):"No tower attempts yet.");$("towerAttempt").disabled=Boolean(run||state.raidRun);$("towerAttempt").textContent=run?"Fighting floor "+run.floor:"Start at floor "+next;$("towerFight").hidden=!run;const left=run?Math.max(0,run.startedAtMs+TOWER_ATTEMPT_MS-state.settledAtMs):0;text("towerFightStatus",run?"Tower floor "+run.floor+" · "+Math.ceil(left/1000)+"s remaining":"");$("towerFightProgress").value=run?100*(1-left/TOWER_ATTEMPT_MS):0;
+function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; text("towerHighest","Highest cleared floor: "+t.highest);text("towerNext","Next floor: "+next+" · "+(next<=50?"Raid unlocks every 10 floors":"Endless challenge"));text("towerLast",t.last?"Floor "+t.last.floor+" · "+t.last.outcome+(t.last.coins?" · +"+fmt(t.last.coins)+" coins":""):"No tower attempts yet.");$("towerAttempt").disabled=Boolean(run||state.raidRun||worldView.blocking());$("towerAttempt").textContent=run?"Fighting floor "+run.floor:"Start at floor "+next;$("towerFight").hidden=!run;const left=run?Math.max(0,run.startedAtMs+towerAttemptMs(run)-state.settledAtMs):0;text("towerFightStatus",run?"Tower floor "+run.floor+" · "+Math.ceil(left/1000)+"s remaining":"");$("towerFightProgress").value=run?100*(1-left/towerAttemptMs(run)):0;
  $("towerStop").hidden=!run||run.autoClimb===undefined;
  $("towerStop").disabled=run?.autoClimb!==true;
  $("towerStop").textContent=run?.autoClimb===false?"Stopping after this floor":"Stop after this floor";
  towerView.render(run,state.settledAtMs);}
+function renderPlanning(mode){
+ const run=mode==="raid"?state.raidRun:mode==="tower"?towerProgress(state).run:null;
+ const session=mode==="arena"?state.combatSession:run?.frozen;
+ let window=null;
+ const time=planningMs(session?.teamFocus);
+ if(time){
+  const total=mode==="arena"?teamBoutMs(session):mode==="raid"?raidAttemptMs(run):towerAttemptMs(run);
+  const elapsed=mode==="arena"?session.elapsedMs%total:state.settledAtMs-run.startedAtMs;
+  window=planningWindow(elapsed,total-time,true);
+ }
+ const planning=Boolean(window?.planning);
+ $("fightPlanning").hidden=!planning;
+ if(planning)$("fightPlanningProgress").value=window.planningProgress;
+ $("battleCalculation").hidden=mode==="arena"&&planning;
+ $("battlePercent").hidden=mode==="arena"&&planning;
+ $("raidProgress").hidden=mode==="raid"&&planning;
+ $("towerFightProgress").hidden=mode==="tower"&&planning;
+}
 function render(){
  if(!state)return;
  text("character-heading",state.name==="Wanderer"?"Your Arena":state.name);
@@ -84,8 +110,12 @@ function render(){
  editor.render(state.battleGroup);renderPreferences();
  text("arenaStage","Arena difficulty: "+ITEM_GRADES[state.combatSession?.rank?.grade??cloneRewardGrade(state.skills.fighting.level)]);text("fightingLevel","Fighting Lv "+state.skills.fighting.level);meter("fightingXP",state.skills.fighting);
  text("arenaNext", "Automatic matchmaking · Teamwork Lv "+state.teamwork.level);
- if(!state.raidRun&&!towerProgress(state).run)arenaView.render(state);
- raidView.render(state);renderTower();
+ const mode=worldView.showing()?"world":state.raidRun?"raid":towerProgress(state).run?"tower":"arena";
+ battleScreen.activate(mode);
+ $("battleFighters").hidden=mode!=="arena";$("arenaNext").hidden=mode!=="arena";
+ $("worldBossFight").hidden=mode!=="world";
+ if(mode==="arena")arenaView.render(state);
+ raidView.render(state,worldView.blocking());renderTower();worldView.renderControls();renderPlanning(mode);
  $("alphaCoins").disabled=Boolean(state.raidRun||towerProgress(state).run);$("alphaMaxStats").disabled=Boolean(state.raidRun||towerProgress(state).run);
  for(const b of document.querySelectorAll("#raceChoice button[data-choice],#mainClassChoice button[data-choice],#specialClassChoice button[data-choice]"))b.disabled=Boolean(state.raidRun||towerProgress(state).run||b.dataset.locked==="true");
  $("alphaSpeed").setAttribute("aria-pressed",String(clock?.speed===10));

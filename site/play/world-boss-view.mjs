@@ -1,24 +1,23 @@
-import {createArenaBoard} from "./arena-board.mjs";
 const ENDPOINT="/api/world-boss/";
 const showTime=value=>new Date(value).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 const num=value=>Number(value).toLocaleString();
 
-export function setupWorldBoss(panel,{signedIn,getParty}){
+export function setupWorldBoss(panel,{signedIn,getParty,board,canEnter,onChange,back,heading}){
  const status=panel.querySelector("#worldBossStatus"), attack=panel.querySelector("#worldBossAttack"),
-   meter=panel.querySelector("#worldBossHealth"), graphic=panel.querySelector("#worldBossBattle"),
+   meter=panel.querySelector("#worldBossHealth"),
    replay=panel.querySelector("#worldBossReplay"), note=panel.querySelector("#worldBossNote");
- let info=null, busy=false, frameId=0, board=null, fight=null;
+ let info=null,busy=false,frameId=0,fight=null,showing=false,attacking=false;
  function stop(){if(frameId)cancelAnimationFrame(frameId);frameId=0;}
  function play(next){
   stop();
-  fight=next;
-  graphic.removeAttribute("hidden");
-  board ??= createArenaBoard(graphic);
-  board.open(next);board.draw(0);
+  fight=next;showing=true;
+  board.open(next);onChange();board.draw(0);
   replay.hidden=false;
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:"start"});
   let start;
   const draw=ts=>{
-   if(!panel.open){stop();return;}
+   if(!showing){stop();return;}
    start??=ts;
    const i=Math.min(next.events.length-1,Math.floor((ts-start)/140));
    board.draw(i);
@@ -26,10 +25,14 @@ export function setupWorldBoss(panel,{signedIn,getParty}){
   };
   frameId=requestAnimationFrame(draw);
  }
+ back.addEventListener("click",()=>{
+  stop();showing=false;board.close();onChange();heading.closest(".arena-card").querySelector("#arenaHeading").focus();
+ });
  function update(){
   const ready=info?.state==="active", hit=info?.attacked_today===true;
   attack.hidden=!ready;
-  attack.disabled=busy||!ready||hit;
+  attack.disabled=busy||!ready||hit||!canEnter();
+  replay.disabled=attacking||!canEnter();
   meter.hidden=!Number.isSafeInteger(info?.hp);
   if(!meter.hidden){meter.max=info.max_hp;meter.value=info.hp;}
   status.textContent=info?.state==="defeated"?"Queen Ant defeated":ready?
@@ -51,25 +54,29 @@ export function setupWorldBoss(panel,{signedIn,getParty}){
   finally{busy=false;if(info)update();}
  }
  panel.addEventListener("toggle",()=>{
-  if(!panel.open){stop();return;}
+  if(!panel.open)return;
   if(!signedIn){status.textContent="Sign in to attack Queen Ant.";return;}
   if(!busy)void refresh();
  });
- replay.addEventListener("click",()=>{if(fight)play(fight);});
+ replay.addEventListener("click",()=>{if(fight&&!attacking&&canEnter())play(fight);});
  attack.addEventListener("click",async()=>{
-  if(busy||info?.state!=="active"||info.attacked_today)return;
+  if(busy||!canEnter()||info?.state!=="active"||info.attacked_today)return;
   const party=getParty();
   if(!party.length){note.textContent="Wait for your team to finish loading.";return;}
-  busy=true;attack.disabled=true;
+  busy=true;attacking=true;attack.disabled=true;onChange();
   try{
    const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":info.csrf},
     body:JSON.stringify({context:info.context,spawn:info.spawn,party})});
    const data=await r.json();
-   if(r.ok){info={...info,...data};update();if(data.board&&panel.open)play(data.board);}
+   if(r.ok){info={...info,...data};update();if(data.board)play(data.board);}
    else if(data.error==="save_your_team_first"){note.textContent="Save your team to your account, then retry.";}
    else if(data.error==="boss_defeated"){await refresh();}
    else{note.textContent="Attack not confirmed. Reopen World Bosses to check your attempt.";}
   }catch{note.textContent="Attack not confirmed. Reopen World Bosses to check your attempt.";}
-  finally{busy=false;attack.disabled=info?.state!=="active"||!!info.attacked_today;}
+  finally{busy=false;attacking=false;onChange();}
  });
+ return {showing:()=>showing,blocking:()=>showing||attacking,renderControls(){
+  attack.disabled=busy||info?.state!=="active"||!!info.attacked_today||!canEnter();
+  replay.disabled=attacking||!canEnter();
+ }};
 }

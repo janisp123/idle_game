@@ -7,8 +7,8 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=tower-stone-room-001">
-<link rel="stylesheet" href="./fantasy-ui.css?v=raid-live-board-001">
+<link rel="stylesheet" href="./manager-ui.css?v=shared-battle-001">
+<link rel="stylesheet" href="./fantasy-ui.css?v=shared-battle-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
 <script type="module" src="./vigil-style.mjs"></script>
@@ -67,7 +67,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=raid-autosave-001"></script>
+<script type="module" src="./manager-app.mjs?v=team-planning-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -78,7 +78,7 @@
 <p id="raidResumeNotice" class="quiet" role="status" hidden></p>
 <div class="manager-grid">
 <section class="manager-card arena-card" aria-labelledby="arenaHeading">
-<h2 id="arenaHeading">Arena <span class="live-label">Automatic</span></h2>
+<h2 id="arenaHeading" tabindex="-1">Arena <span class="live-label">Automatic</span></h2>
 <div class="line"><strong id="arenaStage">Non-grade</strong><span id="fightingLevel">Fighting Lv 1</span></div>
 <progress id="fightingXP" aria-label="Fighting experience" value="0" max="40"></progress>
 <p id="arenaNext" class="quiet"></p>
@@ -94,18 +94,18 @@
     </div>
     <progress id="battleCalculation" aria-label="Current battle progress" max="100" value="0"></progress>
   </div>
+  <div class="arena-side"><h3>Your team</h3><p class="quiet arena-team-buffs"><strong>Your party buffs:</strong> <span id="arenaBuffs">None active</span></p><div id="arenaPlayers" class="arena-roster"></div></div>
+  <div class="arena-side"><h3>Enemy team</h3><p class="quiet arena-team-buffs"><strong>Enemy party buffs:</strong> <span id="arenaEnemyBuffs">None active</span></p><div id="arenaEnemies" class="arena-roster"></div></div>
+</div>
+<section id="raidBattle" hidden aria-labelledby="raidHeading"><h3 id="raidHeading"></h3><p id="raidTerrain" class="quiet"></p><p id="raidBossHealth" class="raid-boss-health"></p><p id="raidTimer" class="quiet"></p><progress id="raidProgress" max="100" value="0" aria-label="Raid time limit"></progress></section>
+<section id="towerFight" hidden><h3 id="towerFightStatus" role="status"></h3><progress id="towerFightProgress" max="100" value="0" aria-label="Tower battle progress"></progress>
+<button id="towerStop" type="button" hidden>Stop after this floor</button></section>
+<section id="worldBossFight" hidden><h3 id="worldBossFightHeading" tabindex="-1">World Boss · Queen Ant</h3><button id="worldBossBack" type="button">Return to Arena</button></section>
+  <section id="fightPlanning" hidden aria-labelledby="fightPlanningLabel"><p id="fightPlanningLabel">Planning tactics…</p><progress id="fightPlanningProgress" aria-labelledby="fightPlanningLabel" max="1" value="0"></progress></section>
   <div id="arenaLiveGrid" hidden>
     <svg id="arenaLiveBoard" class="arena-board" role="img" aria-label="Current Arena fight: your team starts on the left, the enemy on the right" xmlns="http://www.w3.org/2000/svg"></svg>
     <p class="quiet arena-live-legend"><span>Gold: movement</span><span class="arena-damage-key">Red: damage</span><span class="arena-heal-key">Green: heal</span></p>
   </div>
-  <div class="arena-side"><h3>Your team</h3><p class="quiet arena-team-buffs"><strong>Your party buffs:</strong> <span id="arenaBuffs">None active</span></p><div id="arenaPlayers" class="arena-roster"></div></div>
-  <div class="arena-side"><h3>Enemy team</h3><p class="quiet arena-team-buffs"><strong>Enemy party buffs:</strong> <span id="arenaEnemyBuffs">None active</span></p><div id="arenaEnemies" class="arena-roster"></div></div>
-</div>
-<section id="raidBattle" hidden aria-labelledby="raidHeading"><h3 id="raidHeading"></h3><p id="raidTerrain" class="quiet"></p><div class="raid-room"><div class="raid-side-labels"><span>Your team</span><span>Boss and minions</span></div><svg id="raidLiveBoard" class="arena-board" role="img" aria-label="Live raid battle board: your team starts on the left" xmlns="http://www.w3.org/2000/svg"></svg></div><p id="raidBossHealth" class="raid-boss-health"></p><p id="raidTimer" class="quiet"></p><progress id="raidProgress" max="100" value="0" aria-label="Raid time limit"></progress></section>
-<section id="towerFight" hidden><h3 id="towerFightStatus" role="status"></h3><progress id="towerFightProgress" max="100" value="0" aria-label="Tower battle progress"></progress>
-<div class="tower-room"><svg id="towerLiveBoard" class="arena-board" role="img" aria-label="Current Tower fight: your team starts on the left" xmlns="http://www.w3.org/2000/svg"></svg></div>
-<p class="quiet arena-live-legend"><span>Gold: movement</span><span class="arena-damage-key">Red: damage</span><span class="arena-heal-key">Green: heal</span></p>
-<button id="towerStop" type="button" hidden>Stop after this floor</button></section>
 </section>
 <details id="alphaClanPanel" class="manager-card stats-card" aria-labelledby="clanHeading"><summary id="clanHeading">✦ Clan</summary><p class="quiet">Join or found a real clan from your account. Guest play does not join any clan automatically.</p><a id="openRealClans" href="https://idlegame.paegle.dev/clans/" target="_blank" rel="noopener noreferrer">Open clan directory ↗</a>
 <details id="clanWarsPanel" class="future-clan-panel" aria-labelledby="clanWarsHeading"><summary id="clanWarsHeading">Clan Wars <span class="future-status">Coming soon</span></summary><p class="quiet">Clan-versus-clan warfare is not available yet.</p></details></details>
@@ -118,7 +118,6 @@
 <h3>Queen Ant</h3><div class="world-boss-intro"><img src="world-boss-queen-ant.svg" width="72" height="72" alt="Purple spider on a three-by-three grid" loading="lazy"><p class="quiet">Melee raid boss. One attack per day. Shared health never regenerates. Everyone who deals damage earns 500 coins when she falls.</p></div>
 <p id="worldBossStatus" role="status">Open to check the boss.</p><progress id="worldBossHealth" aria-label="Queen Ant shared health" hidden></progress>
 <p id="worldBossNote" class="quiet" role="status"></p><button id="worldBossAttack" type="button" hidden>Attack Queen Ant</button>
-<svg id="worldBossBattle" class="arena-replay-board" role="img" aria-label="Queen Ant battle board" hidden></svg>
 <button id="worldBossReplay" type="button" hidden>Replay attack</button>
 </details>
 <details id="alphaTools" class="manager-card stats-card" hidden>

@@ -31,12 +31,12 @@ dialog::backdrop{background:#050b13d9}
 .raid-choices strong,.raid-choices small{display:block;overflow-wrap:anywhere}
 .raid-choices small{font-size:11px;color:#c7c6d2;margin-top:4px}
 .raid-blessing{border-left:3px solid #b6a078;padding:8px;color:#e4d5ad;background:#253142;overflow-wrap:anywhere}
-.raid-room{padding:clamp(5px,1.5vw,12px);border:1px solid #816357;border-radius:4px;
+#arenaLiveGrid[data-mode="raid"]{padding:clamp(5px,1.5vw,12px);border:1px solid #816357;border-radius:4px;
  background:repeating-linear-gradient(110deg,#3b2425 0 2px,#241c21 2px 15px,#35272b 15px 18px);box-shadow:inset 0 0 12px #100c10}
-.raid-room .arena-board{border-color:#9b7562;background:#271c23}
-.raid-room .arena-replay-tile{stroke:#634952}
-.raid-room .arena-replay-tile.light-tile{fill:#4a3138}
-.raid-room .arena-replay-tile.dark-tile{fill:#372831}
+#arenaLiveGrid[data-mode="raid"] .arena-board{border-color:#9b7562;background:#271c23}
+#arenaLiveGrid[data-mode="raid"] .arena-replay-tile{stroke:#634952}
+#arenaLiveGrid[data-mode="raid"] .arena-replay-tile.light-tile{fill:#4a3138}
+#arenaLiveGrid[data-mode="raid"] .arena-replay-tile.dark-tile{fill:#372831}
 .raid-side-labels{display:flex;justify-content:space-between;gap:8px;color:#f1ddc2;font-size:.81rem;padding:0 2px 5px}
 .raid-board-boss{fill:#692f3a;stroke:#e3a06f;stroke-width:2}
 .raid-board-boss-grid{fill:none;stroke:#c28276;stroke-width:1;opacity:.7}

@@ -1,3 +1,4 @@
+import {planningMs} from "./team-focus.mjs";
 // Read-only adapter. Real frozen team timeline remains the sole combat authority.
 import {teamCombatAtTime,teamWinPrize,teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {groupCombatAtTime,groupWinPrize,GROUP_TIMELINE_VERSION,GROUP_RECOVERY_MS} from "./battle-group-timeline.mjs?v=raid-001";
@@ -9,10 +10,12 @@ import {frozenMainClassLevel} from "./fighter-unlocks.mjs";
 const title=s=>s[0].toUpperCase()+s.slice(1);
 export const battleLabels=Object.freeze({victory:"Victory",defeat:"Defeat",double_death:"Draw"});
 export function battlePreviewKey(s){
-  return s?JSON.stringify([s.timelineVersion,s.seed,Math.floor(s.elapsedMs/teamBoutMs(s)),s.players,s.recruitment??null,s.staffEquipment??null,s.teamworkLevel,s.coinRemainder??0,s.cloneEnvelope??null,s.rank?.grade??null,s.groupCombatRules??1,s.raidBonus??null,s.arenaFavorites??null,s.clanSnapshot??null,s.partyWideBuffs??null,s.arenaTactics??null,s.teamInstincts??null,s.classInstincts??null]):"";
+  return s?JSON.stringify([s.timelineVersion,s.seed,Math.floor(s.elapsedMs/teamBoutMs(s)),s.players,s.recruitment??null,s.staffEquipment??null,s.teamworkLevel,s.coinRemainder??0,s.cloneEnvelope??null,s.rank?.grade??null,s.groupCombatRules??1,s.raidBonus??null,s.arenaFavorites??null,s.clanSnapshot??null,s.partyWideBuffs??null,s.arenaTactics??null,s.teamInstincts??null,s.teamFocus??null,s.classInstincts??null]):"";
 }
 export function battlePercentage(s){
-  return s?Math.min(99,Math.floor(100*(s.elapsedMs%teamBoutMs(s))/teamBoutMs(s))):0;
+  if(!s)return 0;
+  const bout=teamBoutMs(s),planning=planningMs(s.teamFocus);
+  return Math.min(99,Math.floor(100*Math.max(0,s.elapsedMs%bout-planning)/(bout-planning)));
 }
 function fighter(snapshot,v,index){
   const pieces=snapshot.trainingKit?.armour;
@@ -51,19 +54,19 @@ export function arenaOpponentDetails(preview,number){
 }
 // Sample the real event timeline, not a second fight. Never show the verdict
 // event until settlement commits; after catch-up, sample the current bout only.
-export function liveArenaEventIndex(preview,elapsedMs,boutMs,committed=false){
+export function liveArenaEventIndex(preview,elapsedMs,boutMs,committed=false,planning=0){
  const last=(preview?.board?.events.length??0)-1;
  if(last<0||!(boutMs>0))return null;
  if(committed||last===0)return last;
- const duration=boutMs-(preview.recovering?GROUP_RECOVERY_MS:0);
- return Math.min(last-1,Math.floor((elapsedMs%boutMs)/duration*last));
+ const duration=boutMs-planning-(preview.recovering?GROUP_RECOVERY_MS:0);
+ return Math.min(last-1,Math.floor(Math.max(0,elapsedMs%boutMs-planning)/duration*last));
 }
 
-export function activePartyBuffLine(p,elapsedMs,boutMs,finished=false,side="player"){
+export function activePartyBuffLine(p,elapsedMs,boutMs,finished=false,side="player",planning=0){
  const timeline=side==="enemy"?p?.enemyBuffTimeline:p?.buffTimeline;
  if(finished||!timeline?.length||!(boutMs>0))return "None active";
- const inside=elapsedMs%boutMs,duration=boutMs-(p.recovering?GROUP_RECOVERY_MS:0);
- if(inside>=duration)return "None active";
+ const inside=elapsedMs%boutMs-planning,duration=boutMs-planning-(p.recovering?GROUP_RECOVERY_MS:0);
+ if(inside<0||inside>=duration)return "None active";
  const index=Math.min(timeline.length-1,Math.floor(inside/duration*timeline.length));
  const {attack,ward,tempo,spellTempo}=timeline[index];
  return [attack?"Attack +"+attack+"% max":"",ward?"Ward "+ward+"% max":"",tempo?"Attack tempo ×"+tempo:"",spellTempo?"Spell tempo ×"+spellTempo:""].filter(Boolean).join(" · ")||"None active";
