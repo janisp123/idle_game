@@ -14,12 +14,13 @@
     <h2>Members ({{ members.paginator.count }})</h2>
     <div class="inset-list">
       <table class="inset-table" aria-label="Clan roster">
-        <thead><tr><th scope="col">Name</th><th scope="col">Rank</th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">Rank</th>{% if may_review %}<th scope="col" class="roster-manage-head">Actions</th>{% endif %}</tr></thead>
         <tbody>
         {% for member in members %}
           <tr><td>{{ member.public_name }}</td>
-          <td>{% if member.account_id == clan.owner_id %}<span class="role-tag leader">Leader</span>{% else %}<span class="role-tag">Member</span>{% endif %}</td></tr>
-        {% empty %}<tr><td colspan="2">No members.</td></tr>{% endfor %}
+          <td>{% if member.account_id == clan.owner_id %}<span class="role-tag leader">Leader</span>{% else %}<span class="role-tag">{{ member.get_role_display }}</span>{% endif %}</td>
+          {% if may_review %}<td class="roster-manage">{% if member.account_id != clan.owner_id %}{% include "vigil_clans/manage_member.html" %}{% endif %}</td>{% endif %}</tr>
+        {% empty %}<tr><td colspan="{% if may_review %}3{% else %}2{% endif %}">No members.</td></tr>{% endfor %}
         </tbody>
       </table>
     </div>
@@ -67,7 +68,9 @@
   </section>
   {% elif not has_clan %}
   <section>
-    {% if application.state == "pending" %}
+    {% if ban_expires_at %}
+      <p>You can apply again after {{ ban_expires_at|date:"j M Y, H:i T" }}.</p>
+    {% elif application.state == "pending" %}
       {% if application.clan_id == clan.pk %}<p>Your application is pending.</p>{% else %}<p>You already have an application pending with another clan.</p>{% endif %}
     {% elif not clan.owner_id %}
       <p>This clan isn’t accepting applications.</p>

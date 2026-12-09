@@ -47,6 +47,16 @@
     .inset-table th{color:var(--accent);background:var(--panel);padding:.35rem .7rem;font-size:.83rem}
     .inset-table td{padding:.45rem .7rem;overflow-wrap:anywhere}
     .inset-table :is(th,td):last-child{width:6.25rem}
+    .inset-table th.roster-manage-head,.inset-table td.roster-manage{width:5.7rem}
+    .inset-table td.roster-manage{position:relative;padding:.2rem .4rem}
+    .member-manage,.member-actions details{margin:0}
+    .member-manage>summary{padding:.35rem;display:grid;place-items:center;font-size:.81rem}
+    .member-actions{position:absolute;right:.4rem;top:calc(100% - .2rem);width:min(17rem,72vw);z-index:2;
+      background:var(--well);border:1px solid var(--edge);padding:.5rem;box-shadow:0 6px 14px #0008}
+    .member-actions :is(form,details){display:grid;gap:.3rem;margin-bottom:.3rem}
+    .member-actions details:not([open])>form{display:none}
+    .member-actions :is(button,summary){width:100%;text-align:left}
+    .member-actions details>form{padding:.5rem}
     .role-tag{color:var(--muted);font-size:.86rem}
     .role-tag.leader{color:var(--accent)}
     ol{list-style:none;padding:0}

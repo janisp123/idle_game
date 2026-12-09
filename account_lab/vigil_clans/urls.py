@@ -12,5 +12,6 @@ urlpatterns = [
     path("<int:clan_id>/settings/", views.configure, name="settings"),
     path("withdraw/", views.withdraw, name="withdraw"),
     path("<int:clan_id>/applications/<int:application_id>/", views.decide, name="decide"),
+    path("<int:clan_id>/members/<int:member_id>/manage/", views.manage_member, name="manage_member"),
     path("leave/", views.leave, name="leave"),
 ]

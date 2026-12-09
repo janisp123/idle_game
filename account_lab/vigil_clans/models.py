@@ -46,10 +46,34 @@ class Clan(models.Model):
 
 
 class ClanMember(models.Model):
+    class Role(models.TextChoices):
+        MEMBER = "member", "Member"
+        OFFICER = "officer", "Officer"
+        GENERAL = "general", "General"
+
+    role = models.CharField(max_length=8, choices=Role.choices, default=Role.MEMBER)
     last_seen_at = models.DateTimeField(default=timezone.now)
     player_name = models.CharField(max_length=NAME_LENGTH, blank=True)
     account = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     clan = models.ForeignKey(Clan, on_delete=models.CASCADE, related_name="members")
+
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(role__in=["member", "officer", "general"]),
+                                   name="vigil_clan_member_role"),
+        ]
+
+
+class ClanBan(models.Model):
+    clan = models.ForeignKey(Clan, on_delete=models.CASCADE, related_name="bans")
+    account = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["clan", "account"], name="vigil_clan_one_ban"),
+        ]
 
 
 class ClanApplication(models.Model):
