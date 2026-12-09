@@ -1,6 +1,6 @@
 // Public arena/raid coordinator. Legacy work remains isolated.
 import {newArenaManager,enableArenaOnly,readManagerGame,enterManagerGame,settleManagerLive,chooseManagerGroupClass,chooseManagerGroupStance} from "./manager-lanes.mjs?v=raid-001";
-import {validRaidRun,validRaidLast,beginRaid,advanceRaid} from "./raid-session.mjs";
+import {validRaidRun,validRaidLast,beginRaid,advanceRaid,raidAttemptMs} from "./raid-session.mjs";
 import {saveArenaPreferences} from "./arena-preferences.mjs";
 import {enrollAlphaClan,advanceConstruction,setClanPriority,clanWeekEnd} from "./alpha-clan.mjs";
 import {validClanRegistration,registerClanRaid,settleClanRaid} from "./clan-raid.mjs";
@@ -13,7 +13,7 @@ export function readArenaManager(value){
   const raw=typeof value==="string"?JSON.parse(value):value,s=readManagerGame(raw);if(!s)return null;
   if(s.alphaClan?.raid.registration&&!validClanRegistration(s.alphaClan.raid.registration))return null;
   if(raw.raidRun!==undefined&&!validRaidRun(raw.raidRun)||raw.raidLast!==undefined&&!validRaidLast(raw.raidLast))return null;
-  if(raw.raidRun&&(raw.raidRun.startedAtMs>s.settledAtMs||s.settledAtMs>=raw.raidRun.startedAtMs+raw.raidRun.durationMs))return null;
+  if(raw.raidRun&&(raw.raidRun.startedAtMs>s.settledAtMs||s.settledAtMs>=raw.raidRun.startedAtMs+raidAttemptMs(raw.raidRun)))return null;
   if(raw.tower!==undefined&&(!validTower(raw.tower,s.settledAtMs)||raw.tower.run&&raw.raidRun))return null;
   return {...enableArenaOnly(s),...(raw.tower!==undefined?{tower:raw.tower}:{}),...(raw.raidRun!==undefined?{raidRun:raw.raidRun}:{}),...(raw.raidLast!==undefined?{raidLast:raw.raidLast}:{})};
  }catch{return null;}

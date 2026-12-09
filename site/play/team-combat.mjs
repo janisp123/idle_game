@@ -9,7 +9,8 @@ import {TACTIC_BALANCE,tacticActivation,validTacticSnapshot} from "./manager-tac
 import {validGroupSnapshot,classWeapon,prepareClassActor,expireClassEffects,tryClassAction} from "./battle-group-actions.mjs?v=kits-001";
 export const TEAM_COMBAT_BALANCE=Object.freeze({maxRoster:7,maxRounds:PHYSICAL_RULES.turnLimit,
   rearSpace:3,interceptRecovery:1,focusWeight:2,healthWeight:1.5});
-import {validCombatAttributes,statInitiative} from "./stat-combat.mjs";
+import {chooseTeamFocus,TEAM_FOCUS_VERSION} from "./team-focus.mjs";
+import {validCombatAttributes,statAttack,statInitiative} from "./stat-combat.mjs";
 import {validClanCombat} from "./alpha-clan.mjs";
 import {RAID_RULES_VERSION,RAID_MAX_ROUNDS,RAID_MONSTER_BALANCE,raidDefinition} from "./raid-rules.mjs";
 import {ARENA_TACTICS_VERSION,TEAM_INSTINCTS_VERSION,arenaAttackRange,arenaTile,solidArenaTile,inArenaReach,arenaTargetValue,arenaHealPriority,arenaTauntTargets,backlineThreat,instinctTauntTargets,instinctThreat,shelterValue,guardValue} from "./arena-tactics.mjs";
@@ -57,12 +58,35 @@ function adjacent(a,actors,height,width,side,terrain={}){
       (a.arenaMap?!solidArenaTile(a.arenaMap,x,y):!terrainTileBlocked(terrain,x,y,height,a.groupCombatRules))&&
        !(!a.arenaMap&&tacticalActor(a)&&terrain.id==="narrow_bridge"&&x>TEAM_COMBAT_BALANCE.rearSpace&&x<TEAM_COMBAT_BALANCE.rearSpace+startDistance(terrain,a.groupCombatRules)+1&&Math.abs(y-(height-1)/2)>(COUNTERS.bridgeWidth-1)/2)).map(([x,y])=>({x,y}));
 }
-function chooseTarget(a,actors,coordinated,roll){
+function reachableTargets(a,foes,actors,terrain,range){
+  const paths=new Map(),key=p=>p.x+":"+p.y,seen=new Set([key(a)]);
+  const queue=[{p:a,steps:0}],{width,height}=a.arenaMap;
+  const preferred=foes.find(b=>b.role==="healer");
+  for(let i=0;i<queue.length;i++){
+    const {p,steps}=queue[i];
+    for(const foe of foes)if(!paths.has(foe)&&canStrike(a,foe,range,p))paths.set(foe,steps);
+    if(paths.size===foes.length||preferred&&paths.has(preferred)&&foes.filter(x=>x.role==="healer").length===1)break;
+    for(const next of adjacent({...a,...p},actors,height,width,a.side,terrain)){
+      const k=key(next);if(seen.has(k))continue;seen.add(k);queue.push({p:next,steps:steps+1});
+    }
+  }
+  return paths;
+}
+const damageThreat=a=>{
+  const w=activeWeapon(a);
+  return ((w.power??0)+statAttack(a,w.type))*((a.encounterDamage??1)/(1+(w.recovery??0)));
+};
+function chooseTarget(a,actors,coordinated,roll,terrain){
   const range=activeWeapon(a).range;
   if(a.arenaMap){
     const peers=allies(actors,a),foes=other(actors,a);
     const taunter=foes.find(b=>b.id===a.tauntBy);
     if(taunter)return taunter;
+    if(a.teamFocus&&a.role!=="healer"&&!kitTargetDisrupted(a)){
+      const paths=reachableTargets(a,foes,actors,terrain,range);
+      const focus=chooseTeamFocus(a,foes,{route:b=>paths.get(b)??Infinity,threat:damageThreat});
+      if(focus)return focus;
+    }
     const legal=b=>canStrike(a,b,range);
     return foes.map(b=>({b,score:(legal(b)?7:0)-Math.max(0,gap(a,b)-range-1)*1.25+
       arenaTargetValue(a,b,peers,foes,legal,peers.filter(c=>c.targetId===b.id).length)+
@@ -172,13 +196,14 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   if(levels.partyWideBuffs===true||teamInstincts)for(const actor of actors){
     actor.partyWideBuffs=true;
     if(teamInstincts)actor.teamInstincts=TEAM_INSTINCTS_VERSION;
+    if(teamInstincts&&levels.teamFocus===TEAM_FOCUS_VERSION)actor.teamFocus=TEAM_FOCUS_VERSION;
   }
   const raid=levels.raid,bonus=levels.playerBonus;
   if(raid){
     if(![4,5].includes(rules)||raid.version!==RAID_RULES_VERSION||enemies.length!==7)throw new RangeError("Invalid raid rules");
     const d=raidDefinition(raid.level);
     for(const [i,a] of actors.filter(x=>x.side==="enemy").entries()){
-      if(!i)a.encounterHealMaxHP=a.maxHP; // Boss health inflation must not inflate percentage healing.
+      if(!i){a.encounterHealMaxHP=a.maxHP;if(a.teamFocus)a.boss=true;} // Boss health inflation must not inflate percentage healing.
       a.maxHP=Math.max(1,Math.round(a.maxHP*(i?RAID_MONSTER_BALANCE.crewHP:d.bossHP)));a.hp=a.maxHP;
       a.encounterDamage=i?RAID_MONSTER_BALANCE.crewDamage:RAID_MONSTER_BALANCE.bossDamage;
       if(!i){a.encounterResistance=d.resistance;a.encounterResistFraction=d.resistFraction;}
@@ -252,7 +277,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       const disabled=incapacitated(a);if(disabled){record(a,null,"disabled",{effect:disabled});continue;}
       if(a.stagger>0){a.stagger--;record(a,null,"stagger");continue;}
       if(levels.classInstincts!==true&&a.tactic!==undefined&&tactical()<tacticActivation(a.tacticLevel))a.activeTactic=a.tactic;
-      const coordinated=decision()<chance[a.side],target=chooseTarget(a,actors,coordinated,decision);
+      const coordinated=decision()<chance[a.side],target=chooseTarget(a,actors,coordinated,decision,terrain);
       if(!target)continue;
       a.targetId=target.id;
       const active=activeWeapon(a),bow=bowActive(a);

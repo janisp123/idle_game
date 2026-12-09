@@ -1,3 +1,4 @@
+import {planningMs} from "./team-focus.mjs";
 // Read-only raid display; all outcomes come from the persisted combat attempt.
 import {RAID_LEVELS,RAID_CATALOG,RAID_ROUND_MS,RAID_MAX_ROUNDS,activeRaidBuff} from "./raid-rules.mjs?v=raid-002";
 import {raidPlaybackResult} from "./raid-session.mjs?v=raid-002";
@@ -65,7 +66,7 @@ export function createRaidView(onStart,board){
    $("raidHeading").textContent="Raid · "+RAID_CATALOG[run.level].boss.name;
    $("raidTerrain").textContent=r.terrain.name+" · Lv "+run.level;
   }
-  const elapsed=Math.min(run.durationMs,Math.max(0,now-run.startedAtMs));
+  const elapsed=Math.min(run.durationMs,Math.max(0,now-run.startedAtMs-planningMs(run.frozen.teamFocus)));
   const frame=raidBoardFrame(model,elapsed),{positions}=board.draw(frame),boss=positions["enemy:0"];
   $("raidBossHealth").textContent=boss.hp.toLocaleString()+" / "+boss.maxHP.toLocaleString()+" boss HP";
   $("raidTimer").textContent=time(elapsed)+" elapsed · "+time(RAID_ROUND_MS*RAID_MAX_ROUNDS-elapsed)+" until limit";

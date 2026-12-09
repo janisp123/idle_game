@@ -319,3 +319,54 @@ class RaidAutosaveMobileCheck(LiveServerTestCase):
                 self.assertEqual(finished["settledAtMs"], end + 30_000)
                 self.assertIsNone(third.evaluate("localStorage.getItem('vigil-pending-personal-raid-v1')"))
             browser.close()
+
+
+class FightPlanningMobileCheck(LiveServerTestCase):
+    def test_planning_precedes_combat_on_the_same_board_in_arena_raid_and_tower(self):
+        now = 1_800_000_000_000
+        snapshots = json.loads(subprocess.check_output(
+            ["node", "--input-type=module", "-e", """
+                import {newArenaManager} from "./site/play/arena-manager.mjs";
+                import {startGroupSession} from "./site/play/battle-group-timeline.mjs";
+                import {beginRaid} from "./site/play/raid-session.mjs";
+                import {beginTower} from "./site/play/endless-tower.mjs";
+                const now=1800000000000, s={...newArenaManager(now), managerClock:null};
+                const combatSession=startGroupSession(s.battleGroup,{difficulty:0,str:1,dex:1,end:1,skill:1},
+                  s.teamwork.level,42,{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]});
+                console.log(JSON.stringify({arena:{...s,combatSession},raid:beginRaid(s,10,42,1),tower:beginTower(s,false,1)}));
+            """], text=True,
+        ))
+        sessions = {}
+        for mode, snapshot in snapshots.items():
+            user = account(mode + "-planning@example.test")
+            PlayerSave.objects.create(owner=user, revision=1, snapshot=snapshot)
+            self.client.cookies.clear()
+            self.client.force_login(user)
+            session = self.client.cookies[settings.SESSION_COOKIE_NAME]
+            sessions[mode] = {"name": session.key, "value": session.value, "url": self.live_server_url}
+        with sync_playwright() as runtime:
+            kwargs = {"headless": True}
+            if os.environ.get("CHROMIUM_PATH"):
+                kwargs["executable_path"] = os.environ["CHROMIUM_PATH"]
+            browser = runtime.chromium.launch(**kwargs)
+            for mode, session in sessions.items():
+                with self.subTest(mode=mode), browser.new_context(**runtime.devices["Pixel 7"]) as context:
+                    context.add_cookies([session])
+                    page = context.new_page()
+                    page.clock.set_fixed_time(datetime.fromtimestamp(now / 1000, tz=timezone.utc))
+                    self.assertEqual(page.goto(self.live_server_url + "/account-lab/").status, 200)
+                    page.get_by_role("button", name="Close", exact=True).click()
+                    game = page.frame_locator("#game")
+                    expect(game.locator("[data-game-ready=true]")).to_be_attached()
+                    expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", mode)
+                    expect(game.locator("#fightPlanning")).to_be_visible()
+                    expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")
+                    page.clock.set_fixed_time(datetime.fromtimestamp((now + 4999) / 1000, tz=timezone.utc))
+                    expect(game.locator("#fightPlanningProgress")).to_have_js_property("value", .9998)
+                    expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")
+                    page.clock.set_fixed_time(datetime.fromtimestamp((now + 5000) / 1000, tz=timezone.utc))
+                    expect(game.locator("#fightPlanning")).to_be_hidden()
+                    expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")
+                    page.clock.set_fixed_time(datetime.fromtimestamp((now + 7800) / 1000, tz=timezone.utc))
+                    expect(game.locator("#arenaLiveBoard")).not_to_have_attribute("data-frame", "0")
+            browser.close()
