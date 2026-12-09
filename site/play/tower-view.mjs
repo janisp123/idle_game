@@ -1,3 +1,4 @@
+import {planningMs} from "./team-focus.mjs";
 import {GROUP_ARENAS} from "./arenas.mjs?v=bal-002";
 import {teamArenaWidth} from "./team-combat.mjs?v=raid-001";
 import {towerBattle,TOWER_ATTEMPT_MS} from "./endless-tower.mjs";
@@ -22,7 +23,7 @@ export function createTowerView(board){
    const model=towerBoardModel(run);board.open(model);current=run;last=model.events.length-1;
    board.set("floor",run.floor);
   }
-  const elapsed=Math.max(0,now-run.startedAtMs);
+  const elapsed=Math.max(0,now-run.startedAtMs-planningMs(run.frozen.teamFocus));
   const frame=Math.min(Math.max(0,last-1),Math.floor(elapsed/TOWER_ATTEMPT_MS*last));
   board.draw(frame);
  }};

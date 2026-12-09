@@ -1,3 +1,6 @@
+import {planningWindow,planningMs} from "./team-focus.mjs";
+import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
+import {raidAttemptMs} from "./raid-session.mjs";
 import {xpToNextLevel} from "./engine.mjs?v=raid-001";
 import {newArenaManager,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,startArenaRaid,startArenaTower,stopArenaTowerAfterFloor,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
 import {createGroupEditor} from "./battle-group-editor.mjs?v=individual-stats-001";
@@ -48,7 +51,7 @@ $("arenaFighterDialog").addEventListener("close",()=>{
 });
 const battleScreen=createBattleScreen($("arenaLiveGrid"),$("arenaLiveBoard"));
 const arenaView=createArenaView(showFighterProgress,showOpponentProgress,battleScreen.port("arena"));
-import {towerProgress,TOWER_ATTEMPT_MS} from "./endless-tower.mjs";
+import {towerProgress,towerAttemptMs} from "./endless-tower.mjs";
 import {createTowerView} from "./tower-view.mjs?v=shared-battle-001";
 const towerView=createTowerView(battleScreen.port("tower"));
 const raidView=createRaidView(level=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:startArenaRaid(s,level,t)),battleScreen.port("raid"));
@@ -77,11 +80,29 @@ for(const arena of GROUP_ARENAS){const b=node("button");b.type="button";b.datase
 $("arenaPreferenceSave").addEventListener("click",()=>{const selected=[...preferenceDraft];choose((s,t)=>Date.now()<preferenceUnlockAt(s.arenaPreferences)?{state:s,reports:[]}:chooseArenaPreferences(s,selected,t));});
 $("towerAttempt").addEventListener("click",()=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:startArenaTower(s,t)));
 $("towerStop").addEventListener("click",()=>choose((s,t)=>stopArenaTowerAfterFloor(s,t)));
-function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; text("towerHighest","Highest cleared floor: "+t.highest);text("towerNext","Next floor: "+next+" · "+(next<=50?"Raid unlocks every 10 floors":"Endless challenge"));text("towerLast",t.last?"Floor "+t.last.floor+" · "+t.last.outcome+(t.last.coins?" · +"+fmt(t.last.coins)+" coins":""):"No tower attempts yet.");$("towerAttempt").disabled=Boolean(run||state.raidRun||worldView.blocking());$("towerAttempt").textContent=run?"Fighting floor "+run.floor:"Start at floor "+next;$("towerFight").hidden=!run;const left=run?Math.max(0,run.startedAtMs+TOWER_ATTEMPT_MS-state.settledAtMs):0;text("towerFightStatus",run?"Tower floor "+run.floor+" · "+Math.ceil(left/1000)+"s remaining":"");$("towerFightProgress").value=run?100*(1-left/TOWER_ATTEMPT_MS):0;
+function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; text("towerHighest","Highest cleared floor: "+t.highest);text("towerNext","Next floor: "+next+" · "+(next<=50?"Raid unlocks every 10 floors":"Endless challenge"));text("towerLast",t.last?"Floor "+t.last.floor+" · "+t.last.outcome+(t.last.coins?" · +"+fmt(t.last.coins)+" coins":""):"No tower attempts yet.");$("towerAttempt").disabled=Boolean(run||state.raidRun||worldView.blocking());$("towerAttempt").textContent=run?"Fighting floor "+run.floor:"Start at floor "+next;$("towerFight").hidden=!run;const left=run?Math.max(0,run.startedAtMs+towerAttemptMs(run)-state.settledAtMs):0;text("towerFightStatus",run?"Tower floor "+run.floor+" · "+Math.ceil(left/1000)+"s remaining":"");$("towerFightProgress").value=run?100*(1-left/towerAttemptMs(run)):0;
  $("towerStop").hidden=!run||run.autoClimb===undefined;
  $("towerStop").disabled=run?.autoClimb!==true;
  $("towerStop").textContent=run?.autoClimb===false?"Stopping after this floor":"Stop after this floor";
  towerView.render(run,state.settledAtMs);}
+function renderPlanning(mode){
+ const run=mode==="raid"?state.raidRun:mode==="tower"?towerProgress(state).run:null;
+ const session=mode==="arena"?state.combatSession:run?.frozen;
+ let window=null;
+ const time=planningMs(session?.teamFocus);
+ if(time){
+  const total=mode==="arena"?teamBoutMs(session):mode==="raid"?raidAttemptMs(run):towerAttemptMs(run);
+  const elapsed=mode==="arena"?session.elapsedMs%total:state.settledAtMs-run.startedAtMs;
+  window=planningWindow(elapsed,total-time,true);
+ }
+ const planning=Boolean(window?.planning);
+ $("fightPlanning").hidden=!planning;
+ if(planning)$("fightPlanningProgress").value=window.planningProgress;
+ $("battleCalculation").hidden=mode==="arena"&&planning;
+ $("battlePercent").hidden=mode==="arena"&&planning;
+ $("raidProgress").hidden=mode==="raid"&&planning;
+ $("towerFightProgress").hidden=mode==="tower"&&planning;
+}
 function render(){
  if(!state)return;
  text("character-heading",state.name==="Wanderer"?"Your Arena":state.name);
@@ -94,7 +115,7 @@ function render(){
  $("battleFighters").hidden=mode!=="arena";$("arenaNext").hidden=mode!=="arena";
  $("worldBossFight").hidden=mode!=="world";
  if(mode==="arena")arenaView.render(state);
- raidView.render(state,worldView.blocking());renderTower();worldView.renderControls();
+ raidView.render(state,worldView.blocking());renderTower();worldView.renderControls();renderPlanning(mode);
  $("alphaCoins").disabled=Boolean(state.raidRun||towerProgress(state).run);$("alphaMaxStats").disabled=Boolean(state.raidRun||towerProgress(state).run);
  for(const b of document.querySelectorAll("#raceChoice button[data-choice],#mainClassChoice button[data-choice],#specialClassChoice button[data-choice]"))b.disabled=Boolean(state.raidRun||towerProgress(state).run||b.dataset.locked==="true");
  $("alphaSpeed").setAttribute("aria-pressed",String(clock?.speed===10));

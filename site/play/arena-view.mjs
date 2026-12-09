@@ -1,3 +1,4 @@
+import {planningMs} from "./team-focus.mjs";
 import {arenaRoleIcon} from "./arena-role-icons.mjs";
 // Live Arena draws from the existing bout clock and preview. No scheduler or reward mutation.
 import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine,liveArenaEventIndex,arenaOpponentDetails} from "./arena-presentation.mjs?v=raid-001";
@@ -82,19 +83,21 @@ export function createArenaView(inspectFighter,inspectOpponent,renderer){
   render(state){
    const s=state.combatSession,key=battlePreviewKey(s);
    if(key!==(preview?.key??""))preview=buildBattlePreview(s);
-   const finished=reveal&&performance.now()<reveal.until?reveal.r:null;
+   const inPrep=s&&planningMs(s.teamFocus)>s.elapsedMs%teamBoutMs(s);
+   const finished=!inPrep&&reveal&&performance.now()<reveal.until?reveal.r:null;
    const p=finished?.preview??preview;show(p);
-   const boutMs=s?teamBoutMs(s):0, index=liveArenaEventIndex(p,s?.elapsedMs??0,boutMs,Boolean(finished));
+   const boutMs=s?teamBoutMs(s):0, prep=planningMs(s?.teamFocus), planning=prep>0&&s.elapsedMs%boutMs<prep;
+   const index=liveArenaEventIndex(p,s?.elapsedMs??0,boutMs,Boolean(finished),prep);
    if(index!==null)renderer.draw(index);
    for(const [id,side] of [["arenaBuffs","player"],["arenaEnemyBuffs","enemy"]]){
-    const buffs=$(id),line=activePartyBuffLine(p,s?.elapsedMs??0,boutMs,Boolean(finished),side);
+    const buffs=$(id),line=activePartyBuffLine(p,s?.elapsedMs??0,boutMs,Boolean(finished),side,prep);
     if(buffs&&buffs.textContent!==line)buffs.textContent=line;
    }
-   const percent=finished?100:battlePercentage(s),phase=finished?"resolved":p?"calculating":"preparing";
+   const percent=finished?100:battlePercentage(s),phase=finished?"resolved":planning?"planning":p?"calculating":"preparing";
    $("battleFighters").dataset.phase=phase;
    $("battleFighters").dataset.outcome=finished?.outcome??"";
    $("battleCalculation").value=percent;$("battlePercent").textContent=percent+"%";
-   const status=finished?battleLabels[finished.outcome]:p?.board?"In battle":p?"Calculating result…":"Preparing";
+   const status=finished?battleLabels[finished.outcome]:planning?"Forming up":p?.board?"In battle":p?"Calculating result…":"Preparing";
    if($("battleEvent").textContent!==status)$("battleEvent").textContent=status;
    const reward=$("arenaReward");reward.hidden=!finished?.coins;
    if(finished?.coins)reward.replaceChildren(token("coin","Coins earned "+finished.coins,"+"+finished.coins));

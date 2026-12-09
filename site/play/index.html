@@ -67,7 +67,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=shared-battle-001"></script>
+<script type="module" src="./manager-app.mjs?v=team-planning-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -101,6 +101,7 @@
 <section id="towerFight" hidden><h3 id="towerFightStatus" role="status"></h3><progress id="towerFightProgress" max="100" value="0" aria-label="Tower battle progress"></progress>
 <button id="towerStop" type="button" hidden>Stop after this floor</button></section>
 <section id="worldBossFight" hidden><h3 id="worldBossFightHeading" tabindex="-1">World Boss · Queen Ant</h3><button id="worldBossBack" type="button">Return to Arena</button></section>
+  <section id="fightPlanning" hidden aria-labelledby="fightPlanningLabel"><p id="fightPlanningLabel">Planning tactics…</p><progress id="fightPlanningProgress" aria-labelledby="fightPlanningLabel" max="1" value="0"></progress></section>
   <div id="arenaLiveGrid" hidden>
     <svg id="arenaLiveBoard" class="arena-board" role="img" aria-label="Current Arena fight: your team starts on the left, the enemy on the right" xmlns="http://www.w3.org/2000/svg"></svg>
     <p class="quiet arena-live-legend"><span>Gold: movement</span><span class="arena-damage-key">Red: damage</span><span class="arena-heal-key">Green: heal</span></p>
