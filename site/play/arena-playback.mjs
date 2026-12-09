@@ -1,7 +1,16 @@
 // Board-only playback. Keep at most one watched fight, plus the game’s
 // current preview supplied by the caller. Never replay a backlog of idle bouts.
-export function arenaFrameHoldMs(event){
- return event?.damage>0||event?.healing>0?850:event?.type==="engage"?650:430;
+// Match Chess Predict's Slow motion and leave a full beat to read each action.
+export function arenaFrameHoldMs(){return 2000;}
+export function arenaActionCaption(event,names){
+ if(!(event?.damage>0||event?.healing>0))return null;
+ const actor=names[event.actor]??event.actor,target=names[event.target]??event.target;
+ if(!actor||!target)return null;
+ const pair=actor+" → "+(event.actor===event.target?"self":target)+": ";
+ const amounts=[];
+ if(event.damage>0)amounts.push(event.damage+" damage");
+ if(event.healing>0)amounts.push(event.healing+" healing");
+ return {kind:event.damage>0?"damage":"heal",text:pair+amounts.join(", ")};
 }
 export function createArenaPlayback(){
  let active=null;

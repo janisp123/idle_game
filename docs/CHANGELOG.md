@@ -2,7 +2,7 @@
 
 ## 2026-12-09 — Readable Arena playback (dot)
 
-Started after Janis asked for chess-like visibility. A watched Arena bout advances one recorded event at a time; hits and heals remain readable through a longer hold. New fights settle and save normally in the background without building a visual backlog. Gold movement arrows and their label are removed; the tokens still move. No XP, combat, database, save-format or other-mode clock changes. No deployment in this draft.
+Started after Janis asked for chess-like visibility. A watched Arena bout advances one recorded event at a time; two-second movement and action timing matches Chess Predict Slow mode. Hits and heals name their source, recipient and amount under the board. Endless Tower spans the same width as the Raid and World Boss rows. New fights settle and save normally in the background without building a visual backlog. Gold movement arrows and their label are removed; the tokens still move. No XP, combat, database, save-format or other-mode clock changes. No deployment in this draft.
 
 ## 2026-12-09 — CLAN-MANAGE-001 ROLLOUT PREPARATION (dot)
 

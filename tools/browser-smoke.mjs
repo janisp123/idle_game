@@ -474,7 +474,14 @@ try{
     const setup=await evaluate(`(async()=>{const key=${JSON.stringify(managerKey)},s=JSON.parse(localStorage.getItem(key));
       const m=await import("/play/manager-lanes.mjs"),e=await import("/play/engine.mjs"),t=await import("/play/battle-group-timeline.mjs");
       s.groupAnalytics=(await import("/play/battle-group-analytics.mjs")).blankGroupAnalytics();s.skills.fighting.level=52;s.skills.fighting.xp=0;s.progressMs=0;s.settledAtMs=${resultStart};
-      s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73,${planningDelay?"{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]}":"{}"});
+      const {buildBattlePreview}=await import("/play/arena-presentation.mjs");
+      let watched;
+      for(let seed=73;seed<113;seed++){
+       s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,seed,${planningDelay?"{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]}":"{}"});
+       watched=buildBattlePreview(s.combatSession).board;
+       if(watched.events.some(ev=>ev.healing>0)&&watched.events.some(ev=>ev.damage>0))break;
+      }
+      if(!watched.events.some(ev=>ev.healing>0))throw Error("Battle fixture must include healing");
       if(!m.readManagerGame(s))throw Error("Invalid fixture");
       const r=t.settleGroupSession(s.combatSession,${liveBoutMs}),outcome=r.victories?"victory":r.defeats?"defeat":"double_death";
       const {advanceGroupRank}=await import("/play/battle-group-rank.mjs");
@@ -483,7 +490,7 @@ try{
     Object.defineProperty(performance,"now",{value:()=>viewTime});
     const interval=window.setInterval.bind(window);
     window.setInterval=(callback,ms,...args)=>{if(callback?.name==="tick"&&ms===500)tick=callback;return interval(callback,ms,...args);};
-    window.__stepArenaBoard=()=>{viewTime+=1600;tick?.();};}`});
+    window.__stepArenaBoard=()=>{viewTime+=2100;tick?.();};}`});
     await send("Page.navigate",{url:resultUrl});
     await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("arenaLiveBoard").dataset.frame==="0"'),"live Arena starting formation");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
@@ -525,6 +532,9 @@ try{
     const changedPositions=`[...document.querySelectorAll("#arenaLiveBoard [data-fighter]")].map(f=>f.style.transform).join("|")!==${JSON.stringify(starting.positions)}`;
     await until(()=>stepBoard(changedPositions),"live Arena visibly moves before settlement");
     assert.equal(await evaluate('document.querySelector("#arenaLiveBoard [data-action=move]")===null && !document.querySelector(".arena-live-legend").textContent.includes("Gold")'),true);
+    const towerWidth=await evaluate('document.getElementById("endlessTowerPanel").getBoundingClientRect().width - document.getElementById("raidPanel").getBoundingClientRect().width');
+    assert.ok(Math.abs(towerWidth)<1);
+    assert.equal(await evaluate('getComputedStyle(document.querySelector("#arenaLiveBoard [data-fighter]")).transitionDuration'),"2s");
     const midway=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard"),s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {
       bout:b.dataset.bout,positions:[...b.querySelectorAll("[data-fighter]")].map(f=>f.style.transform).join("|"),
       cursor:s.combatSession.prizeCursor,outcome:document.getElementById("battleFighters").dataset.outcome
@@ -539,7 +549,13 @@ try{
     await evaluate(`Date.now=()=>${resultStart+liveBoutMs}`);
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"arena prize commits before playback finishes");
     assert.equal(await evaluate('document.getElementById("arenaLiveBoard").dataset.bout'),starting.bout);
-    await until(()=>stepBoard('document.getElementById("battleFighters").dataset.phase==="resolved"'),"paced Arena reaches the committed verdict");
+    await until(()=>stepBoard(`(()=>{
+      const caption=document.getElementById("arenaLiveAction"),kind=caption.dataset.kind;
+      if(kind&&document.querySelector("#arenaLiveBoard [data-action="+kind+"]")&&/fighter [0-9]+.* → (.*fighter [0-9]+.*|self): [0-9]+ (damage|healing)/.test(caption.textContent))
+       (window.__arenaCaptionKinds??=new Set()).add(kind);
+      return document.getElementById("battleFighters").dataset.phase==="resolved";
+    })()`),"paced Arena reaches the committed verdict");
+    assert.ok(await evaluate('window.__arenaCaptionKinds?.has("damage") && window.__arenaCaptionKinds?.has("heal")'));
     const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
     assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);
     if(setup.coins)assert.ok(verdict.reward.includes("+"+setup.coins));

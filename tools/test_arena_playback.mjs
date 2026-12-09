@@ -35,3 +35,15 @@ test("roster replacement in the same bout discards the old board",()=>{
  const frame=tick(play,b,1001,2);
  assert.equal(frame.preview,b);assert.equal(frame.index,0);
 });
+
+test("every movement, hit and heal gets the full two-second Chess Slow interval",()=>{
+ for(const frame of [{type:"approach"},{damage:12},{healing:4}])assert.equal(arenaFrameHoldMs(frame),2000);
+});
+
+test("Arena names the source and recipient for each recorded hit and heal",async()=>{
+ const {arenaActionCaption}=await import("../site/play/arena-playback.mjs");
+ const names={"p:0":"Your fighter 1 (Knight)","e:0":"Enemy fighter 1 (Priest)"};
+ assert.deepEqual(arenaActionCaption({actor:"p:0",target:"e:0",damage:12},names),{kind:"damage",text:"Your fighter 1 (Knight) → Enemy fighter 1 (Priest): 12 damage"});
+ assert.deepEqual(arenaActionCaption({actor:"e:0",target:"e:0",healing:4},names),{kind:"heal",text:"Enemy fighter 1 (Priest) → self: 4 healing"});
+ assert.equal(arenaActionCaption({type:"move"},names),null);
+});
