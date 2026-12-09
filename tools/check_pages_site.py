@@ -177,6 +177,8 @@ def check():
         assert game_parser.lang == "en", "Game must declare English document language"
         assert game_parser.stylesheet and game_parser.favicon, "Game CSS/favicon missing"
         assert {"game","raceChoice","mainClassChoice","specialClassChoice","classInfoDialog","classInfoHeading","classInfoPassiveName","classInfoPassiveEffect","classInfoPrimaryName","classInfoPrimaryEffect","classInfoPrimaryCooldown","classInfoSecondaryName","classInfoSecondaryEffect","classInfoSecondaryCooldown","classInfoClose","characterClassOptions","battleFighters","arenaPlayers","arenaEnemies","arenaEnvironment","battleCalculation","battlePercent","arenaLiveBoard","worldBossFight","worldBossBack","towerStop","arenaFighterDialog","arenaFighterProgress","classInfoAttributes","classInfoGrowth","raidPanel","raidChoices","raidBuff","raidBattle","raidBossHealth","raidTimer"}.issubset(game_parser.ids), "Missing manager UI"
+        assert game_html.count('id="arenaLiveBoard"') == 1, "Exactly one shared fight board"
+        assert game_html.index('id="fightPlanning"') < game_html.index('id="arenaLiveGrid"') < game_html.index('id="arenaPlayers"') < game_html.index('id="arenaEnemies"'), "Fight board must be above both rosters"
         assert not {"towerLiveBoard","raidLiveBoard","worldBossBattle"} & game_parser.ids, "Every mode must use the single fight board"
         assert not {"currentWork","workXP","nextWork","activityLevels","resourceList"} & game_parser.ids, "No noncombat activity or resource panels"
         assert not {"progressPanel","progressFeed","arenaFightDialog","loginReport","battleGroupPanel","stanceInfoDialog","tacticButtons"} & game_parser.ids, "Removed reports must not return"

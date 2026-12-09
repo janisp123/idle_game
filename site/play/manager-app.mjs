@@ -112,7 +112,8 @@ function render(){
  text("arenaNext", "Automatic matchmaking · Teamwork Lv "+state.teamwork.level);
  const mode=worldView.showing()?"world":state.raidRun?"raid":towerProgress(state).run?"tower":"arena";
  battleScreen.activate(mode);
- $("battleFighters").hidden=mode!=="arena";$("arenaNext").hidden=mode!=="arena";
+ const hideArena=mode!=="arena";
+ $("battleFighters").hidden=hideArena;$("arenaRosters").hidden=hideArena;$("arenaNext").hidden=hideArena;
  $("worldBossFight").hidden=mode!=="world";
  if(mode==="arena")arenaView.render(state);
  raidView.render(state,worldView.blocking());renderTower();worldView.renderControls();renderPlanning(mode);
