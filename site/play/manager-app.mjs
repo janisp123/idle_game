@@ -113,7 +113,12 @@ function commit(out,entry=false,newClock=clock){
  // No separate clock write: quota failure leaves both old values intact.
  managerStorage.setItem(saveKey,serialized);stored=serialized;
  const before=state;state=savedState;clock=newClock;
- arenaView.committed(before,out,entry);render();text("saveStatus",savedLabel);return true;
+ arenaView.committed(before,out,entry);render();
+ if(out.raidInterrupted){
+  text("raidResumeNotice","The previous raid could not be resumed. Your saved progress is intact. You can try the raid again.");
+  $("raidResumeNotice").hidden=false;
+ }else if(!before?.raidRun&&state.raidRun)$("raidResumeNotice").hidden=true;
+ text("saveStatus",savedLabel);return true;
 }
 function settleForAction(){return lastVisible&&document.visibilityState!=="hidden"?settleArenaLive(state,now()):enterArena(state,now());}
 function choose(action){enqueue(()=>{if(!state||blocked)return;if(!lastVisible){if(!commit(enterArena(state,now()),true))return;}const out=action(state,now());if(commit(out))lastVisible=document.visibilityState!=="hidden";});}
@@ -124,19 +129,19 @@ $("alphaMaxStats").addEventListener("click",()=>alpha(s=>{return alphaMaxStats(s
 $("alphaDay").addEventListener("click",()=>alpha(s=>{const c=advanceAlphaClock(clock,Date.now(),ALPHA_DAY_MS);return {...enterArena(s,alphaTime(c,Date.now())),clock:c,entry:true};},"24 hours simulated."));
 $("alphaSpeed").addEventListener("click",()=>alpha(s=>({state:s,clock:setAlphaSpeed(clock,Date.now(),clock?.speed===10?1:10)}),"Test speed changed."));
 $("alphaReset").addEventListener("click",()=>{if(!accountLab&&confirm("Reset this manager save?"))enqueue(()=>{stored=managerStorage.getItem(saveKey);blocked=false;editor.reset();arenaView.reset();const t=Date.now();commit(enterArena(newArenaManager(t,true),t),false,null);});});
-function tick(){if(document.visibilityState==="hidden"){lastVisible=false;return;}enqueue(()=>{if(!state||blocked)return;const out=settleForAction();if(commit(out,!lastVisible))lastVisible=true;});}
+function tick(){if(document.visibilityState==="hidden"){lastVisible=false;return;}enqueue(()=>{if(!state||blocked)return;const out=settleForAction();if(commit(out,!lastVisible))lastVisible=!out.raidInterrupted;});}
 document.addEventListener("visibilitychange",()=>{lastVisible=false;if(document.visibilityState!=="hidden")tick();});
 window.addEventListener("pagehide",()=>{lastVisible=false;});
 window.addEventListener("storage",e=>{if(e.key===saveKey){lastVisible=false;}});
 enqueue(()=>{
  stored=managerStorage.getItem(saveKey);
- let retired=false;
+ let retired=false,raidInterrupted=false;
  if(stored){const loaded=readArenaManager(stored);state=retireTestClan(loaded);retired=state!==loaded;if(!state){blocked=true;throw Error("Manager save is unreadable; no data has been overwritten.");}try{clock=savedClock(stored);}catch(error){blocked=true;throw error;}}
  else{clock=null;state=newArenaManager(Date.now(),true);}
- if(!stored||retired||state.settledAtMs<now()){if(!commit(enterArena(state,now()),true))return;}else render();
+ if(!stored||retired||state.raidRun||state.settledAtMs<now()){const out=enterArena(state,now());raidInterrupted=Boolean(out.raidInterrupted);if(!commit(out,true))return;}else render();
  // Only remove this game's retired keys after a valid new-epoch save exists.
  if(!accountLab)for(const key of RETIRED_MANAGER_KEYS)managerStorage.removeItem(key);
- lastVisible=document.visibilityState!=="hidden";$("saveStatus").setAttribute("data-game-ready","true");text("saveStatus",savedLabel);
+ lastVisible=!raidInterrupted&&document.visibilityState!=="hidden";$("saveStatus").setAttribute("data-game-ready","true");text("saveStatus",savedLabel);
  if(accountLab)window.parent.postMessage("vigil:account-game-ready",window.location.origin);
 });
 setInterval(tick,500);

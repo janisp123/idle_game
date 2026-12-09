@@ -18,7 +18,7 @@
     "./engine.mjs?v=raid-001": "./engine.mjs?v=character-instincts-001",
     "./engine.mjs?v=individual-stats-001": "./engine.mjs?v=character-instincts-001",
     "./engine.mjs?v=kits-001": "./engine.mjs?v=character-instincts-001",
-    "./arena-manager.mjs?v=raid-001": "./arena-manager.mjs?v=tower-climb-001",
+    "./arena-manager.mjs?v=raid-001": "./arena-manager.mjs?v=raid-resume-001",
     "./manager-lanes.mjs?v=raid-001": "./manager-lanes.mjs?v=character-instincts-001",
     "./manager-lanes.mjs?v=individual-stats-001": "./manager-lanes.mjs?v=character-instincts-001",
     "./arena-presentation.mjs?v=raid-001": "./arena-presentation.mjs?v=character-instincts-001",
@@ -49,12 +49,12 @@
     "./raid-rules.mjs": "./raid-rules.mjs?v=staged-recruitment-20261128-2",
     "./raid-rules.mjs?v=raid-002": "./raid-rules.mjs?v=staged-recruitment-20261128-2",
     "./raid-encounters.mjs?v=raid-002": "./raid-encounters.mjs?v=character-instincts-001",
-    "./raid-session.mjs": "./raid-session.mjs?v=character-instincts-001",
+    "./raid-session.mjs": "./raid-session.mjs?v=raid-resume-001",
     "./arena-view.mjs?v=raid-002": "./arena-view.mjs?v=character-instincts-001",
     "./manager-migration.mjs?v=individual-stats-001": "./manager-migration.mjs?v=staged-recruitment-20261128-2",
     "./alpha-tools.mjs?v=individual-stats-001": "./alpha-tools.mjs?v=staged-recruitment-20261128-2",
     "./endless-tower.mjs": "./endless-tower.mjs?v=tower-climb-001",
-    "./raid-view.mjs?v=raid-002": "./raid-view.mjs?v=raid-live-board-001",
+    "./raid-view.mjs?v=raid-002": "./raid-view.mjs?v=raid-resume-001",
     "./battle-group-rank.mjs?v=group-005": "./battle-group-rank.mjs?v=staged-recruitment-20261128-2",
     "./battle-group-classes.mjs?v=group-001": "./battle-group-classes.mjs?v=staff-001",
     "./expertise.mjs?v=alpha-gear-a3": "./expertise.mjs?v=staff-001",
@@ -62,12 +62,12 @@
     "./combat.mjs?v=gear-a3": "./combat.mjs?v=staff-001",
     "./smith.mjs?v=gear-a3": "./smith.mjs?v=staff-001",
     "./armour.mjs?v=glad-003": "./armour.mjs?v=staff-001",
-    "./raid-session.mjs?v=raid-002": "./raid-session.mjs?v=character-instincts-001",
+    "./raid-session.mjs?v=raid-002": "./raid-session.mjs?v=raid-resume-001",
     "./physical-actions.mjs?v=team-002": "./physical-actions.mjs?v=staff-001"
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=tower-climb-001"></script>
+<script type="module" src="./manager-app.mjs?v=raid-resume-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -75,6 +75,7 @@
 <main id="game" class="manager-shell">
 <header class="manager-heading"><div><p class="eyebrow">THE ARENA · ALPHA</p><h1 id="character-heading">Your Arena</h1></div><div class="vigil-heading-actions"><button type="button" id="vigilStyle" aria-label="Grimdark visual style" aria-pressed="false" hidden>Style: Blue</button><strong id="coinWallet">0 coins</strong></div></header>
 <p id="migrationNotice" role="status" hidden></p>
+<p id="raidResumeNotice" class="quiet" role="status" hidden></p>
 <div class="manager-grid">
 <section class="manager-card arena-card" aria-labelledby="arenaHeading">
 <h2 id="arenaHeading">Arena <span class="live-label">Automatic</span></h2>
