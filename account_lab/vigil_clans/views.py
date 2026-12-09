@@ -1,6 +1,8 @@
 import re
 from datetime import timedelta
 
+from django.apps import apps
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth import get_user_model
@@ -8,7 +10,7 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.db.models.functions import Lower
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
@@ -57,6 +59,31 @@ def directory(request):
         "min_level": MIN_FIGHTING_LEVEL,
         "level": saved_fighting_level(request.user.pk),
     })
+
+
+# Alpha starts every real clan at level 1 until server-side clan progression exists.
+CLAN_START_LEVEL = 1
+
+
+def clan_wars_rank(clan_id):
+    visible = (getattr(settings, "VIGIL_PUBLIC_RANKED", False)
+               or settings.ROOT_URLCONF == "vigil_lab.ranked_lab_urls")
+    if not visible or not apps.is_installed("vigil_ranked"):
+        return None
+    entries = apps.get_model("vigil_ranked", "Entry")
+    return entries.objects.filter(ladder_id="clan", clan_id=clan_id).values_list("rank", flat=True).first()
+
+
+@never_cache
+@require_GET
+def my_clan(request):
+    if not verified(request):
+        return JsonResponse({"error": "verified_account_required"}, status=401)
+    own = ClanMember.objects.filter(account=request.user).select_related("clan").first()
+    if own is None:
+        return JsonResponse({"clan": None})
+    return JsonResponse({"clan": {"name": own.clan.name, "level": CLAN_START_LEVEL,
+                                  "rank": clan_wars_rank(own.clan_id)}})
 
 
 def public_player_name(member):

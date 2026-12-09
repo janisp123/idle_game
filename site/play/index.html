@@ -10,8 +10,9 @@
 <link rel="stylesheet" href="./manager-ui.css?v=shared-battle-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=shared-board-first-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
-<link rel="stylesheet" href="./vigil-style.css?v=gear-class-001">
+<link rel="stylesheet" href="./vigil-style.css?v=clan-overview-001">
 <script type="module" src="./vigil-style.mjs"></script>
+<script type="module" src="./clan-overview.mjs"></script>
 <script type="importmap">
 {
   "imports": {
@@ -109,7 +110,7 @@
   <div class="arena-side"><h3>Enemy team</h3><p class="quiet arena-team-buffs"><strong>Enemy party buffs:</strong> <span id="arenaEnemyBuffs">None active</span></p><div id="arenaEnemies" class="arena-roster"></div></div>
 </div>
 </section>
-<details id="alphaClanPanel" class="manager-card stats-card" aria-labelledby="clanHeading"><summary id="clanHeading">✦ Clan</summary><p class="quiet">Join or found a real clan from your account. Guest play does not join any clan automatically.</p><a id="openRealClans" href="https://idlegame.paegle.dev/clans/" target="_blank" rel="noopener noreferrer">Open clan directory ↗</a>
+<details id="alphaClanPanel" class="manager-card stats-card" aria-labelledby="clanHeading"><summary id="clanHeading">✦ Clan</summary><p id="clanOverview" class="vigil-clan-overview" hidden><span>Your clan:</span> <strong id="clanOverviewName" class="vigil-clan-name"></strong> <span id="clanOverviewLevel"></span> <small id="clanOverviewRank" hidden></small></p><p id="clanJoinIntro" class="quiet">Join or found a real clan from your account. Guest play does not join any clan automatically.</p><a id="openRealClans" href="https://idlegame.paegle.dev/clans/" target="_blank" rel="noopener noreferrer">Open clan directory ↗</a>
 <details id="clanWarsPanel" class="future-clan-panel" aria-labelledby="clanWarsHeading"><summary id="clanWarsHeading">Clan Wars <span class="future-status">Coming soon</span></summary><p class="quiet">Clan-versus-clan warfare is not available yet.</p></details></details>
 <details id="pvpPanel" class="manager-card future-panel" aria-labelledby="pvpHeading"><summary id="pvpHeading">PvP <span class="future-status">Coming soon</span></summary><p class="quiet">Player-versus-player battles are not available yet.</p></details>
 <details id="leaderboardPanel" class="manager-card" aria-labelledby="leaderboardHeading"><summary id="leaderboardHeading">Leaderboard</summary><p class="quiet">Players with a public name are ranked automatically using their last synced Fighting level, even while offline. Sign-in required.</p><a href="https://idlegame.paegle.dev/leaderboard/" target="_blank" rel="noopener noreferrer">Open Fighting leaderboard ↗</a></details>
