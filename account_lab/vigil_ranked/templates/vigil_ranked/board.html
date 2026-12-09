@@ -1,0 +1,24 @@
+{% extends "vigil_clans/base.html" %}
+{% block heading %}<h1>{% if mode == "solo" %}Ranked PvP{% else %}Clan Wars{% endif %}</h1>{% endblock %}
+{% block content %}
+<p>Disposable preview. Ranked fights use standard stats.</p>
+<nav class="tabs"><a href="{% url 'vigil_ranked:board' 'solo' %}">Solo PvP</a><a href="{% url 'vigil_ranked:board' 'clan' %}">Clan Wars</a></nav>
+{% if can_enroll %}<section>
+<form method="post" action="{% url 'vigil_ranked:enroll' mode %}">{% csrf_token %}
+{% if mode == "solo" %}
+<label for="ranked-lineup">One to seven class IDs, separated by commas</label><input id="ranked-lineup" name="classes" maxlength="230" required value="{{ own.classes|join:', ' }}">
+{% endif %}<button type="submit">{% if own %}Save entry{% else %}Enroll{% endif %}</button></form>
+</section>{% endif %}
+{% if own %}<p>Rank {{ own.rank }} · {{ remaining }} attacks left today (UTC)</p>{% endif %}
+{% if last %}<p>Last challenge: {% if last.outcome == "double_death" %}Draw{% else %}{{ last.outcome|title }}{% endif %} · Rank {{ last.attacker_before }} to {{ last.attacker_after }}</p>{% endif %}
+<section><h2>Leaderboard</h2><ol>
+{% for entry in rows %}<li><span>{{ entry.rank }}. {{ entry.display_name }}</span>
+{% if own and remaining and own.pk != entry.pk %}
+<form method="post" action="{% url 'vigil_ranked:challenge' mode entry.pk %}">{% csrf_token %}
+<input type="hidden" name="request_key" value="{{ entry.request_key }}">
+<button type="submit" aria-label="Attack {{ entry.display_name }}">Attack</button>
+</form>
+{% endif %}</li>{% empty %}<li>No entries yet.</li>{% endfor %}
+</ol>
+<nav>{% if rows.has_previous %}<a href="?page={{ rows.previous_page_number }}">Previous</a>{% endif %}{% if rows.has_next %}<a href="?page={{ rows.next_page_number }}">More</a>{% endif %}</nav></section>
+{% endblock %}

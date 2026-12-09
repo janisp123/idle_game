@@ -230,6 +230,20 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
     const factor=levels.towerFactor;if(rules!==10||raid||encounter||!Number.isFinite(factor)||factor<=0||factor>1e15)throw new RangeError("Invalid tower difficulty");
     for(const a of actors.filter(x=>x.side==="enemy")){a.encounterHealMaxHP=a.maxHP;a.maxHP=Math.max(1,Math.round(a.maxHP*factor));a.hp=a.maxHP;a.encounterDamage=factor;}
   }
+  // Only a new ranked relay leg may start with a carried team. Never use
+  // this option for ordinary encounters or to hydrate from a player save.
+  if(levels.rankedCarryHP!==undefined){
+    const carry=levels.rankedCarryHP;
+    if(rules!==10||raid||bonus||encounter||levels.towerFactor!==undefined||
+      levels.playerClanBonus||levels.enemyClanBonus||Object.getPrototypeOf(carry??[])!==Object.prototype||
+      Object.keys(carry).some(k=>k!=="player"&&k!=="enemy"))throw new RangeError("Invalid ranked relay");
+    for(const side of Object.keys(carry)){
+      const team=actors.filter(a=>a.side===side),hp=carry[side];
+      if(!Array.isArray(hp)||hp.length!==team.length||!team.every((a,i)=>Number.isSafeInteger(hp[i])&&hp[i]>=0&&hp[i]<=a.maxHP)||!hp.some(Boolean))
+        throw new RangeError("Invalid ranked relay health");
+      team.forEach((a,i)=>{a.hp=hp[i];});
+    }
+  }
   const elimination=rules===ELIMINATION_RULES_VERSION;
   const maxRounds=raid||encounter?RAID_MAX_ROUNDS:elimination?ELIMINATION_MAX_ROUNDS:TEAM_COMBAT_BALANCE.maxRounds;
   const height=Math.max(players.length,enemies.length),width=teamArenaWidth(terrain,rules),roll=seededRandom(seed),speedRoll=seededRandom((seed^0x85ebca6b)>>>0),
