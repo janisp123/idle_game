@@ -4,7 +4,7 @@ import {GROUP_CLASSES} from "./battle-group-classes.mjs";
 export const TACTICS_PLANNING_MS=5000;
 export const TEAM_FOCUS_VERSION=1;
 export const TEAM_FOCUS_FENCE=3;
-export const NEW_TEAM_FOCUS=undefined; // Keep new freezes off in the compatibility build.
+export const NEW_TEAM_FOCUS=TEAM_FOCUS_VERSION;
 export const planningMs=version=>version===TEAM_FOCUS_VERSION?TACTICS_PLANNING_MS:0;
 export const freezeTeamFocus=version=>version===TEAM_FOCUS_VERSION?{arenaTactics:TEAM_FOCUS_FENCE,teamFocus:version}:{};
 export function planningElapsed(totalMs,combatDurationMs,version){
