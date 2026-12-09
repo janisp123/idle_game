@@ -5,17 +5,13 @@ import {arenaTile} from "./arena-tactics.mjs";
 export function arenaReplayFrame(events,requested){
  const index=Math.max(0,Math.min(events.length-1,Number.isFinite(requested)?Math.trunc(requested):0));
  const event=events[index],positions=event?.vitals??{},before=events[index-1]?.vitals??positions,arrows=[];
- for(const [id,to] of Object.entries(positions)){
-  const from=before[id];
-  if(from&&(from.x!==to.x||from.y!==to.y))arrows.push({kind:"move",from,to});
- }
  const from=positions[event?.actor],to=positions[event?.target];
  if(from&&to&&event.damage>0)arrows.push({kind:"damage",from,to,amount:event.damage});
  if(from&&to&&event.healing>0)arrows.push({kind:"heal",from,to,amount:event.healing});
  return {index,event,positions,before,arrows};
 }
 const NS="http://www.w3.org/2000/svg",TILE=40;
-const colors={move:"#f2d284",damage:"#ff7777",heal:"#78e6a3"};
+const colors={damage:"#ff7777",heal:"#78e6a3"};
 const svg=(name,attrs={})=>{
  const el=document.createElementNS(NS,name);
  for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
@@ -31,7 +27,7 @@ function drawArrow({kind,from,to,amount},prefix){
  else{
   const length=Math.hypot(b.x-a.x,b.y-a.y),dx=(b.x-a.x)/length,dy=(b.y-a.y)/length;
   group.append(svg("line",{x1:a.x+dx*9,y1:a.y+dy*9,x2:b.x-dx*14,y2:b.y-dy*14,
-   stroke:color,"stroke-width":kind==="move"?2.5:3.5,"stroke-dasharray":kind==="move"?"4 3":"none",
+   stroke:color,"stroke-width":3.5,
    "marker-end":"url(#"+prefix+"-"+kind+")"}));
  }
  if(amount!==undefined){

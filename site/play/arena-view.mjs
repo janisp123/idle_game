@@ -1,6 +1,8 @@
 import {planningMs} from "./team-focus.mjs";
 import {arenaRoleIcon} from "./arena-role-icons.mjs";
-// Live Arena draws from the existing bout clock and preview. No scheduler or reward mutation.
+// Live Arena paces recorded steps only. No scheduler or reward mutation.
+import {arenaActionCaption,createArenaPlayback} from "./arena-playback.mjs?v=slow-slide-002";
+import {GROUP_RECOVERY_MS} from "./battle-group-timeline.mjs?v=raid-001";
 import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine,liveArenaEventIndex,arenaOpponentDetails} from "./arena-presentation.mjs?v=raid-001";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raceEmblem} from "./race-emblems.mjs";
@@ -63,7 +65,8 @@ function rosterSlot(slot,inspect,enemy=false){
  return card;
 }
 export function createArenaView(inspectFighter,inspectOpponent,renderer){
- let preview=null,shownKey="!",reveal=null;
+ let preview=null,shownKey="!",reveal=null,watchedResult=null;
+ const playback=createArenaPlayback();
  const show=(p)=>{
   const key=p?.key??"";
   if(shownKey===key)return;shownKey=key;
@@ -76,32 +79,46 @@ export function createArenaView(inspectFighter,inspectOpponent,renderer){
  };
  return {
   committed(before,out,entry=false){
-   if(entry){reveal=null;return;}
+   if(entry){reveal=null;watchedResult=null;playback.reset();return;}
    const old=before?.combatSession,r=committedBattleResult(before,out,preview);
    if(r)reveal=r.preview?{r,until:performance.now()+(old?.timelineVersion===5?1000:2000)}:null;
+   if(r?.preview?.board&&r.preview.key===shownKey)watchedResult=r;
   },
   render(state){
    const s=state.combatSession,key=battlePreviewKey(s);
    if(key!==(preview?.key??""))preview=buildBattlePreview(s);
-   const inPrep=s&&planningMs(s.teamFocus)>s.elapsedMs%teamBoutMs(s);
-   const finished=!inPrep&&reveal&&performance.now()<reveal.until?reveal.r:null;
-   const p=finished?.preview??preview;show(p);
-   const boutMs=s?teamBoutMs(s):0, prep=planningMs(s?.teamFocus), planning=prep>0&&s.elapsedMs%boutMs<prep;
-   const index=liveArenaEventIndex(p,s?.elapsedMs??0,boutMs,Boolean(finished),prep);
-   if(index!==null)renderer.draw(index);
+   const now=performance.now(),boutMs=s?teamBoutMs(s):0,prep=planningMs(s?.teamFocus);
+   const livePlanning=prep>0&&s.elapsedMs%boutMs<prep;
+   const liveIndex=liveArenaEventIndex(preview,s?.elapsedMs??0,boutMs,false,prep);
+   const paced=playback.advance({preview,now,liveIndex,committed:reveal?.r.preview?.key});
+   const legacyFinished=!paced&&!livePlanning&&reveal&&now<reveal.until?reveal.r:null;
+   const p=paced?.preview??legacyFinished?.preview??preview;
+   const last=(p?.board?.events.length??1)-1;
+   const end=paced?.settled&&paced.index===last;
+   const finished=end?{outcome:p.outcome,coins:watchedResult?.preview.key===p.key?watchedResult.coins:0}:legacyFinished;
+   const planning=livePlanning&&p===preview&&(!paced||paced.index===0);
+   show(p);
+   if(paced)renderer.draw(paced.index);
+   const action=paced?arenaActionCaption(p.board.events[paced.index],p.board.names):null;
+   const duration=boutMs-prep-(p?.recovering?GROUP_RECOVERY_MS:0);
+   const buffTime=paced?prep+Math.max(0,duration)*paced.index/Math.max(1,last):s?.elapsedMs??0;
    for(const [id,side] of [["arenaBuffs","player"],["arenaEnemyBuffs","enemy"]]){
-    const buffs=$(id),line=activePartyBuffLine(p,s?.elapsedMs??0,boutMs,Boolean(finished),side,prep);
+    const buffs=$(id),line=planning?"None active":activePartyBuffLine(p,buffTime,boutMs,Boolean(finished),side,prep);
     if(buffs&&buffs.textContent!==line)buffs.textContent=line;
    }
-   const percent=finished?100:battlePercentage(s),phase=finished?"resolved":planning?"planning":p?"calculating":"preparing";
+   const percent=finished?100:paced?Math.min(99,Math.floor(100*paced.index/Math.max(1,last))):battlePercentage(s);
+   const phase=finished?"resolved":planning?"planning":p?"calculating":"preparing";
    $("battleFighters").dataset.phase=phase;
    $("battleFighters").dataset.outcome=finished?.outcome??"";
    $("battleCalculation").value=percent;$("battlePercent").textContent=percent+"%";
    const status=finished?battleLabels[finished.outcome]:planning?"Forming up":p?.board?"In battle":p?"Calculating result…":"Preparing";
    if($("battleEvent").textContent!==status)$("battleEvent").textContent=status;
+   const actionLabel=$("arenaLiveAction"),actionText=action?.text??"";
+   if(actionLabel.textContent!==actionText)actionLabel.textContent=actionText;
+   actionLabel.dataset.kind=action?.kind??"";
    const reward=$("arenaReward");reward.hidden=!finished?.coins;
    if(finished?.coins)reward.replaceChildren(token("coin","Coins earned "+finished.coins,"+"+finished.coins));
   },
-  reset(){preview=null;shownKey="!";reveal=null;show(null);}
+  reset(){preview=null;shownKey="!";reveal=null;watchedResult=null;playback.reset();show(null);}
  };
 }
