@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — PACKED-GATEHOUSE-001 (dot)
+
+Give Gatehouse Chamber a distinct two-rank layout. Every walkable tile starts occupied, the short side of an uneven roster is walled in, and retreat is disabled. Publish the layout only for newly frozen public Arena bouts; existing battles keep the original geometry. Reuse the board, movement and terrain renderer rather than a separate fight mode.
+
 ## 2026-12-08 — KEEP-ACCOUNT-ASSET-PIN (dot)
 
 The static publisher pins the entire `account_lab` tree, including test-only files. Keep browser journeys that exercise public UI in `tools/`; run them from disposable account CI. A routine game release must compare the exact candidate account tree to the live backend before moving `vps-release`. Do not change server policy to ship a UI update.

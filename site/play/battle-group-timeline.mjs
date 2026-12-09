@@ -1,4 +1,4 @@
-import {ARENA_TACTICS_VERSION} from "./arena-tactics.mjs";
+import {ARENA_TACTICS_VERSION,PACKED_GATEHOUSE_LAYOUT} from "./arena-tactics.mjs";
 // Versioned seven-member timeline; not yet integrated into manager saves.
 // Owner-approved 10-second cadence, 1-second recovery and fractional payout.
 import {ARENA_SCHEDULE_BOUTS,BOUT_MS,seededCombatRandom,validGroupCombatFighter} from "./combat.mjs?v=gear-a3";
@@ -40,12 +40,12 @@ function validFrozenStances(s){
  return !early&&s.stanceGate===undefined||s.recruitment===true&&players.every(p=>Number.isInteger(p.recruitLevel)&&(p.recruitLevel>=frozenStanceUnlockLevel(p)||p.tactic==="balanced"));
 }
 export function validGroupSession(s){
- return Boolean(s?.timelineVersion===GROUP_TIMELINE_VERSION&&(s.classInstincts===undefined||s.classInstincts===true)&&(s.arenaTactics===undefined||s.arenaTactics===ARENA_TACTICS_VERSION&&s.groupCombatRules===10)&&(s.partyWideBuffs===undefined||s.partyWideBuffs===true)&&count(s.seed)&&s.seed<=0xffffffff&&count(s.elapsedMs)&&s.prizeCursor===Math.floor(s.elapsedMs/duration)&&
+ return Boolean(s?.timelineVersion===GROUP_TIMELINE_VERSION&&(s.arenaLayout===undefined||s.arenaLayout===PACKED_GATEHOUSE_LAYOUT&&s.arenaTactics===ARENA_TACTICS_VERSION)&&(s.classInstincts===undefined||s.classInstincts===true)&&(s.arenaTactics===undefined||s.arenaTactics===ARENA_TACTICS_VERSION&&s.groupCombatRules===10)&&(s.partyWideBuffs===undefined||s.partyWideBuffs===true)&&count(s.seed)&&s.seed<=0xffffffff&&count(s.elapsedMs)&&s.prizeCursor===Math.floor(s.elapsedMs/duration)&&
   (s.arenaFavorites===undefined||(groupArenaPool(s.groupCombatRules??1).length===8&&validArenaFavorites(s.arenaFavorites)))&&(s.clanSnapshot===undefined||s.groupCombatRules===10&&validClanSnapshot(s.clanSnapshot))&&count(s.coinRemainder)&&s.coinRemainder<groupCoinRatio(s)&&count(s.teamworkRemainder)&&s.teamworkRemainder<ratio&&validTeamwork({level:s.teamworkLevel,xp:0})&&(s.staffEquipment===undefined||s.staffEquipment===true)&&validPlayers(s.players,s.groupCombatRules??1,s.staffEquipment===true)&&(s.recruitment===true||s.recruitment===undefined&&Object.keys(s.players).length===7)&&(s.raidBonus===undefined||[4,5,6,7,8,9,10].includes(s.groupCombatRules)&&validRaidCombatBonus(s.raidBonus))&&validFrozenStances(s)&&validGroupRank(s.rank)&&(s.groupCombatRules===undefined||SUPPORTED_GROUP_COMBAT_RULES.includes(s.groupCombatRules)));
 }
 export function startGroupSession(group,shared,teamworkLevel,seed,carry={}){
  const staffEquipment=carry.staffEquipment!==false;
- const s={...(carry.classInstincts===true?{classInstincts:true}:{}),...(carry.arenaTactics===ARENA_TACTICS_VERSION?{arenaTactics:ARENA_TACTICS_VERSION}:{}),...(carry.partyWideBuffs===true?{partyWideBuffs:true}:{}),...(staffEquipment?{staffEquipment:true}:{}),timelineVersion:GROUP_TIMELINE_VERSION,groupCombatRules:carry.rules??GROUP_COMBAT_RULES_VERSION,seed,elapsedMs:0,prizeCursor:0,teamworkLevel,
+ const s={...(carry.arenaLayout!==undefined?{arenaLayout:carry.arenaLayout}:{}),...(carry.classInstincts===true?{classInstincts:true}:{}),...(carry.arenaTactics===ARENA_TACTICS_VERSION?{arenaTactics:ARENA_TACTICS_VERSION}:{}),...(carry.partyWideBuffs===true?{partyWideBuffs:true}:{}),...(staffEquipment?{staffEquipment:true}:{}),timelineVersion:GROUP_TIMELINE_VERSION,groupCombatRules:carry.rules??GROUP_COMBAT_RULES_VERSION,seed,elapsedMs:0,prizeCursor:0,teamworkLevel,
   coinRemainder:carry.coinRemainder??0,teamworkRemainder:carry.teamworkRemainder??0,
   players:groupSnapshots(group,shared,carry.rules??GROUP_COMBAT_RULES_VERSION,staffEquipment,carry.classInstincts===true),...(recruitmentEnabled(group)?{recruitment:true}:{}),...(carry.arenaFavorites!==undefined?{arenaFavorites:[...carry.arenaFavorites]}:{}),...(carry.bonus?{raidBonus:carry.bonus}:{}),...(carry.clanSnapshot?{clanSnapshot:carry.clanSnapshot}:{}),rank:carry.rank??initialGroupRank(cloneRewardGrade(shared.skill))};
  if(!validGroupSession(s))throw new RangeError("Invalid frozen group session");
@@ -59,7 +59,7 @@ function bout(s,index,includePartyBuffTimeline=false,explainStrikes=false){
  const roll=seededCombatRandom((seed^0x749ae237)>>>0);
  const positioning=s.arenaFavorites===undefined?chooseArena(players[Math.floor(roll()*players.length)],enemies[Math.floor(roll()*enemies.length)],roll,groupArenaPool(s.groupCombatRules??1)):{arena:choosePreferredGroupArena(s.arenaFavorites,roll)};
  const terrain=positioning.arena;
- const result=resolveTeamBattle(players,enemies,seed,terrain,{player:s.teamworkLevel,enemy:bracket.teamworkLevel,groupCombatRules:s.groupCombatRules??1,partyWideBuffs:s.partyWideBuffs===true,includePartyBuffTimeline,explainStrikes,arenaTactics:s.arenaTactics,classInstincts:s.classInstincts===true,...(s.raidBonus?{playerBonus:s.raidBonus}:{}),...(s.clanSnapshot?{playerClanBonus:s.clanSnapshot.combat}:{})});
+ const result=resolveTeamBattle(players,enemies,seed,terrain,{player:s.teamworkLevel,enemy:bracket.teamworkLevel,groupCombatRules:s.groupCombatRules??1,partyWideBuffs:s.partyWideBuffs===true,includePartyBuffTimeline,explainStrikes,arenaTactics:s.arenaTactics,arenaLayout:s.arenaLayout,classInstincts:s.classInstincts===true,...(s.raidBonus?{playerBonus:s.raidBonus}:{}),...(s.clanSnapshot?{playerClanBonus:s.clanSnapshot.combat}:{})});
  return {result,enemies,positioning,terrain};
 }
 export function groupCombatAtTime(s,elapsedMs=s?.elapsedMs,includePartyBuffTimeline=false,explainStrikes=false){

@@ -9,7 +9,7 @@ export const ARENAS = Object.freeze([
   { id: "walled_courtyard", name: "Walled Courtyard", startDistance: 1, lineOfSight: 1, cover: 0,
     retreatSpace: 0, approachSteps: 1, clearance: 2, detail: "Room to swing with limited retreat" },
   { id: "gatehouse_chamber", name: "Gatehouse Chamber", startDistance: 0, lineOfSight: 0, cover: 0,
-    retreatSpace: 0, approachSteps: 1, clearance: 0, detail: "Close quarters and low swing clearance" }
+    retreatSpace: 0, approachSteps: 1, clearance: 0, detail: "Packed room. No retreat or flanking space." }
 ].map(Object.freeze));
 
 // Legacy ARENAS stays exactly five, including order, for frozen v1–v7 schedules.
