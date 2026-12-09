@@ -26,6 +26,7 @@ function settlePublic(s,now=Date.now(),random=Math.random,online=false){
  if(tower.run){const out=advanceTower(s,now);if(!out.finished||out.state.tower.run)return {state:out.state,reports:[],...(out.finished?{towerFinished:out.finished}:{})};const after=settle(out.state,Math.max(now,out.state.settledAtMs),random);return {...after,state:{...after.state,tower:out.state.tower},towerFinished:out.finished};}
  if(!s.raidRun)return keep(settle(s,now,random));
  const out=advanceRaid(s,now);
+ if(out.interrupted)return keep({state:out.state,reports:[],raidInterrupted:true});
  if(!out.finished)return keep({state:out.state,reports:[]});
  const after=settle(out.state,Math.max(now,out.state.settledAtMs),random);
  return keep({...after,raidFinished:out.finished});

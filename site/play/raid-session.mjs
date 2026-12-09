@@ -8,12 +8,17 @@ const count=n=>Number.isSafeInteger(n)&&n>=0;
 export function validRaidRun(r){return r===null||Boolean(r&&r.version===RAID_RULES_VERSION&&RAID_LEVELS.includes(r.level)&&count(r.startedAtMs)&&count(r.durationMs)&&r.durationMs>=RAID_ROUND_MS&&r.durationMs<=RAID_ROUND_MS*RAID_MAX_ROUNDS&&r.durationMs%RAID_ROUND_MS===0&&count(r.startedAtMs+r.durationMs)&&validRaidBuff(r.buff)&&validGroupSession(r.frozen)&&[4,5].includes(r.frozen.groupCombatRules)&&r.frozen.elapsedMs===0&&(r.clanBonus===undefined||validClanCombat(r.clanBonus)));}
 export const validRaidLast=r=>r===null||Boolean(r&&RAID_LEVELS.includes(r.level)&&count(r.finishedAtMs)&&["victory","defeat","double_death"].includes(r.outcome)&&r.coins===(r.outcome==="victory"?raidDefinition(r.level).coins:0));
 let cachedKey="",cachedResult=null;
-export function raidResult(run){
+// Presentation may omit an unreproducible replay, but settlement must never pay it.
+export function raidPlaybackResult(run){
  if(!validRaidRun(run)||!run)throw new RangeError("Invalid raid attempt");
  const key=JSON.stringify([run.version,run.level,run.startedAtMs,run.buff,run.frozen,run.clanBonus??null]);
  if(key!==cachedKey){cachedResult=resolveRaid(GROUP_IDS.map(id=>run.frozen.players[id]),run.level,run.frozen.seed,run.frozen.teamworkLevel,run.buff,run.startedAtMs,run.frozen.groupCombatRules,run.clanBonus??null,run.frozen.staffEquipment===true,run.frozen.classInstincts===true);cachedKey=key;}
- if(cachedResult.durationMs!==run.durationMs)throw new RangeError("Raid duration does not match frozen combat");
- return cachedResult;
+ return cachedResult.durationMs===run.durationMs?cachedResult:null;
+}
+export function raidResult(run){
+ const result=raidPlaybackResult(run);
+ if(!result)throw new RangeError("Raid duration does not match frozen combat");
+ return result;
 }
 export function beginRaid(s,level,seed=s.settledAtMs>>>0){
  if(!s.arenaOnly||s.raidRun||Object.values(s.battleGroup).some(m=>m.recruitment?.active===false))throw new RangeError("Cannot begin raid");
@@ -27,8 +32,11 @@ export function beginRaid(s,level,seed=s.settledAtMs>>>0){
 export function advanceRaid(s,now){
  if(!validRaidRun(s.raidRun)||!s.raidRun||!count(now))throw new RangeError("Invalid raid clock");
  const run=s.raidRun,end=run.startedAtMs+run.durationMs,time=Math.max(s.settledAtMs,now);
+ const result=raidPlaybackResult(run);
+ // Keep all pre-existing save data and preserve the original Arena downtime.
+ if(!result)return {state:{...s,settledAtMs:Math.min(time,end),raidRun:null},finished:null,interrupted:true};
  if(time<end)return {state:{...s,settledAtMs:time},finished:null};
- const result=raidResult(run),coins=result.outcome==="victory"?raidDefinition(run.level).coins:0,total=s.coins+coins;
+ const coins=result.outcome==="victory"?raidDefinition(run.level).coins:0,total=s.coins+coins;
  if(!count(total))throw new RangeError("Raid reward overflow");
  const raidLast={level:run.level,finishedAtMs:end,outcome:result.outcome,coins};
  const raidBuff=coins?raidVictoryBuff(s.raidBuff??null,run.level,end):s.raidBuff??null;

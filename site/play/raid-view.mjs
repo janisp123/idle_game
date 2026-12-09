@@ -1,6 +1,6 @@
 // Read-only raid display; all outcomes come from the persisted combat attempt.
 import {RAID_LEVELS,RAID_CATALOG,RAID_ROUND_MS,RAID_MAX_ROUNDS,activeRaidBuff} from "./raid-rules.mjs?v=raid-002";
-import {raidResult} from "./raid-session.mjs?v=raid-002";
+import {raidPlaybackResult} from "./raid-session.mjs?v=raid-002";
 import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
 import {GROUP_IDS} from "./battle-group.mjs?v=group-001";
 import {createArenaBoard} from "./arena-board.mjs";
@@ -61,7 +61,8 @@ export function createRaidView(onStart){
    return;
   }
   if(current!==run){
-   const r=raidResult(run);
+   const r=raidPlaybackResult(run);
+   if(!r){board.close();current=null;model=null;delete host.dataset.frame;$("raidBattle").hidden=true;return;}
    current=run;model=raidBoardModel(run,r);board.open(model);
    $("raidHeading").textContent="Raid · "+RAID_CATALOG[run.level].boss.name;
    $("raidTerrain").textContent=r.terrain.name+" · Lv "+run.level;

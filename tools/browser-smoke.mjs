@@ -588,12 +588,29 @@ try{
         && document.getElementById("battleFighters").hidden && !document.querySelector(".raid-match")
         && room.getBoundingClientRect().right<=innerWidth+1 && document.documentElement.scrollWidth-innerWidth<=2;
     })()`),"raid room, 3×3 boss and 1×1 minions replace old cards without overflow");
-    const raid=await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).raidRun`);
+    const raidSave=await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}))`);
+    const raid=raidSave.raidRun;
     await evaluate(`Date.now=()=>${raid.startedAtMs+2600}`);
     await until(()=>evaluate('Number(document.getElementById("raidLiveBoard").dataset.frame)>0'),"raid board advances on recorded combat clock");
     await shot("raid-"+width);
     await evaluate(`Date.now=()=>${raid.startedAtMs+raid.durationMs+500}`);
     await until(()=>evaluate('document.getElementById("raidBattle").hidden && !document.getElementById("battleFighters").hidden && !document.getElementById("raidLiveBoard").childElementCount'),"raid settles and releases the board");
+    // Reload with the same shape as the production report: an otherwise
+    // valid raid save whose duration no longer matches deterministic replay.
+    const broken=structuredClone(raidSave);
+    broken.raidRun.durationMs+=broken.raidRun.durationMs>5000?-5000:5000;
+    const recoveryUrl=origin+"/play/?raid-resume="+width;
+    const recovery=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(recoveryUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(JSON.stringify(broken))});Date.now=()=>${raid.startedAtMs};}`});
+    await send("Page.navigate",{url:recoveryUrl});
+    await until(()=>evaluate(`(()=>{
+      const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));
+      const note=document.getElementById("raidResumeNotice");
+      return document.getElementById("saveStatus")?.dataset.gameReady==="true"&&s.raidRun===null
+       && !note.hidden && note.textContent.includes("You can try the raid again")
+       && document.getElementById("migrationNotice").hidden && !document.getElementById("battleFighters").hidden
+       && s.skills.fighting.level===${broken.skills.fighting.level};
+    })()`),"reload recovers a mismatched raid without blocking the Arena");
+    await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:recovery.identifier});
     console.log("Manager public route, arena and raid screen passed "+width+"px");
 
   }
