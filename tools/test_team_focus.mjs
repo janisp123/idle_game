@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {chooseTeamFocus,planningWindow} from "../site/play/team-focus.mjs";
+
+const own={id:"player:0",role:"melee",classId:"blademaster",hp:100};
+const priest={id:"enemy:2",role:"healer",armour:"padded",hp:80};
+const boss={id:"enemy:0",role:"boss",boss:true,hp:10000};
+const minion={id:"enemy:3",role:"ranged",threat:80,hp:110};
+const low={id:"enemy:1",role:"melee",threat:30,hp:100};
+const opts={route:()=>2,threat:x=>x.threat??0};
+test("shared focus chooses healer, greatest damage threat, and boss last",()=>{
+ const foes=[boss,minion,low,priest];
+ assert.equal(chooseTeamFocus(own,foes,opts),priest);
+ assert.equal(chooseTeamFocus(own,foes.map(x=>x===priest?{...x,hp:0}:x),opts),minion);
+ assert.equal(chooseTeamFocus(own,[boss],opts),boss);
+});
+test("assassins flank robe targets before other non-healers; impassable focus does not stall the fighter",()=>{
+ const assassin={...own,classId:"nightblade"};
+ const cloth={id:"enemy:4",role:"mage",armour:"padded",threat:45,hp:100};
+ assert.equal(chooseTeamFocus(assassin,[boss,minion,cloth,priest],{...opts,route:x=>x===priest?Infinity:2}),cloth);
+ assert.equal(chooseTeamFocus(assassin,[boss,priest],{...opts,route:x=>x===priest?Infinity:0}),boss);
+});
+test("an active taunt takes priority; either side uses the same policy",()=>{
+ assert.equal(chooseTeamFocus({...own,tauntBy:boss.id},[priest,boss],opts),boss);
+ const flip=x=>({...x,id:x.id.replace("player","temp").replace("enemy","player").replace("temp","enemy")});
+ assert.equal(chooseTeamFocus(flip(own),[boss,priest].map(flip),opts).role,"healer");
+});
+test("five seconds are added, not subtracted from combat; old fights have no extra phase",()=>{
+ assert.deepEqual(planningWindow(4999,10000,true),{planning:true,planningProgress:.9998,combatElapsedMs:0,totalMs:15000});
+ assert.deepEqual(planningWindow(5000,10000,true),{planning:false,planningProgress:1,combatElapsedMs:0,totalMs:15000});
+ assert.deepEqual(planningWindow(15000,10000,true),{planning:false,planningProgress:1,combatElapsedMs:10000,totalMs:15000});
+ assert.deepEqual(planningWindow(200,10000,false),{planning:false,planningProgress:1,combatElapsedMs:200,totalMs:10000});
+});
