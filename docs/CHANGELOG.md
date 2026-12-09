@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — CLAN-OVERVIEW-001 (dot)
+
+The Clan tab shows a signed-in player's real clan name and its starting level (Lv 1). When ranked Clan Wars is enabled, top-ten names use the existing highest gear grade colour and serif styling, with an explicit rank number. Guests make no clan overview request. No clan leveling, rank write, or database migration.
+
 ## 2026-12-09 — SHARED-BOARD-FIRST-001 (dot)
 
 Restore the live fight board above the Arena rosters. The mode heading and planning indicator stay above the shared board; team cards stay tappable below it. Arena, Tower and both kinds of boss still use the same board. No combat, timing, rewards, account, database or saved-state changes.
