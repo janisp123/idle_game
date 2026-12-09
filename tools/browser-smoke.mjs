@@ -573,9 +573,27 @@ try{
     await until(()=>evaluate('!document.querySelector("#raidChoices button").disabled'),"floor 10 raid unlock");
     assert.equal(await evaluate('Array.from(document.querySelectorAll("#raidChoices button")).filter(b=>!b.disabled).length'),1);
     await evaluate('document.getElementById("raidChoices").querySelector("button").click()');
-    await until(()=>evaluate('!document.getElementById("raidBattle").hidden && document.querySelectorAll("#raidMinions .raid-fighter").length===6'),"raid encounter rendered");
-    assert.ok(await evaluate('document.querySelectorAll("#raidPlayers .raid-fighter").length===7 && document.querySelector("#raidBoss .raid-boss").textContent.includes("Ironjaw") && document.getElementById("battleFighters").hidden && document.documentElement.scrollWidth-innerWidth<=2'));
+    await until(()=>evaluate(`document.getElementById("raidLiveBoard").checkVisibility() && document.querySelectorAll("#raidLiveBoard [data-team=enemy][data-size='1']").length===6`),"live raid board rendered");
+    assert.ok(await evaluate(`(()=>{
+      const board=document.getElementById("raidLiveBoard"),room=board.closest(".raid-room");
+      const boss=board.querySelector("[data-boss=raid][data-size='3']");
+      const size=boss?.querySelector(".raid-board-boss").getBBox();
+      const tile=board.querySelector(".arena-replay-tile");
+      return board.querySelectorAll("[data-team=player][data-size='1']").length===7
+        && boss.querySelector("title").textContent.includes("Ironjaw")
+        && size.width>2*tile.getBBox().width && size.height>2*tile.getBBox().height
+        && getComputedStyle(room).backgroundImage!=="none"
+        && getComputedStyle(tile).fill==="rgb(74, 49, 56)"
+        && document.getElementById("raidBossHealth").textContent.includes("boss HP")
+        && document.getElementById("battleFighters").hidden && !document.querySelector(".raid-match")
+        && room.getBoundingClientRect().right<=innerWidth+1 && document.documentElement.scrollWidth-innerWidth<=2;
+    })()`),"raid room, 3×3 boss and 1×1 minions replace old cards without overflow");
+    const raid=await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).raidRun`);
+    await evaluate(`Date.now=()=>${raid.startedAtMs+2600}`);
+    await until(()=>evaluate('Number(document.getElementById("raidLiveBoard").dataset.frame)>0'),"raid board advances on recorded combat clock");
     await shot("raid-"+width);
+    await evaluate(`Date.now=()=>${raid.startedAtMs+raid.durationMs+500}`);
+    await until(()=>evaluate('document.getElementById("raidBattle").hidden && !document.getElementById("battleFighters").hidden && !document.getElementById("raidLiveBoard").childElementCount'),"raid settles and releases the board");
     console.log("Manager public route, arena and raid screen passed "+width+"px");
 
   }

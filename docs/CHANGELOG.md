@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — RAID-LIVE-BOARD-001 STARTED (dot)
+
+Replace the Raid Boss cards with the shared live board in a distinct iron-and-crimson room. Reuse recorded combat positions, health and actions, display the boss across 3×3 tiles and each minion across 1×1, and verify on narrow and desktop viewports without changing saves or combat. Separate from World Bosses.
+
 ## 2026-12-09 — TOWER-LIVE-CLIMB-001 (dot)
 
 A tap starts the climb; each win clears one floor and starts the next unless the player asks to stop. A loss or draw ends the run. The current floor can settle on return, but new floors start only when resumed. Reuse the Arena board and the exact frozen Tower battle. The Tower has a responsive masonry room frame and a stone floor palette; wall art does not add combat obstacles. Old pending attempts finish as single floors; raid milestones and rewards are unchanged.

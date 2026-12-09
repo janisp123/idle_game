@@ -3,20 +3,44 @@ import {RAID_LEVELS,RAID_CATALOG,RAID_ROUND_MS,RAID_MAX_ROUNDS,activeRaidBuff} f
 import {raidResult} from "./raid-session.mjs?v=raid-002";
 import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
 import {GROUP_IDS} from "./battle-group.mjs?v=group-001";
-import {weaponIcon} from "./arena-view.mjs?v=raid-002";
+import {createArenaBoard} from "./arena-board.mjs";
+import {teamArenaWidth} from "./team-combat.mjs?v=raid-002";
 import {raidUnlocked,towerProgress} from "./endless-tower.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 const pct=n=>Math.round(n*100)+"%";
 const time=ms=>{const sec=Math.max(0,Math.ceil(ms/1000));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");};
 const blessingTime=ms=>{const minutes=Math.max(0,Math.ceil(ms/60000));return Math.floor(minutes/60)+"h "+String(minutes%60).padStart(2,"0")+"m";};
 const rewards=d=>"+10% Fighting XP"+(d.bonus.damage?" · +"+pct(d.bonus.damage)+" damage":"")+(d.bonus.defence?" · +"+pct(d.bonus.defence)+" defence":"");
-function card(p,v,boss=false,monster=false){
- const c=GROUP_CLASSES[p.classId],el=node("div");el.className="battle-fighter raid-fighter"+(boss?" raid-boss":"");
- const weaponLabel=p.loadout==="bow"?c.spellProfile??c.weaponLabel:c.weaponLabel;
- const label=node("strong",monster?p.name:c.name),weapon=node("span",weaponLabel);weapon.className="raid-weapon";
- weapon.prepend(weaponIcon(p.loadout,weaponLabel));
- const hp=node("progress");hp.max=v.maxHP;hp.value=v.hp;hp.setAttribute("aria-label",label.textContent+" health");
- el.append(label,weapon,hp,node("small",v.hp+" / "+v.maxHP+" HP"));if(!v.hp)el.classList.add("raid-dead");return el;
+// The old raid resolver stores single-cell coordinates even for bosses.
+// Leave it unchanged: two display tiles between cell centers give the large
+// token room without covering neighboring 1×1 units.
+export function raidBoardModel(run,result){
+ const formation=[],names={},rounds=[];
+ for(const [side,team] of [["player",GROUP_IDS.map(id=>run.frozen.players[id])],["enemy",result.enemies]]){
+  team.forEach((unit,i)=>{
+   const id=side+":"+i,boss=side==="enemy"&&i===0;
+   formation.push({id,side,role:unit.role,size:boss?3:1,...(boss?{bossStyle:"raid"}:{})});
+   names[id]=side==="enemy"?unit.name:GROUP_CLASSES[unit.classId].name;
+  });
+ }
+ const events=result.events.map((event,index)=>{
+  if(index>0)(rounds[event.round]??=[]).push(index);
+  const vitals=Object.fromEntries(Object.entries(event.vitals).map(([id,v])=>{
+   const boss=id==="enemy:0",pad=boss?0:1;
+   return [id,{...v,x:2*v.x+pad,y:2*v.y+pad,size:boss?3:1}];
+  }));
+  return {...event,vitals};
+ });
+ return {formation,names,rounds,events,boardWidth:2*teamArenaWidth(result.terrain,run.frozen.groupCombatRules)+1,
+  boardHeight:2*Math.max(GROUP_IDS.length,result.enemies.length)+1};
+}
+export function raidBoardFrame(board,elapsed){
+ if(elapsed<=0)return 0;
+ const round=Math.floor(elapsed/RAID_ROUND_MS)+1;
+ const frames=board.rounds[round];
+ if(!frames)return board.events.length-1;
+ const within=(elapsed%RAID_ROUND_MS)/RAID_ROUND_MS;
+ return frames[Math.floor(within*frames.length)];
 }
 export function createRaidView(onStart){
  const buttons=RAID_LEVELS.map(level=>{
@@ -24,23 +48,29 @@ export function createRaidView(onStart){
   b.append(node("strong","Lv "+level+" · "+d.boss.name),node("small","Resists "+d.resistance+" ("+pct(d.resistFraction)+")"),node("small",rewards(d)+" · "+d.coins.toLocaleString()+" coins"));
   b.addEventListener("click",()=>onStart(level));$("raidChoices").append(b);return b;
  });
- let shown="";
+ const host=$("raidLiveBoard"),board=createArenaBoard(host);
+ let current=null,model=null;
  return {render(s){
   const now=s.settledAtMs,run=s.raidRun,buff=activeRaidBuff(s.raidBuff??null,now);
   $("raidBuff").textContent=buff?"Blessing · Lv "+buff.level+" · "+rewards(RAID_CATALOG[buff.level])+" · "+blessingTime(buff.expiresAtMs-now)+" remaining":"No active raid blessing";
   $("raidLast").textContent=s.raidLast?"Last raid: "+RAID_CATALOG[s.raidLast.level].boss.name+" · "+(s.raidLast.outcome==="victory"?"Victory · +"+s.raidLast.coins+" coins":"Defeat"):"No raids completed yet.";
   for(const b of buttons){const level=Number(b.dataset.raidLevel),unlocked=raidUnlocked(s,level);const full=Object.values(s.battleGroup).every(m=>m.recruitment?.active!==false);b.disabled=Boolean(run||towerProgress(s).run||!unlocked||!full);b.lastElementChild.textContent=unlocked&&!full?"Locked · Recruit all seven characters":unlocked?rewards(RAID_CATALOG[level])+" · "+RAID_CATALOG[level].coins.toLocaleString()+" coins":"Locked · Clear tower floor "+level;}
   $("raidBattle").hidden=!run;$("battleFighters").hidden=Boolean(run||towerProgress(s).run);$("arenaNext").hidden=Boolean(run||towerProgress(s).run);
-  if(!run){shown="";return;}
-  const r=raidResult(run),elapsed=Math.min(run.durationMs,Math.max(0,now-run.startedAtMs)),round=Math.min(r.rounds,Math.floor(elapsed/RAID_ROUND_MS)),key=run.startedAtMs+":"+run.level+":"+round;
-  $("raidHeading").textContent="Raid · "+RAID_CATALOG[run.level].boss.name;
-  $("raidTerrain").textContent=r.terrain.name+" · Lv "+run.level;
+  if(!run){
+   if(current){board.close();current=null;model=null;delete host.dataset.frame;}
+   return;
+  }
+  if(current!==run){
+   const r=raidResult(run);
+   current=run;model=raidBoardModel(run,r);board.open(model);
+   $("raidHeading").textContent="Raid · "+RAID_CATALOG[run.level].boss.name;
+   $("raidTerrain").textContent=r.terrain.name+" · Lv "+run.level;
+  }
+  const elapsed=Math.min(run.durationMs,Math.max(0,now-run.startedAtMs));
+  const frame=raidBoardFrame(model,elapsed),{positions}=board.draw(frame),boss=positions["enemy:0"];
+  host.dataset.frame=frame;
+  $("raidBossHealth").textContent=boss.hp.toLocaleString()+" / "+boss.maxHP.toLocaleString()+" boss HP";
   $("raidTimer").textContent=time(elapsed)+" elapsed · "+time(RAID_ROUND_MS*RAID_MAX_ROUNDS-elapsed)+" until limit";
   $("raidProgress").value=Math.min(100,100*elapsed/(RAID_ROUND_MS*RAID_MAX_ROUNDS));
-  if(shown===key)return;shown=key;
-  const v=r.events.filter(e=>e.round<=round).at(-1).vitals;
-  $("raidPlayers").replaceChildren(...GROUP_IDS.map((id,i)=>card(run.frozen.players[id],v["player:"+i])));
-  $("raidBoss").replaceChildren(card(r.enemies[0],v["enemy:0"],true,true));
-  $("raidMinions").replaceChildren(...r.enemies.slice(1).map((p,i)=>card(p,v["enemy:"+(i+1)],false,true)));
  }};
 }

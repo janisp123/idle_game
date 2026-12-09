@@ -60,14 +60,19 @@ export function createArenaBoard(board){
    for(const fighter of fight.formation){
     const player=fighter.side==="player",number=Number(fighter.id.split(":")[1])+1;
     const role=arenaRoleIcon(fighter.role);
-    const group=svg("g",{"data-fighter":fighter.id,"data-team":fighter.side,...(role?{"data-role":fighter.role}:{})}),title=svg("title"),hp=svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#f1eee1"});
+    const group=svg("g",{"data-fighter":fighter.id,"data-team":fighter.side,...(fighter.size?{"data-size":fighter.size}:{}),...(role?{"data-role":fighter.role}:{})}),title=svg("title"),hp=svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#f1eee1"});
     const label=svg("text",role?{x:11,y:10,class:"arena-replay-label arena-replay-slot"}:{y:4,class:"arena-replay-label"});
     label.textContent=role?String(number):(player?"Y":"E")+number;
     if(fighter.size===3&&fighter.side==="enemy"){
-     group.setAttribute("data-boss","queen-ant");
-     group.append(title,svg("image",{x:-60,y:-60,width:120,height:120,href:"world-boss-queen-ant.svg"}),
-       svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#171721",transform:"translate(0 40) scale(3 1)"}),
-       hp);
+     const raid=fighter.bossStyle==="raid";
+     group.setAttribute("data-boss",raid?"raid":"queen-ant");
+     group.append(title);
+     if(raid){
+      group.append(svg("rect",{x:-59,y:-59,width:118,height:118,rx:8,class:"raid-board-boss"}),
+       svg("path",{d:"M-19 -58V58M19 -58V58M-58 -19H58M-58 19H58",class:"raid-board-boss-grid"}));
+      if(role)group.append(glyph(role,{transform:"translate(-24 -31) scale(2)",color:"#ffe1b3","data-role-glyph":fighter.role}));
+     }else group.append(svg("image",{x:-60,y:-60,width:120,height:120,href:"world-boss-queen-ant.svg"}));
+     group.append(svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#171721",transform:"translate(0 40) scale(3 1)"}),hp);
      hp.setAttribute("transform","translate(0 40) scale(3 1)");
      tokens.set(fighter.id,{group,title,hp,role});units.append(group);continue;
     }
