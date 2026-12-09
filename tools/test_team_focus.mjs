@@ -31,3 +31,20 @@ test("five seconds are added, not subtracted from combat; old fights have no ext
  assert.deepEqual(planningWindow(15000,10000,true),{planning:false,planningProgress:1,combatElapsedMs:10000,totalMs:15000});
  assert.deepEqual(planningWindow(200,10000,false),{planning:false,planningProgress:1,combatElapsedMs:200,totalMs:10000});
 });
+
+test("the actual resolver can focus the reachable healer on each side before attacking the front line",async()=>{
+ const {GROUP_IDS,initialBattleGroup,selectGroupClass,groupSnapshots}=await import("../site/play/battle-group.mjs");
+ const {GROUP_CLASSES}=await import("../site/play/battle-group-classes.mjs");
+ const {resolveTeamBattle}=await import("../site/play/team-combat.mjs");
+ const {GROUP_ARENAS}=await import("../site/play/arenas.mjs");
+ const lineup=["longshot","nightblade","lifekeeper","gravebinder","blackbow","war_dancer","hexchief"];
+ const group=lineup.reduce((g,id,i)=>{const c=GROUP_CLASSES[id];return selectGroupClass(g,GROUP_IDS[i],c.race,c.mainClass,id);},initialBattleGroup());
+ const roster=Object.values(groupSnapshots(group,{difficulty:0,str:1,dex:1,end:1,skill:10},10));
+ const terrain=GROUP_ARENAS.find(x=>x.id==="open_field");
+ const r=resolveTeamBattle(roster,roster,42,terrain,{player:15,enemy:15,groupCombatRules:10,classInstincts:true,arenaTactics:2,teamInstincts:1,teamFocus:1});
+ const strikes=new Set(["hit","finisher","miss","block","parry"]);
+ for(const [side,other] of [["player","enemy"],["enemy","player"]]){
+  const first=r.events.find(x=>strikes.has(x.type)&&x.actor?.startsWith(side+":")&&x.target?.startsWith(other+":"));
+  assert.equal(first?.target,other+":2");
+ }
+});

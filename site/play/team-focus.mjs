@@ -2,6 +2,7 @@ import {GROUP_CLASSES} from "./battle-group-classes.mjs";
 
 // A pure targeting rule, independent of movement, attacks, UI, and combat clocks.
 export const TACTICS_PLANNING_MS=5000;
+export const TEAM_FOCUS_VERSION=1;
 const armourOf=a=>GROUP_CLASSES[a.classId]?.armour??a.armour;
 const assassin=a=>GROUP_CLASSES[a.classId]?.mainClass==="Assassin";
 const defended=a=>a.boss||a.role==="boss"||a.role==="tank";
