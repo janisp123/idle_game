@@ -439,12 +439,22 @@ try{
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member2.selected==="ragebreaker"`),"manager class");
     await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.battleGroup.member2.selected==="ragebreaker"&&s.battleGroup.member1.selected===${JSON.stringify(untouchedCharacter)}&&s.combatSession.classInstincts===true;})()`),"class change affects only the selected character, with stance-free combat");
-    await evaluate(`Date.now=()=>${fixedNow+10000}`);
-    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"first ten-second bout committed");
-    await evaluate(`Date.now=()=>${fixedNow+20000}`);
+    const planningDelay=await evaluate('(async()=>((await import("/play/team-focus.mjs")).NEW_TEAM_FOCUS===1?5000:0))()');
+    const liveBoutMs=10000+planningDelay;
+    // A large clock jump is an offline return, not a foreground fight.
+    const advanceLive=async(start,end)=>{
+      for(let clock=start;clock<end;){
+        clock=Math.min(end,clock+5000);
+        await evaluate(`Date.now=()=>${clock}`);
+        await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).settledAtMs===${clock}`),"live save reached clock "+clock);
+      }
+    };
+    await advanceLive(fixedNow,fixedNow+liveBoutMs);
+    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"first live bout committed");
+    await advanceLive(fixedNow+liveBoutMs,fixedNow+2*liveBoutMs);
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));if(document.getElementById("saveStatus").textContent==="Progress not saved")throw Error(document.getElementById("migrationNotice").textContent);return s.combatSession.prizeCursor===2&&s.arenaOnly&&s.managerWork===undefined&&s.skills.hunting.xp===0&&Object.values(s.items).every(v=>v===0)&&s.skills.fighting.xp>0&&document.querySelectorAll(".battle-fighter").length===14;})()`),"manager combat only");
     const arena=await evaluate(`(()=>({phase:document.getElementById("battleFighters").dataset.phase,percent:document.getElementById("battleCalculation").value,environment:document.getElementById("arenaEnvironment").textContent,bars:document.querySelectorAll(".battle-fighter progress").length,players:document.getElementById("arenaPlayers").children.length,enemies:document.getElementById("arenaEnemies").children.length,icons:document.querySelectorAll(".arena-match svg").length,overflow:document.documentElement.scrollWidth-innerWidth}))()`);
-    assert.ok(["calculating","resolved"].includes(arena.phase));assert.ok(arena.percent>=0&&arena.percent<=100);assert.notEqual(arena.environment,"—");assert.equal(arena.bars,0);assert.equal(arena.players,7);assert.equal(arena.enemies,7);assert.equal(await evaluate('document.querySelectorAll(".arena-slot-locked").length'),0);assert.ok(arena.icons>=15);assert.ok(arena.overflow<=2);
+    assert.ok([planningDelay?"planning":"calculating","resolved"].includes(arena.phase));assert.ok(arena.percent>=0&&arena.percent<=100);assert.notEqual(arena.environment,"—");assert.equal(arena.bars,0);assert.equal(arena.players,7);assert.equal(arena.enemies,7);assert.equal(await evaluate('document.querySelectorAll(".arena-slot-locked").length'),0);assert.ok(arena.icons>=15);assert.ok(arena.overflow<=2);
     await shot("manager-"+width);
     await evaluate('document.getElementById("alphaTools").open=true;document.getElementById("alphaCoins").click()');
     await until(()=>evaluate('document.getElementById("alphaStatus").textContent==="Test credit added."'),"manager test coins");
@@ -455,14 +465,16 @@ try{
     await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
     assert.ok(await evaluate("document.documentElement.scrollWidth-innerWidth<=2"));
     // Follow an actual frozen bout from formation to the prize boundary.
-    const resultUrl=origin+"/play/?arena-result="+width;
+    const resultUrl=origin+"/play/?arena-result="+width, resultStart=fixedNow+2*liveBoutMs;
     const setup=await evaluate(`(async()=>{const key=${JSON.stringify(managerKey)},s=JSON.parse(localStorage.getItem(key));
       const m=await import("/play/manager-lanes.mjs"),e=await import("/play/engine.mjs"),t=await import("/play/battle-group-timeline.mjs");
-      s.groupAnalytics=(await import("/play/battle-group-analytics.mjs")).blankGroupAnalytics();s.skills.fighting.level=52;s.skills.fighting.xp=0;s.progressMs=0;s.settledAtMs=${fixedNow+20000};
-      s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73);
+      s.groupAnalytics=(await import("/play/battle-group-analytics.mjs")).blankGroupAnalytics();s.skills.fighting.level=52;s.skills.fighting.xp=0;s.progressMs=0;s.settledAtMs=${resultStart};
+      s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73,${planningDelay?"{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]}":"{}"});
       if(!m.readManagerGame(s))throw Error("Invalid fixture");
-      const r=t.settleGroupSession(s.combatSession,t.GROUP_BOUT_MS);return {save:JSON.stringify(s),outcome:r.victories?"victory":r.defeats?"defeat":"double_death",coins:r.coins};})()`);
-    const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(resultUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(setup.save)});Date.now=()=>${fixedNow+20000};}`});
+      const r=t.settleGroupSession(s.combatSession,${liveBoutMs}),outcome=r.victories?"victory":r.defeats?"defeat":"double_death";
+      const {advanceGroupRank}=await import("/play/battle-group-rank.mjs");
+      return {save:JSON.stringify(s),outcome,coins:r.coins,nextRank:advanceGroupRank(s.combatSession.rank,outcome)};})()`);
+    const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(resultUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(setup.save)});Date.now=()=>${resultStart};}`});
     await send("Page.navigate",{url:resultUrl});
     await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("arenaLiveBoard").dataset.frame==="0"'),"live Arena starting formation");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
@@ -499,7 +511,7 @@ try{
       dialog.querySelector("form button").click();
       return {...data,back:document.activeElement===button,unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
     assert.deepEqual(enemyProgress,{open:true,enemy:"1",level:true,gear:true,noInventedXP:true,fit:true,back:true,unchanged:true});
-    await evaluate(`Date.now=()=>${fixedNow+25000}`);
+    await advanceLive(resultStart,resultStart+planningDelay+5000);
     await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"live Arena advances before settlement");
     const midway=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard"),s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {
       bout:b.dataset.bout,positions:[...b.querySelectorAll("[data-fighter]")].map(f=>f.style.transform).join("|"),
@@ -508,14 +520,20 @@ try{
     assert.equal(midway.bout,starting.bout);assert.notEqual(midway.positions,starting.positions);
     assert.equal(midway.cursor,0);assert.equal(midway.outcome,"");
     await shot("arena-live-"+width);
-    await evaluate(`Date.now=()=>${fixedNow+29900}`);
+    await evaluate(`Date.now=()=>${resultStart+liveBoutMs-100}`);
     await until(()=>evaluate('document.getElementById("battleCalculation").value===99'),"arena 99% before the prize boundary");
     await evaluate('window.__arenaOpener=document.querySelector("#arenaPlayers [data-arena-character]");window.__arenaOpener.focus();window.__arenaOpener.click()');
     assert.equal(await evaluate('document.getElementById("arenaFighterDialog").open'),true);
-    await evaluate(`Date.now=()=>${fixedNow+30000}`);
-    await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="resolved"'),"arena committed verdict");
-    const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
-    assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);if(setup.coins)assert.match(verdict.reward,new RegExp("\\+"+setup.coins));
+    await evaluate(`Date.now=()=>${resultStart+liveBoutMs}`);
+    if(planningDelay){
+      await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"arena prize committed once");
+      const duringNextPlan=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {rank:s.combatSession.rank,phase:document.getElementById("battleFighters").dataset.phase,outcome:document.getElementById("battleFighters").dataset.outcome};})()`);
+      assert.deepEqual(duringNextPlan,{rank:setup.nextRank,phase:"planning",outcome:""},"next planning phase hides the previous overlay without suppressing its result");
+    }else{
+      await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="resolved"'),"arena committed verdict");
+      const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
+      assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);if(setup.coins)assert.match(verdict.reward,new RegExp("\\+"+setup.coins));
+    }
     await shot("arena-result-"+width);
     const reportsOff=await evaluate(`(()=>({
       panel:!!document.querySelector("#progressPanel,#loginReport,#arenaFightDialog,#arenaFightList"),
@@ -529,7 +547,7 @@ try{
       total:s.groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0),coins:s.groupAnalytics.all.coins
     };})()`);
     assert.deepEqual(analyticsOff,{panel:false,rendererLoaded:false,total:0,coins:0});
-    await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="calculating"'),"arena next bout");
+    await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==='+JSON.stringify(planningDelay?"planning":"calculating")),"arena next bout");
     assert.equal(await evaluate('document.getElementById("battleCalculation").value'),0);
     assert.equal(await evaluate('document.getElementById("arenaLiveBoard").dataset.frame'),"0");
     assert.equal(await evaluate('!window.__arenaOpener.isConnected'),true,"the next bout replaced the original card");
@@ -555,16 +573,16 @@ try{
             getComputedStyle(towerTile).fill==="rgb(52, 48, 41)");
     })()`),"Tower has a visible masonry room frame on desktop and phone; Arena is unchanged");
     const expectedTower=await evaluate(`(async()=>{const {resolveTower}=await import("/play/endless-tower.mjs");return resolveTower(JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).tower.run).outcome;})()`);
-    await evaluate(`Date.now=()=>${fixedNow+35000}`);
+    await advanceLive(resultStart+liveBoutMs,resultStart+liveBoutMs+planningDelay+5000);
     await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"Tower board advances on the saved floor clock");
     await shot("tower-"+width);
-    await evaluate(`Date.now=()=>${fixedNow+40000}`);
+    await evaluate(`Date.now=()=>${resultStart+2*liveBoutMs}`);
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.tower?.last?.floor===1&&s.tower.last.outcome===${JSON.stringify(expectedTower)};})()`),"tower floor settles exactly once");
     if(expectedTower==="victory"){
       await until(()=>evaluate('document.getElementById("arenaLiveBoard").dataset.floor==="2"'),"a win opens floor two automatically");
       await evaluate('document.getElementById("towerStop").click()');
       await until(()=>evaluate('document.getElementById("towerStop").disabled'),"stop after floor recorded");
-      await evaluate(`Date.now=()=>${fixedNow+50000}`);
+      await advanceLive(resultStart+2*liveBoutMs,resultStart+3*liveBoutMs);
       await until(()=>evaluate('document.getElementById("towerFight").hidden'),"Tower returns to the Arena after the requested stop");
     }else{
       assert.ok(await evaluate('document.getElementById("towerFight").hidden'),"a loss or draw ends the climb");
@@ -592,11 +610,12 @@ try{
     const raid=raidSave.raidRun;
     const raidRules=await evaluate('(async()=>Boolean((await import("/play/arena-tactics.mjs")).NEW_TEAM_INSTINCTS))()');
     assert.equal(raid.frozen.teamInstincts,raidRules?1:undefined);
-    assert.equal(raid.frozen.arenaTactics,raidRules?2:undefined);
-    await evaluate(`Date.now=()=>${raid.startedAtMs+2600}`);
+    assert.equal(raid.frozen.teamFocus,planningDelay?1:undefined);
+    assert.equal(raid.frozen.arenaTactics,planningDelay?3:raidRules?2:undefined);
+    await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+2600}`);
     await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"raid board advances on recorded combat clock");
     await shot("raid-"+width);
-    await evaluate(`Date.now=()=>${raid.startedAtMs+raid.durationMs+500}`);
+    await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+raid.durationMs+500}`);
     await until(()=>evaluate('document.getElementById("raidBattle").hidden && !document.getElementById("battleFighters").hidden && document.getElementById("arenaLiveGrid").dataset.mode==="arena" && !document.querySelector("#arenaLiveBoard [data-boss=raid]")'),"raid settles and releases the board");
     // Reload with the same shape as the production report: an otherwise
     // valid raid save whose duration no longer matches deterministic replay.

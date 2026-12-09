@@ -59,6 +59,7 @@ async function evaluate(expression){
 import {newArenaManager,enterArena,readArenaManager} from "../site/play/arena-manager.mjs";
 const now=1800000000000,day=86400000,key="idle-game-manager-v2",clockKey="idle-game-manager-clock-v2",rand=()=>.5;
 const fresh=enterArena(newArenaManager(now,true),now,rand,now).state;
+const firstBoutEnd=now+10000+(fresh.combatSession?.teamFocus===1?5000:0);
 const results=[],sockets=[];
 let port;
 async function connect(target){
@@ -109,15 +110,15 @@ try{
       return originalSet.call(this, name, value);
     };
   }`);
-  const before=await snapshot(),attemptAt=now+10000;
+  const before=await snapshot(),attemptAt=firstBoutEnd;
   await tick(attemptAt);
   await until(async()=>(await evaluate("window.__failedSaveAt"))===attemptAt&&(await status()).status==="Progress not saved","quota reported at the target boundary");
   assert.equal(await read(),before.raw,"failed write overwrote save");
   await evaluate("window.__failSave=false;");
-  await tick(now+10000);
+  await tick(firstBoutEnd);
   await until(async()=>(await status()).status==="Saved locally"&&(await snapshot()).cursor===1,"quota recovered");
-  const after=await snapshot();assert.equal(after.analytics,before.analytics);assert.equal(after.cursor-before.cursor,1);assert.equal(after.settledAtMs,now+10000);
-  await tick(now+10000);await delay(650);const replay=await snapshot();
+  const after=await snapshot();assert.equal(after.analytics,before.analytics);assert.equal(after.cursor-before.cursor,1);assert.equal(after.settledAtMs,firstBoutEnd);
+  await tick(firstBoutEnd);await delay(650);const replay=await snapshot();
   assert.equal(replay.cursor,after.cursor);assert.equal(replay.coins,after.coins);assert.equal(replay.analytics,after.analytics);
   return {preserved:true,afterCursor:after.cursor,afterAnalytics:after.analytics,replayedOnce:true};
  });
@@ -167,9 +168,9 @@ try{
   const second=await connect(secondTarget);
   // Install the same valid state, then both tabs see the same persisted value.
   await nav("tab-b",JSON.parse(before.raw));await healthy("tab B ready");
-  await tick(now+10000);
-  socket=first;await tick(now+10000);
-  await until(async()=>{const s=await snapshot();return s.cursor===1&&s.settledAtMs===now+10000;},"tab A shared save");
+  await tick(firstBoutEnd);
+  socket=first;await tick(firstBoutEnd);
+  await until(async()=>{const s=await snapshot();return s.cursor===1&&s.settledAtMs===firstBoutEnd;},"tab A shared save");
   await delay(1200);const a=await snapshot();
   socket=second;await delay(650);const b=await snapshot();
   assert.equal(a.analytics,before.analytics);assert.equal(b.analytics,a.analytics);assert.equal(a.cursor,1);assert.equal(b.cursor,1);assert.equal(b.coins,a.coins);

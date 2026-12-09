@@ -1,3 +1,4 @@
+import {groupBoutMs} from "../site/play/battle-group-timing.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {GROUP_ARENAS} from "../site/play/arenas.mjs";
@@ -28,5 +29,5 @@ test("saved public preferences survive reload and activate only at a live battle
  assert.throws(()=>chooseArenaPreferences(s,b,t+5000,1000001,rand));
  const corrupt={...s,arenaPreferences:{favorites:["bad",ids[1],ids[2]],changedAtMs:0}};assert.equal(readArenaManager(JSON.stringify(corrupt)),null);
  const mid=settleArenaLive(s,t+9000,rand).state;assert.deepEqual(mid.combatSession.arenaFavorites,old.arenaFavorites);
- const next=settleArenaLive(mid,t+10001,rand).state;assert.deepEqual(next.combatSession.arenaFavorites,a);
+ const next=settleArenaLive(mid,t+groupBoutMs(old)+1,rand).state;assert.deepEqual(next.combatSession.arenaFavorites,a);
 });
