@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — Readable Arena playback (dot)
+
+Started after Janis asked for chess-like visibility. A watched Arena bout advances one recorded event at a time; hits and heals remain readable through a longer hold. New fights settle and save normally in the background without building a visual backlog. Gold movement arrows and their label are removed; the tokens still move. No XP, combat, database, save-format or other-mode clock changes. No deployment in this draft.
+
 ## 2026-12-09 — CLAN-MANAGE-001 ROLLOUT PREPARATION (dot)
 
 Default the new management controls and server writes to off for first cutover. Active bans remain enforced during automatic joins and application approval even when management is off. Verified disabled direct actions and visible controls, and enabled leader actions, with synthetic accounts only. No live change.

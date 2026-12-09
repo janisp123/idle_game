@@ -479,7 +479,11 @@ try{
       const r=t.settleGroupSession(s.combatSession,${liveBoutMs}),outcome=r.victories?"victory":r.defeats?"defeat":"double_death";
       const {advanceGroupRank}=await import("/play/battle-group-rank.mjs");
       return {save:JSON.stringify(s),outcome,coins:r.coins,nextRank:advanceGroupRank(s.combatSession.rank,outcome)};})()`);
-    const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(resultUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(setup.save)});Date.now=()=>${resultStart};}`});
+    const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(resultUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(setup.save)});Date.now=()=>${resultStart}; let viewTime=0,tick;
+    Object.defineProperty(performance,"now",{value:()=>viewTime});
+    const interval=window.setInterval.bind(window);
+    window.setInterval=(callback,ms,...args)=>{if(callback?.name==="tick"&&ms===500)tick=callback;return interval(callback,ms,...args);};
+    window.__stepArenaBoard=()=>{viewTime+=1600;tick?.();};}`});
     await send("Page.navigate",{url:resultUrl});
     await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("arenaLiveBoard").dataset.frame==="0"'),"live Arena starting formation");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
@@ -517,7 +521,10 @@ try{
       return {...data,back:document.activeElement===button,unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
     assert.deepEqual(enemyProgress,{open:true,enemy:"1",level:true,gear:true,noInventedXP:true,fit:true,back:true,unchanged:true});
     await advanceLive(resultStart,resultStart+planningDelay+5000);
-    await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"live Arena advances before settlement");
+    const stepBoard=expr=>evaluate(`(async()=>{window.__stepArenaBoard();await new Promise(r=>setTimeout(r,0));return (${expr});})()`);
+    const changedPositions=`[...document.querySelectorAll("#arenaLiveBoard [data-fighter]")].map(f=>f.style.transform).join("|")!==${JSON.stringify(starting.positions)}`;
+    await until(()=>stepBoard(changedPositions),"live Arena visibly moves before settlement");
+    assert.equal(await evaluate('document.querySelector("#arenaLiveBoard [data-action=move]")===null && !document.querySelector(".arena-live-legend").textContent.includes("Gold")'),true);
     const midway=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard"),s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {
       bout:b.dataset.bout,positions:[...b.querySelectorAll("[data-fighter]")].map(f=>f.style.transform).join("|"),
       cursor:s.combatSession.prizeCursor,outcome:document.getElementById("battleFighters").dataset.outcome
@@ -526,19 +533,16 @@ try{
     assert.equal(midway.cursor,0);assert.equal(midway.outcome,"");
     await shot("arena-live-"+width);
     await evaluate(`Date.now=()=>${resultStart+liveBoutMs-100}`);
-    await until(()=>evaluate('document.getElementById("battleCalculation").value===99'),"arena 99% before the prize boundary");
+    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).settledAtMs===${resultStart+liveBoutMs-100}`),"the actual fight clock reaches the prize boundary");
     await evaluate('window.__arenaOpener=document.querySelector("#arenaPlayers [data-arena-character]");window.__arenaOpener.focus();window.__arenaOpener.click()');
     assert.equal(await evaluate('document.getElementById("arenaFighterDialog").open'),true);
     await evaluate(`Date.now=()=>${resultStart+liveBoutMs}`);
-    if(planningDelay){
-      await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"arena prize committed once");
-      const duringNextPlan=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {rank:s.combatSession.rank,phase:document.getElementById("battleFighters").dataset.phase,outcome:document.getElementById("battleFighters").dataset.outcome};})()`);
-      assert.deepEqual(duringNextPlan,{rank:setup.nextRank,phase:"planning",outcome:""},"next planning phase hides the previous overlay without suppressing its result");
-    }else{
-      await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="resolved"'),"arena committed verdict");
-      const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
-      assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);if(setup.coins)assert.match(verdict.reward,new RegExp("\\+"+setup.coins));
-    }
+    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"arena prize commits before playback finishes");
+    assert.equal(await evaluate('document.getElementById("arenaLiveBoard").dataset.bout'),starting.bout);
+    await until(()=>stepBoard('document.getElementById("battleFighters").dataset.phase==="resolved"'),"paced Arena reaches the committed verdict");
+    const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
+    assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);
+    if(setup.coins)assert.ok(verdict.reward.includes("+"+setup.coins));
     await shot("arena-result-"+width);
     const reportsOff=await evaluate(`(()=>({
       panel:!!document.querySelector("#progressPanel,#loginReport,#arenaFightDialog,#arenaFightList"),
@@ -552,7 +556,7 @@ try{
       total:s.groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0),coins:s.groupAnalytics.all.coins
     };})()`);
     assert.deepEqual(analyticsOff,{panel:false,rendererLoaded:false,total:0,coins:0});
-    await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==='+JSON.stringify(planningDelay?"planning":"calculating")),"arena next bout");
+    await until(()=>stepBoard('document.getElementById("battleFighters").dataset.phase==='+JSON.stringify(planningDelay?"planning":"calculating")),"arena next bout");
     assert.equal(await evaluate('document.getElementById("battleCalculation").value'),0);
     assert.equal(await evaluate('document.getElementById("arenaLiveBoard").dataset.frame'),"0");
     assert.equal(await evaluate('!window.__arenaOpener.isConnected'),true,"the next bout replaced the original card");

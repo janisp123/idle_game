@@ -35,7 +35,7 @@
     "./team-combat.mjs?v=manager-tactics-001": "./team-combat.mjs?v=character-instincts-001",
     "./physical-actions.mjs?v=kits-001": "./physical-actions.mjs?v=staff-001",
     "./battle-group-actions.mjs?v=kits-001": "./battle-group-actions.mjs?v=staff-001",
-    "./arena-board.mjs": "./arena-board.mjs?v=raid-live-board-001",
+    "./arena-board.mjs": "./arena-board.mjs?v=readable-board-001",
     "./class-ability-policy.mjs": "./class-ability-policy.mjs?v=arena-tactics-001",
     "./class-effects.mjs": "./class-effects.mjs?v=staged-recruitment-20261128-2",
     "./class-kits.mjs": "./class-kits.mjs?v=staged-recruitment-20261128-2",
@@ -68,7 +68,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=shared-board-first-001"></script>
+<script type="module" src="./manager-app.mjs?v=readable-board-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -103,7 +103,7 @@
   <section id="fightPlanning" hidden aria-labelledby="fightPlanningLabel"><p id="fightPlanningLabel">Planning tactics…</p><progress id="fightPlanningProgress" aria-labelledby="fightPlanningLabel" max="1" value="0"></progress></section>
   <div id="arenaLiveGrid" hidden>
     <svg id="arenaLiveBoard" class="arena-board" role="img" aria-label="Current Arena fight: your team starts on the left, the enemy on the right" xmlns="http://www.w3.org/2000/svg"></svg>
-    <p class="quiet arena-live-legend"><span>Gold: movement</span><span class="arena-damage-key">Red: damage</span><span class="arena-heal-key">Green: heal</span></p>
+    <p class="quiet arena-live-legend"><span class="arena-damage-key">Red: damage</span><span class="arena-heal-key">Green: heal</span></p>
   </div>
 <div id="arenaRosters" class="arena-match" hidden>
   <div class="arena-side"><h3>Your team</h3><p class="quiet arena-team-buffs"><strong>Your party buffs:</strong> <span id="arenaBuffs">None active</span></p><div id="arenaPlayers" class="arena-roster"></div></div>
