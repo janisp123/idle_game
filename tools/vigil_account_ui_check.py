@@ -1,5 +1,8 @@
 """Synthetic browser journey. Run explicitly with Chromium installed."""
+import json
 import os
+import subprocess
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from django.test import LiveServerTestCase
@@ -187,7 +190,7 @@ class AccountBrowserCheck(LiveServerTestCase):
 
 from django.test import override_settings
 from django.conf import settings
-from vigil_lab.models import WorldBossSpawn
+from vigil_lab.models import PlayerSave, WorldBossSpawn
 
 
 @override_settings(VIGIL_WORLD_BOSS=True)
@@ -222,4 +225,85 @@ class QueenAntMobileCheck(LiveServerTestCase):
                 self.assertGreater(game.locator("#worldBossHealth").evaluate("el => el.max - el.value"), 0)
                 expect(button).to_be_disabled()
                 self.assertTrue(game.locator("#worldBossesPanel").evaluate("el => el.scrollWidth <= el.clientWidth"))
+            browser.close()
+
+class RaidAutosaveMobileCheck(LiveServerTestCase):
+    def test_tab_closed_before_raid_upload_reopens_and_catches_up_to_arena(self):
+        user = account("raid-mobile@example.test")
+        now = 1_800_000_000_000
+        snapshot = json.loads(subprocess.check_output(
+            ["node", "--input-type=module", "-e", """
+                import {newArenaManager} from "./site/play/arena-manager.mjs";
+                const s = newArenaManager(1800000000000);
+                s.tower = {version:1,highest:10,legacyAccess:0,run:null,last:null};
+                console.log(JSON.stringify({...s, managerClock:null}));
+            """], text=True,
+        ))
+        PlayerSave.objects.create(owner=user, revision=1, snapshot=snapshot)
+        self.client.force_login(user)
+        session = self.client.cookies[settings.SESSION_COOKIE_NAME]
+        with sync_playwright() as runtime:
+            kwargs = {"headless": True}
+            if os.environ.get("CHROMIUM_PATH"):
+                kwargs["executable_path"] = os.environ["CHROMIUM_PATH"]
+            browser = runtime.chromium.launch(**kwargs)
+            with browser.new_context(**runtime.devices["Pixel 7"]) as context:
+                context.add_cookies([{"name": session.key, "value": session.value, "url": self.live_server_url}])
+                # Disable the regular 15s account upload so the test cannot pass
+                # by waiting for it. The game loop still ticks normally.
+                context.add_init_script("""(() => {
+                    const set = window.setInterval.bind(window);
+                    window.setInterval = (fn, delay, ...args) =>
+                        location.pathname === "/account-lab/" && delay === 15000 ? 0 : set(fn, delay, ...args);
+                })()""")
+
+                def open_game(clock, before_open=None):
+                    page = context.new_page()
+                    page.clock.set_fixed_time(datetime.fromtimestamp(clock / 1000, tz=timezone.utc))
+                    if before_open:
+                        before_open(page)
+                    self.assertEqual(page.goto(self.live_server_url + "/account-lab/").status, 200)
+                    page.get_by_role("button", name="Close", exact=True).click()
+                    game = page.frame_locator("#game")
+                    expect(game.locator("[data-game-ready=true]")).to_be_attached()
+                    expect(page.locator("#accountStatus")).to_contain_text("Saved to account")
+                    return page, game
+
+                def server_save(page):
+                    return page.evaluate("fetch('/api/save/', {cache:'no-store'}).then(r => r.json())")["snapshot"]
+
+                writes = []
+
+                def refuse_raid_write(route):
+                    body = route.request.post_data_json if route.request.method == "PUT" else None
+                    if body and body["snapshot"].get("raidRun"):
+                        writes.append(body)
+                        route.fulfill(status=503, content_type="application/json", body="{}")
+                    else:
+                        route.continue_()
+
+                first, game = open_game(now, lambda page: page.route("**/api/save/", refuse_raid_write))
+                game.locator("#raidPanel summary").click()
+                game.locator("#raidChoices button[data-raid-level=\"10\"]").click()
+                expect(game.locator("#raidBattle")).to_be_visible()
+                expect(first.locator("#accountStatus")).to_contain_text("Account save is unavailable")
+                self.assertEqual(len(writes), 1)
+                raid = writes[0]["snapshot"]["raidRun"]
+                self.assertIsNone(server_save(first).get("raidRun"))
+                first.close()
+
+                second, game = open_game(now + 1000)
+                expect(game.locator("#raidBattle")).to_be_visible()
+                self.assertEqual(server_save(second)["raidRun"]["startedAtMs"], raid["startedAtMs"])
+                second.close()
+
+                end = raid["startedAtMs"] + raid["durationMs"]
+                third, game = open_game(end + 30_000)
+                expect(game.locator("#raidBattle")).to_be_hidden()
+                expect(game.locator("#battleFighters")).to_be_visible()
+                finished = server_save(third)
+                self.assertIsNone(finished["raidRun"])
+                self.assertEqual(finished["raidLast"]["finishedAtMs"], end)
+                self.assertEqual(finished["settledAtMs"], end + 30_000)
+                self.assertIsNone(third.evaluate("localStorage.getItem('vigil-pending-personal-raid-v1')"))
             browser.close()

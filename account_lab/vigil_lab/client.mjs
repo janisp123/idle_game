@@ -52,6 +52,45 @@ const guestChoice = document.querySelector("#guestSaveChoice");
 let context, revision, acknowledged, timer, adoptedGuest, frozen = false;
 let queue = Promise.resolve();
 let startup, signingOut = false;
+const raidCheckpointKey = "vigil-pending-personal-raid-v1";
+const raidCheckpointLifetimeMs = 7 * 86400000;
+let pendingRaid = null, inFlight = null;
+
+function clearRaidCheckpoint(raw) {
+  try {
+    if (localStorage.getItem(raidCheckpointKey) === raw) localStorage.removeItem(raidCheckpointKey);
+  } catch { /* Local recovery storage may be unavailable. */ }
+}
+function recordRaidCheckpoint() {
+  const snapshot = sessionStorage.getItem(MANAGER_SAVE_KEY);
+  if (!snapshot) return;
+  const raw = JSON.stringify({context, revision, snapshot, previousWrite: inFlight, savedAt: Date.now()});
+  try { localStorage.setItem(raidCheckpointKey, raw); pendingRaid = raw; }
+  catch { /* Still attempt the normal account save without local fallback. */ }
+}
+function restoreRaidCheckpoint(remote) {
+  let raw;
+  try {
+    raw = localStorage.getItem(raidCheckpointKey);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    const age = Date.now() - saved.savedAt;
+    if (Number.isFinite(age) && age >= 0 && age < raidCheckpointLifetimeMs && saved.context !== context) return null;
+    if (saved.context === context && Number.isFinite(age) && age >= 0 && age < raidCheckpointLifetimeMs
+        && typeof saved.snapshot === "string" && JSON.parse(saved.snapshot).raidRun
+        && (saved.revision === revision || (saved.revision + 1 === revision && saved.previousWrite
+            && JSON.stringify(JSON.parse(saved.previousWrite), sortKeys) === JSON.stringify(remote.snapshot, sortKeys)))) {
+      pendingRaid = raw;
+      return saved.snapshot;
+    }
+  } catch { /* Invalid checkpoint, or storage is unavailable. Use the server save. */ }
+  if (raw) clearRaidCheckpoint(raw);
+  return null;
+}
+function sortKeys(_key, value) {
+  if (!value || Array.isArray(value) || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]));
+}
 const alert = document.querySelector("#accountAlert");
 const nameForm = document.querySelector("#playerNameForm");
 if (location.hash === "#accountPanel") document.querySelector("#accountPanel").open = true;
@@ -101,11 +140,12 @@ function enqueue(fn) {
     alert.hidden = false;
   });
 }
-async function request(method, body) {
+async function request(method, body, surviveClose = false) {
   const options = {method, credentials: "same-origin", cache: "no-store"};
   if (body) {
     options.headers = {"Content-Type": "application/json", "X-CSRFToken": csrf};
     options.body = JSON.stringify(body);
+    if (surviveClose && new TextEncoder().encode(options.body).byteLength <= 60 * 1024) options.keepalive = true;
   }
   const response = await fetch("/api/save/", options);
   if (response.status === 401 || response.status === 403 || response.status === 409) {
@@ -135,13 +175,27 @@ window.addEventListener("message", event => {
       && event.data === "vigil:account-game-ready") syncAtGameReady();
 });
 game.addEventListener("load", syncAtGameReady);
+game.addEventListener("vigil:raid-started", () => {
+  if (frozen || signingOut || !gameIsReady()) return;
+  recordRaidCheckpoint();
+  enqueue(upload);
+});
 
 async function upload() {
   if (frozen || signingOut || !gameIsReady()) return;
   const raw = sessionStorage.getItem(MANAGER_SAVE_KEY);
   if (!raw) throw Error("This tab does not contain a game save.");
   if (raw !== acknowledged) {
-    const result = await request("PUT", {context, revision, snapshot: JSON.parse(raw)});
+    const checkpoint = pendingRaid;
+    let result;
+    inFlight = raw;
+    try {
+      result = await request("PUT", {context, revision, snapshot: JSON.parse(raw)}, Boolean(checkpoint));
+    } finally { inFlight = null; }
+    if (checkpoint) {
+      clearRaidCheckpoint(checkpoint);
+      if (pendingRaid === checkpoint) pendingRaid = null;
+    }
     acknowledged = raw;
     revision = result.revision;
     if (adoptedGuest && sessionStorage.getItem(GUEST_SAVE_KEY) === adoptedGuest) {
@@ -171,6 +225,7 @@ logout.addEventListener("submit", event => {
       }
       signingOut = true;
       clearInterval(timer);
+      if (pendingRaid) clearRaidCheckpoint(pendingRaid);
       sessionStorage.removeItem(MANAGER_SAVE_KEY);
       logout.submit();
     } finally {
@@ -198,6 +253,11 @@ enqueue(async () => {
   const remote = await request("GET");
   const raw = remote.snapshot === null ? null : JSON.stringify(remote.snapshot);
   ({context, revision} = remote);
+  const recoveredRaid = restoreRaidCheckpoint(remote);
+  if (recoveredRaid !== null) {
+    startGame(recoveredRaid, raw);
+    return;
+  }
   // Only an empty account may adopt a guest run, and only by explicit choice.
   // Concurrent writes are still protected by the server's revision check.
   const guest = guestChoice && revision === 0 && raw === null && sessionStorage.getItem(GUEST_SAVE_KEY);
