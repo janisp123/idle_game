@@ -54,8 +54,14 @@ export function createArenaBoard(board){
     marker.append(svg("path",{d:"M0 0L8 4 0 8Z",fill:color}));d.append(marker);
    }
    for(let y=0;y<fight.boardHeight;y++)for(let x=0;x<fight.boardWidth;x++){
+    const kind=fight.arenaMap?arenaTile(fight.arenaMap,x,y):"floor";
     tiles.append(svg("rect",{x:x*TILE,y:y*TILE,width:TILE,height:TILE,
-     class:"arena-replay-tile "+((x+y)%2?"dark-tile":"light-tile"),...(fight.arenaMap?{style:tileStyle(arenaTile(fight.arenaMap,x,y))}:{})}));
+     class:"arena-replay-tile "+((x+y)%2?"dark-tile":"light-tile"),style:tileStyle(kind)}));
+    if(kind==="tree"&&fight.arenaMap?.forestCanopy){
+     tiles.append(svg("path",{d:"M20 5L10 19H15L7 29H18V35H22V29H33L25 19H30Z",
+      transform:"translate("+x*TILE+" "+y*TILE+")",fill:(x+y)%2?"#78aa72":"#91bd7e",
+      stroke:"#172e25","stroke-width":1.5,"aria-hidden":"true","data-forest-tree":""}));
+    }
    }
    for(const fighter of fight.formation){
     const player=fighter.side==="player",number=Number(fighter.id.split(":")[1])+1;

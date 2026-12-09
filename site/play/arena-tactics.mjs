@@ -2,10 +2,20 @@
 export const ARENA_TACTICS_VERSION=1;
 export const arenaGap=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export const arenaAttackRange=weapon=>weapon.ranged?3:1;
-export function arenaTile({id,width,height},x,y){
+export function arenaTile({id,width,height,forestCanopy,deepMarsh},x,y){
  const middle=Math.floor(height/2),centre=Math.floor(width/2);
- if(id==="marshland"&&Math.abs(x-centre)<=1)return "mud";
+ if(id==="marshland"&&(deepMarsh||Math.abs(x-centre)<=1))return "mud";
  if(id==="narrow_bridge"&&Math.abs(x-centre)<=1&&Math.abs(y-middle)>1)return "wall";
+ if(id==="dense_forest"&&forestCanopy){
+  // Separate belts leave a clear column between them. The gaps alternate
+  // ends, so there is always a walking route but no straight approach.
+  const belt=[centre-2,centre,centre+2].indexOf(x);
+  if(belt>=0){
+   const lane=belt===1?height-1:0;
+   if(y!==lane&&!(height>=6&&y===(belt===1?2:height-3)))return "tree";
+  }
+  return "floor";
+ }
  if(id==="dense_forest"&&(x===centre-1||x===centre)&&Math.abs(y-middle)===Math.min(2,Math.max(1,middle)))return "tree";
  if(id==="ruined_streets"&&x===centre&&Math.abs(y-middle)===1)return "wall";
  return "floor";
