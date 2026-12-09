@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — ARENA-MOVEMENT-LABEL-AUDIT-001 (dot)
+
+[Audit](mechanics/ARENA_MOVEMENT_AND_RIVAL_LABEL_AUDIT.md) covers 320 seeded fights and explains rival level labels. Swiftblade alone dashed two tiles; adjacent protection swaps can add displacement in the same round. The Arena card was showing mastery, not character level. No deploy or balance change.
+
 ## 2026-12-09 — CLAN-OVERVIEW-001 (dot)
 
 The Clan tab shows a signed-in player's real clan name and its starting level (Lv 1). When ranked Clan Wars is enabled, top-ten names use the existing highest gear grade colour and serif styling, with an explicit rank number. Guests make no clan overview request. No clan leveling, rank write, or database migration.
