@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source=readFileSync(new URL("../account_lab/vigil_lab/client.mjs",import.meta.url),"utf8").replace(/^import[^\n]*\n/,"");
 const turn=()=>new Promise(resolve=>setImmediate(resolve));
 
-async function setup({refuseWrites=false}={}){
+async function setup({refuseWrites=false,device=new Map(),remote,context="ctx",holdWrite}={}){
  const origin="https://vigil.example.test",listeners=new Map(),storage=new Map(),elements=new Map(),events=[];
  let ready=false,attempts=0;
  const el=id=>{
@@ -15,20 +15,22 @@ async function setup({refuseWrites=false}={}){
   return elements.get(id);
  };
  const game=el("#game"),form=el("#logout");
+ const area=map=>({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
  game.contentWindow={};game.contentDocument={querySelector:()=>ready?{}:null};
  form.elements={csrfmiddlewaretoken:{value:"local-csrf"}};
  form.submit=()=>events.push("logout");
  const window={location:{origin},confirm:()=>false,addEventListener:(type,fn)=>listeners.set("window:"+type,fn)};
  const initial={settledAtMs:1000,coins:0}, settled={settledAtMs:2000,coins:42};
  vm.runInNewContext(source,{
-  window,document:{querySelector:el,getElementById:()=>null}, GUEST_SAVE_KEY:"guest",MANAGER_SAVE_KEY:"manager",
-  sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+  window,location:window.location,document:{querySelector:id=>["[data-clan-presence]","#playerNameForm","#guestSaveChoice"].includes(id)?null:el(id),getElementById:()=>null}, GUEST_SAVE_KEY:"guest",MANAGER_SAVE_KEY:"manager",
+  sessionStorage:area(storage),localStorage:area(device),Date,TextEncoder,
   setTimeout:()=>({}),clearTimeout:()=>{},setInterval:()=>({}),clearInterval:()=>{},
   fetch:async(_url,options)=>{
-   if(options.method==="GET")return {ok:true,json:async()=>({context:"ctx",revision:7,snapshot:initial})};
+   if(options.method==="GET")return {ok:true,json:async()=>(remote??{context,revision:7,snapshot:initial})};
    attempts++;
    const data=JSON.parse(options.body);events.push({method:options.method,data});
-   return refuseWrites?{ok:false,status:503}:{ok:true,json:async()=>({revision:8})};
+   if(holdWrite)await holdWrite;
+   return refuseWrites?{ok:false,status:503}:{ok:true,json:async()=>({revision:data.revision+1})};
   },
  });
  await turn();
@@ -37,6 +39,7 @@ async function setup({refuseWrites=false}={}){
  }
  return {events,storage,initial,settled,signal,get attempts(){return attempts;},el,
   finish(){ready=true;storage.set("manager",JSON.stringify(settled));},
+  startRaid(snapshot){storage.set("manager",JSON.stringify(snapshot));listeners.get("#game:vigil:raid-started")?.();},
   logout(){listeners.get("#logout:submit")({preventDefault(){}});},
   load(){listeners.get("#game:load")();},
  };
@@ -91,4 +94,46 @@ test("ordinary Close hides the rules for the current sign-in only",()=>{
  assert.equal(device.size,0);
  assert.equal(openRules({now,device,tab}).shown,false);
  assert.equal(openRules({now,device,tab,session:"new-sign-in"}).shown,true);
+});
+
+const raidSnapshot={settledAtMs:2000,coins:42,raidRun:{startedAtMs:2000,level:10}};
+test("starting a raid immediately sends the new save without pressing Sync save",async()=>{
+ const device=new Map(),x=await setup({device});x.finish();x.signal();await turn();
+ x.startRaid(raidSnapshot);
+ assert.equal(device.size,1,"persist before a browser can close");
+ await turn();
+ assert.deepEqual(x.events.at(-1).data.snapshot,raidSnapshot);
+ assert.equal(x.events.at(-1).data.revision,8);
+ assert.equal(device.size,0,"remove only after the save is acknowledged");
+});
+test("reopening with the same account session can recover a raid not yet uploaded",async()=>{
+ const device=new Map(),x=await setup({device,refuseWrites:true});x.finish();x.signal();await turn();
+ x.startRaid(raidSnapshot);
+ const reopened=await setup({device});
+ assert.deepEqual(JSON.parse(reopened.storage.get("manager")),raidSnapshot);
+ const other=await setup({device,context:"other"});
+ assert.deepEqual(JSON.parse(other.storage.get("manager")),other.initial);
+ assert.equal(device.size,1,"other sessions cannot consume this checkpoint");
+ const newer={settledAtMs:3000,coins:100};
+ const conflict=await setup({device,remote:{context:"ctx",revision:9,snapshot:newer}});
+ assert.deepEqual(JSON.parse(conflict.storage.get("manager")),newer,"never overwrite a different newer save");
+});
+
+test("an opening save that reaches the server just before close does not lose the raid",async()=>{
+ const device=new Map();
+ let complete;
+ const holdWrite=new Promise(resolve=>{complete=resolve;});
+ const x=await setup({device,holdWrite});x.finish();x.signal();await turn();
+ x.startRaid(raidSnapshot);
+ const reopened=await setup({device,remote:{context:"ctx",revision:8,snapshot:{coins:42,settledAtMs:2000}}});
+ assert.deepEqual(JSON.parse(reopened.storage.get("manager")),raidSnapshot);
+ complete();await turn();
+});
+
+test("if a raid write reached the server before its acknowledgement, load it once",async()=>{
+ const device=new Map(),x=await setup({device,refuseWrites:true});x.finish();x.signal();await turn();
+ x.startRaid(raidSnapshot);
+ const reopened=await setup({device,remote:{context:"ctx",revision:8,snapshot:raidSnapshot}});
+ assert.deepEqual(JSON.parse(reopened.storage.get("manager")),raidSnapshot);
+ assert.equal(device.size,0,"the server copy supersedes the pending checkpoint");
 });

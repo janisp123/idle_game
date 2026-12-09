@@ -113,6 +113,10 @@ function commit(out,entry=false,newClock=clock){
  // No separate clock write: quota failure leaves both old values intact.
  managerStorage.setItem(saveKey,serialized);stored=serialized;
  const before=state;state=savedState;clock=newClock;
+ // Signal synchronously after committing and before displaying a new raid.
+ // A queued postMessage could be dropped when the browser closes this tab.
+ if(accountLab&&!guestPlay&&!before?.raidRun&&state.raidRun&&!entry)
+  window.frameElement?.dispatchEvent(new Event("vigil:raid-started"));
  arenaView.committed(before,out,entry);render();
  if(out.raidInterrupted){
   text("raidResumeNotice","The previous raid could not be resumed. Your saved progress is intact. You can try the raid again.");
