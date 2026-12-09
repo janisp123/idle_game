@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="name">
+<title id="name">Queen Ant, purple spider-shaped World Boss spanning a three-by-three grid</title>
+<rect x="1" y="1" width="118" height="118" rx="8" fill="#32234b" stroke="#d7a4ff" stroke-width="2"/>
+<path d="M40 1V119M80 1V119M1 40H119M1 80H119" stroke="#b88bd9" opacity=".4"/>
+<path d="M60 4 116 60 60 116 4 60Z" fill="none" stroke="#e9b9ff" stroke-dasharray="3 4" opacity=".7"/>
+<g fill="none" stroke="#e6c6ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m49 48-16-15-13 3-6 10m35 7-22-8-13 12-4 12m41-8-22 1-10 15-3 13m37-23-18 10-7 14-1 9m44-52 16-15 13 3 6 10M71 53l22-8 13 12 4 12m-41-8 22 1 10 15 3 13m-37-23 18 10 7 14 1 9"/></g>
+<ellipse cx="60" cy="53" rx="16" ry="24" fill="#903ace" stroke="#f0c4ff" stroke-width="2"/>
+<ellipse cx="60" cy="72" rx="12" ry="11" fill="#c56cf0" stroke="#f0c4ff" stroke-width="2"/>
+<path d="m55 79-2 7m12-7 2 7m-14-14h2m10 0h2" stroke="#fff1d2" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

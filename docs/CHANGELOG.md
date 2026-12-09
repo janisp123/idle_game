@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — WORLD-BOSS-QUEEN-ANT-001 STARTED (dot)
+
+Owner approved standard stats for the alpha. Draft #317 holds the design. Implemented deterministic melee boss, one attack per UTC day, and one 500-coin contribution reward credited on next save load. Calibrated 80,025 HP from 60 seeded attempts. Local Django and Arena checks passed; mobile, PostgreSQL concurrency and exact release checks are pending. Protected backend rollout separate.
+
 ## 2026-12-08 — KEEP-ACCOUNT-ASSET-PIN (dot)
 
 The static publisher pins the entire `account_lab` tree, including test-only files. Keep browser journeys that exercise public UI in `tools/`; run them from disposable account CI. A routine game release must compare the exact candidate account tree to the live backend before moving `vps-release`. Do not change server policy to ship a UI update.

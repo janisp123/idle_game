@@ -116,3 +116,8 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 #characterClassOptions{margin-block:0 .9rem}
 
 .class-info-mark{display:inline-grid;place-items:center;box-sizing:border-box;width:1em;height:1em;border:1px solid currentColor;border-radius:50%;font:bold .9rem/1 system-ui,sans-serif}
+
+.world-boss-intro{display:flex;align-items:center;gap:12px}
+#worldBossBattle{display:block;width:100%;margin:12px 0}
+#worldBossBattle[hidden]{display:none}
+#worldBossesPanel button{min-height:44px}

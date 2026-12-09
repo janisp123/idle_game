@@ -109,7 +109,14 @@
 <details id="leaderboardPanel" class="manager-card" aria-labelledby="leaderboardHeading"><summary id="leaderboardHeading">Leaderboard</summary><p class="quiet">Players with a public name are ranked automatically using their last synced Fighting level, even while offline. Sign-in required.</p><a href="https://idlegame.paegle.dev/leaderboard/" target="_blank" rel="noopener noreferrer">Open Fighting leaderboard ↗</a></details>
 <details id="endlessTowerPanel" class="manager-card" aria-labelledby="endlessTowerHeading"><summary id="endlessTowerHeading">Endless Tower</summary><p class="quiet">Clear floors 10, 20, 30, 40 and 50 to unlock the existing raid bosses. Cleared floors are permanent; higher floors continue indefinitely.</p><p id="towerHighest"></p><p id="towerNext" class="quiet"></p><button id="towerAttempt" type="button" disabled>Attempt next floor</button><p id="towerLast" class="quiet" role="status"></p></details>
 <details id="raidPanel" class="manager-card stats-card"><summary>Raid bosses</summary><p id="raidBuff" class="raid-blessing"></p><p class="quiet">Unlock raids by clearing tower floors 10, 20, 30, 40 and 50. Choose an unlocked raid. Your team fights automatically, then returns to the arena. One blessing lasts 24 hours; lower raids cannot refresh higher blessings.</p><div id="raidChoices" class="raid-choices"></div><p id="raidLast" class="quiet" role="status"></p></details>
-<details id="worldBossesPanel" class="manager-card future-panel" aria-labelledby="worldBossesHeading"><summary id="worldBossesHeading">World Bosses <span class="future-status">Coming soon</span></summary><p class="quiet">Future world boss encounters. None are available to fight yet.</p><ul class="world-boss-preview"><li>Ant Queen</li><li>Spider Queen</li><li>Pirate Queen</li><li>Dragon Queen</li><li>Daemon Queen</li></ul></details>
+<details id="worldBossesPanel" class="manager-card stats-card" aria-labelledby="worldBossesHeading">
+<summary id="worldBossesHeading">World Bosses</summary>
+<h3>Queen Ant</h3><div class="world-boss-intro"><img src="world-boss-queen-ant.svg" width="72" height="72" alt="Purple spider on a three-by-three grid" loading="lazy"><p class="quiet">Melee raid boss. One attack per day. Shared health never regenerates. Everyone who deals damage earns 500 coins when she falls.</p></div>
+<p id="worldBossStatus" role="status">Open to check the boss.</p><progress id="worldBossHealth" aria-label="Queen Ant shared health" hidden></progress>
+<p id="worldBossNote" class="quiet" role="status"></p><button id="worldBossAttack" type="button" hidden>Attack Queen Ant</button>
+<svg id="worldBossBattle" class="arena-replay-board" role="img" aria-label="Queen Ant battle board" hidden></svg>
+<button id="worldBossReplay" type="button" hidden>Replay attack</button>
+</details>
 <details id="alphaTools" class="manager-card stats-card" hidden>
 <summary>Alpha testing tools</summary>
 <p class="quiet">Local developer tools. Not normal gameplay.</p>

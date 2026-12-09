@@ -23,7 +23,7 @@ const svg=(name,attrs={})=>{
 };
 const tileStyle=kind=>kind==="tree"?"fill:#274537":kind==="wall"?"fill:#575968":kind==="mud"?"fill:#64543b":"";
 const glyph=(role,attrs={})=>svg("path",{d:role.path,fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round",...attrs});
-const center=p=>({x:(p.x+.5)*TILE,y:(p.y+.5)*TILE});
+const center=p=>({x:(p.x+(p.size??1)/2)*TILE,y:(p.y+(p.size??1)/2)*TILE});
 function drawArrow({kind,from,to,amount},prefix){
  const a=center(from),b=center(to),color=colors[kind],same=a.x===b.x&&a.y===b.y;
  const group=svg("g",{"data-action":kind});
@@ -63,6 +63,14 @@ export function createArenaBoard(board){
     const group=svg("g",{"data-fighter":fighter.id,"data-team":fighter.side,...(role?{"data-role":fighter.role}:{})}),title=svg("title"),hp=svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#f1eee1"});
     const label=svg("text",role?{x:11,y:10,class:"arena-replay-label arena-replay-slot"}:{y:4,class:"arena-replay-label"});
     label.textContent=role?String(number):(player?"Y":"E")+number;
+    if(fighter.size===3&&fighter.side==="enemy"){
+     group.setAttribute("data-boss","queen-ant");
+     group.append(title,svg("image",{x:-60,y:-60,width:120,height:120,href:"world-boss-queen-ant.svg"}),
+       svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#171721",transform:"translate(0 40) scale(3 1)"}),
+       hp);
+     hp.setAttribute("transform","translate(0 40) scale(3 1)");
+     tokens.set(fighter.id,{group,title,hp,role});units.append(group);continue;
+    }
     group.append(title,svg("circle",{r:14,fill:player?"#23537a":"#7b4036",stroke:player?"#b2d8fa":"#ffd0bd","stroke-width":2}),
      svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#171721"}),hp);
     if(role)group.append(glyph(role,{transform:"translate(-10 -11) scale(.8)",color:"#fff","data-role-glyph":fighter.role}),svg("circle",{cx:11,cy:7,r:5,fill:player?"#142f45":"#4d271f"}));
