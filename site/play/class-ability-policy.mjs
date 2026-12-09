@@ -1,7 +1,7 @@
-import {arenaAttackRange,arenaHealPriority,backlineThreat,clearArenaLine,inArenaReach} from "./arena-tactics.mjs";
+import {GROUP_MEND_FRACTION,GROUP_MEND_COOLDOWN,arenaAttackRange,arenaHealPriority,backlineThreat,clearArenaLine,inArenaReach} from "./arena-tactics.mjs";
 // Independent cooldowns and a single action budget for class kits.
 import {pilotKit,mainClassSkill,kitStrength,KIT_BALANCE as B} from "./class-kits.mjs";
-import {kitStatus,kitHeal,kitControlAllowed,kitControlDuration,controlEligible,applyControl,hasControl,clearControl,applyPartySupport,partyBuffPower,partyGuardPower} from "./class-effects.mjs";
+import {kitStatus,kitHeal,kitControlAllowed,kitControlDuration,controlEligible,applyControl,hasControl,clearControl,applyPartySupport,partyBuffPower,partyGuardPower,healingFactor} from "./class-effects.mjs";
 import {resolveStrike,wound,protection,intactArmourSum,flatGuard} from "./physical-actions.mjs?v=kits-001";
 import {statHealing,statMagicDamageFactor,classStatusLands} from "./stat-combat.mjs";
 import {combatDamageFactor} from "./raid-rules.mjs";
@@ -36,6 +36,33 @@ const supportChoices=(a,actors,ability,mode,round)=>{
  if(a.partyWideBuffs)return livingParty(a,actors).filter(x=>(x.partySupport?.get(a.id)?.until??0)<=round);
  return alliesIn(a,actors,ability.range).filter(x=>mode==="guard"?x.classGuard<amount&&(ratio(x)<.85||threatened(x,actors)):damageRole(x)&&(mode!=="magic_tempo"||["mage","summoner"].includes(x.role))&&x.classBuff<amount&&(!["tempo","magic_tempo"].includes(mode)||!x.kitTempoUntil)).sort((x,y)=>mode==="guard"?ratio(x)-ratio(y):Number(threatened(y,actors))-Number(threatened(x,actors))||(geometryActor(a)?0:Number(y.role==="melee")-Number(x.role==="melee"))||ratio(y)-ratio(x));
 };
+// Apply permanent opening effects once, independently of turn order and cooldowns.
+export function openPartySupport(a,actors,record){
+ const main=mainClassSkill(a),kit=pilotKit(a);
+ const abilities=[main,kit?.primary,kit?.secondary].filter(x=>x?.type==="support_buff");
+ // Utility-focused supports still bring an opening blessing; recruits without
+ // their main class have not learned its ability yet.
+ if(!abilities.length&&a.role==="support"&&(kit||main))abilities.push({id:"party_blessing",mode:"buff",amount:.12,basic:true});
+ for(const ability of abilities){
+  const mode=supportMode(a,actors,ability),amount=supportAmount(a,ability);
+  for(const x of actors.filter(x=>x.side===a.side&&alive(x))){
+   applyPartySupport(x,a,mode,amount,0,null);
+   record(a,x,mode==="guard"?"ward":"buff",{ability:ability.id,magnitude:mode==="guard"?partyGuardPower(x):partyBuffPower(x),contribution:amount,permanent:true});
+  }
+ }
+}
+export function tryGroupMend(a,actors,map,round,record){
+ if(a.role!=="healer"||!(pilotKit(a)||mainClassSkill(a))||a.recovery>0||round<(a.groupMendReady??1))return false;
+ const allies=actors.filter(x=>alive(x)&&x.side===a.side&&x.hp<x.maxHP&&inArenaReach(map,a,x,3)&&round>=(x.nextHealRound??0));
+ if(allies.length<2)return false;
+ a.groupMendReady=round+GROUP_MEND_COOLDOWN;a.recovery=1;
+ for(const x of allies){
+  const missing=x.maxHP-x.hp,scale=(x.encounterHealMaxHP??x.maxHP)/x.maxHP;
+  const amount=Math.max(1,Math.round(missing*GROUP_MEND_FRACTION*scale*healingFactor(x)));x.hp+=amount;x.nextHealRound=round+2;
+  record(a,x,"heal",{healing:amount,ability:"instinct_group_mend"});
+ }
+ return true;
+}
 const sealChoices=(a,b,actors,round,ability)=>{
  if(!reaches(a,b,ability.range,3))return [];
  return actors.filter(x=>x.side!==a.side&&alive(x)&&x.classId&&!x.kitSealUntil&&dist(b,x)<=1&&reaches(a,x,ability.range+1)&&(!a.tauntBy||a.tauntBy===x.id)&&(pilotKit(x)?Math.min(x.kitReady.primary,x.kitReady.secondary)<=round+1:x.readyRound<=round+1)).sort((x,y)=>Number(y===b)-Number(x===b)||dist(a,x)-dist(a,y));
@@ -47,8 +74,9 @@ const pactChoices=(a,actors,ability)=>alliesIn(a,actors,ability.range).filter(x=
  // Non-damaging tactical utility may select a real threat; ordinary attacks still draw tank aggro.
  function tacticalChoices(a,b,actors,round,ability,weapon){
   const effect=ability.effect,reach=ability.range??weapon.range;
+  if(a.teamInstincts&&a.role==="healer"&&effect!=="cleanse")return [];
   if(effect==="cleanse")return alliesIn(a,actors,reach).filter(x=>reaches(a,x,reach)&&harmful(x)).sort((x,y)=>tankHealOrder(a,x,y)||ratio(x)-ratio(y));
-  let choices=actors.filter(x=>x.side!==a.side&&alive(x)&&reaches(a,x,reach,ability.physical?1:3)&&(!a.tauntBy||a.tauntBy===x.id));
+  let choices=actors.filter(x=>x.side!==a.side&&alive(x)&&reaches(a,x,reach,a.teamInstincts?arenaAttackRange(weapon):ability.physical?1:3)&&(!a.tauntBy||a.tauntBy===x.id));
   if(effect==="dispel")return choices.filter(x=>x.partySupport?.size||x.classBuff||x.classGuard||x.kitTempoUntil||x.kitFocusUntil||x.kitPactUntil||x.kitBraceUntil).sort((x,y)=>Number(y===b)-Number(x===b)||dist(a,x)-dist(a,y));
   choices=choices.filter(x=>controlEligible(x,effect,round));
   if(effect==="root"||effect==="slow")choices=choices.filter(x=>["melee","tank"].includes(x.role)&&!actors.some(y=>y.side===a.side&&alive(y)&&dist(x,y)===0));
@@ -61,14 +89,14 @@ function eligible(a,b,actors,round,ability,weapon,terrain){
  const d=dist(a,b),stance=a.activeTactic??"balanced",threshold=stance==="defensive"?.85:stance==="aggressive"?.50:.70;
  switch(ability.type){
  case "tactical_control":return tacticalChoices(a,b,actors,round,ability,weapon).length>0;
- case "strike":return !a.counter&&attackReaches(a,b,ability.range??weapon.range,weapon)&&d>=(ability.minRange??0)&&(!ability.maxHP||ratio(a)<=ability.maxHP)&&
+ case "strike":return !(a.teamInstincts&&a.role==="healer")&&!a.counter&&attackReaches(a,b,ability.range??weapon.range,weapon)&&d>=(ability.minRange??0)&&(!ability.maxHP||ratio(a)<=ability.maxHP)&&
   (ability.effect!=="control"||kitControlAllowed(b,round))&&(ability.effect!=="bleed"||!b.bleed)&&(!ability.siphon||round>=(a.nextHealRound??0))&&(ability.effect!=="shadow_hex"||!b.kitDisruptUntil);
  case "self_boon":return selfBoonMode(a,actors)==="guard"?a.classGuard<ability.amount*kitStrength(a)&&threatened(a,actors):a.classBuff<ability.amount*kitStrength(a)&&d<=weapon.range;
  case "siege_charge":return !a.counter&&!a.kitSiege&&attackReaches(a,b,ability.range,weapon)&&siegeNeighbors(a,b,actors).length>0;
- case "support_buff":return supportChoices(a,actors,ability,supportMode(a,actors,ability),round).length>0;
+ case "support_buff":return !a.teamInstincts&&supportChoices(a,actors,ability,supportMode(a,actors,ability),round).length>0;
  case "seal":return sealChoices(a,b,actors,round,ability).length>=2;
  case "ally_heal":return healChoices(a,actors,round,ability).length>0;
- case "group_heal":{const choices=healChoices(a,actors,round,ability);return choices.length>=2&&(tankPriorityActor(a)&&choices[0].role==="tank"||ratio(choices[0])>=B.healEmergency);}
+ case "group_heal":{if(a.teamInstincts)return false;const choices=healChoices(a,actors,round,ability);return choices.length>=2&&(tankPriorityActor(a)&&choices[0].role==="tank"||ratio(choices[0])>=B.healEmergency);}
  case "sanctuary":return sanctuaryChoices(a,actors,round,ability).length>0;
  case "blood_pact":return pactChoices(a,actors,ability).length>0;
  case "brace":return !a.kitBraceUntil&&actors.some(x=>x.side!==a.side&&alive(x)&&dist(a,x)<=1&&["ironfist","scrapbreaker","dreadguard","linebreaker","frostweaver"].includes(x.classId));
@@ -125,7 +153,7 @@ function perform(a,b,actors,round,ability,weapon,ctx){
    if(effect==="cleanse"){clearControl(x);x.bleed=0;x.stagger=0;x.classWeaken=0;x.weakenUntil=0;x.kitSlowUntil=0;x.kitDisruptUntil=0;record(x,"cleanse");continue;}
    if(!classStatusLands(a,x,ability.physical?"physical":"magic",ctx.roll)){record(x,"resist",{effect});continue;}
    if(ability.physical&&x.role==="tank"&&x.shield.hp>0&&!x.guardOpen&&ctx.roll()<.65){record(x,"resist",{effect,shield:true});continue;}
-   if(effect==="dispel"){x.partySupport?.clear();x.classBuff=0;x.classGuard=0;x.buffUntil=0;x.guardUntil=0;x.kitTempoUntil=0;x.kitFocusUntil=0;x.kitPactUntil=0;x.kitBraceUntil=0;record(x,"dispel");continue;}
+   if(effect==="dispel"){for(const [id,value] of x.partySupport??[])if(value.until!==null)x.partySupport.delete(id);x.classBuff=0;x.classGuard=0;x.buffUntil=0;x.guardUntil=0;x.kitTempoUntil=0;x.kitFocusUntil=0;x.kitPactUntil=0;x.kitBraceUntil=0;record(x,"dispel");continue;}
    if(applyControl(x,effect,round,a)){record(x,effect,{until:x.controlEffects[effect]});if(a.classId==="gravebinder"&&effect==="gloom"&&applyControl(x,"antiheal",round,a))record(x,"antiheal",{until:x.controlEffects.antiheal});}
   }
   return true;

@@ -23,10 +23,10 @@ export function raidMonsters(level,staffEquipment=true){
  const s=groupSnapshots(g,{difficulty:d.grade,str:1,dex:1,end:1,skill:level},4,staffEquipment);
  return GROUP_IDS.map((id,i)=>({...s[id],name:roster[i].name}));
 }
-export function resolveRaid(players,level,seed,teamworkLevel,buff=null,startedAtMs=0,rules=4,clanBonus=null,staffEquipment=players.some(player=>player.loadout==="staff"),classInstincts=false){
+export function resolveRaid(players,level,seed,teamworkLevel,buff=null,startedAtMs=0,rules=4,clanBonus=null,staffEquipment=players.some(player=>player.loadout==="staff"),classInstincts=false,teamInstincts){
  if(!count(seed)||seed>0xffffffff||!count(startedAtMs)||!Number.isInteger(teamworkLevel)||teamworkLevel<1||teamworkLevel>50)throw new RangeError("Invalid raid encounter");
  const d=raidDefinition(level),enemies=raidMonsters(level,staffEquipment),terrain=ARENAS.find(a=>a.id===d.arenaId),bonus=raidBonus(buff,startedAtMs);
- const result=resolveTeamBattle(players,enemies,seed,terrain,{player:teamworkLevel,enemy:level,groupCombatRules:rules,classInstincts,raid:{version:RAID_RULES_VERSION,level},playerBonus:{damage:bonus.damage,defence:bonus.defence},...(clanBonus?{playerClanBonus:clanBonus}:{})});
+ const result=resolveTeamBattle(players,enemies,seed,terrain,{player:teamworkLevel,enemy:level,groupCombatRules:rules,classInstincts,teamInstincts,raid:{version:RAID_RULES_VERSION,level},playerBonus:{damage:bonus.damage,defence:bonus.defence},...(clanBonus?{playerClanBonus:clanBonus}:{})});
  const durationMs=Math.max(RAID_ROUND_MS,result.rounds*RAID_ROUND_MS);
  return {...result,enemies,terrain,level,durationMs};
 }

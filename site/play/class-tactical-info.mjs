@@ -1,5 +1,6 @@
 // Tactical intentions, not guaranteed results. Equipment and cooldowns come from registry.
 import {GROUP_CLASSES,GROUP_CLASS_IDS,RACE_LABELS} from "./battle-group-classes.mjs?v=group-001";
+import {GROUP_MEND_FRACTION,GROUP_MEND_COOLDOWN} from "./arena-tactics.mjs";
 import {CLASS_KITS,CONTROL_CLASS_KITS,KIT_BALANCE as B} from "./class-kits.mjs";
 const rows=[
   [
@@ -159,7 +160,7 @@ const rows=[
     "Twin swords and a damage-boosting song for the whole party.",
     "Mixed offensive teams, even in spread-out formations.",
     "Walled Courtyard, Narrow Bridge",
-    "Isolation, redundant buffs and focus fire.",
+    "Isolation and focus fire.",
     "Open Field when the support fighter is exposed."
   ],
   [
@@ -231,7 +232,7 @@ const rows=[
     "Chants buff allies or ward them in defensive stance.",
     "Mixed groups that benefit from party-wide support.",
     "Narrow Bridge, Walled Courtyard",
-    "Isolation, redundant buffs and focused attacks.",
+    "Isolation and focused attacks.",
     "Open Field when the support fighter is exposed."
   ],
   [
@@ -289,35 +290,48 @@ const passives=Object.freeze({
 });
 const pct=n=>Math.round(n*100)+"%";
 const effects=Object.freeze({open:"Opens the target's guard on a clean hit.",slow:"Slows movement on a clean hit.",bleed:"Inflicts bleeding on a clean hit.",weaken:"Weakens the target on a clean hit.",control:"Briefly disrupts the target on a clean hit, subject to immunity.",shadow_hex:"Weakens and disrupts enemy targeting on a clean hit.",physical_vulnerability:"Increases physical damage received on a clean hit."});
-function abilityEffect(a){
+function abilityEffect(a,instincts){
  const range=a.range===undefined?"":a.range===0?" At close contact.":" Within "+a.range+" range units.";
  switch(a.type){
  case "tactical_control":return ({root:"Prevents movement, not attacks.",slow:"Reduces approach progress.",stun:"Briefly prevents actions.",paralysis:"Prevents movement and actions longer than stun.",sleep:"Prevents actions until damage wakes the target.",silence:"Prevents magic attacks and spell abilities.",gloom:"Increases incoming magic impact and also reduces healing for Gravebinder.",antiheal:"Reduces incoming healing.",dispel:"Removes temporary beneficial combat effects.",cleanse:"Removes harmful combat effects from a living ally."}[a.effect]??"Tactical utility.")+range+(a.area?" Affects up to three clustered targets.":"")+" Consumes an action; hostile effects can be resisted and control has immunity windows.";
  case "strike":return ["Attacks for "+pct(a.scale)+" of normal base impact before mastery, passives and defenses.",range.trim(),a.minRange?"Requires separation from the target.":"",a.guardPierce?"Penetrates blocks and parries.":"",effects[a.effect]??"",a.splash?"On a clean hit, damages up to two additional nearby enemies.":"",a.spreadSlow?"Can slow up to two additional nearby enemies.":"",a.spreadControl?"Can stun up to two additional nearby enemies.":"",a.maxHP?"Available at "+pct(a.maxHP)+" health or lower.":"",a.siphon?"Recovers up to "+pct(B.siphonMaxHP)+" maximum HP from actual damage, subject to the shared healing window.":""].filter(Boolean).join(" ");
  case "ally_heal":return "Heals one wounded living ally (base "+pct(a.amount)+" maximum HP)."+range+(a.cleanse?" Removes bleed, stagger, weaken, slow and targeting disruption after a successful heal.":"")+(a.boon?" Also grants a temporary offensive buff.":"")+(a.pact?" Grants temporary life-steal if the healed ally is melee.":"");
- case "group_heal":return "Heals up to three wounded living allies (base "+pct(a.amount)+" maximum HP each); prioritizes direct rescue when an eligible ally is critical."+range;
+ case "group_heal":return instincts?groupMendDescription:"Heals up to three wounded living allies (base "+pct(a.amount)+" maximum HP each); prioritizes direct rescue when an eligible ally is critical."+range;
  case "ward":return "Grants temporary personal mitigation at below "+pct(a.threshold)+" health.";
  case "self_heal":return "Recovers base "+pct(a.amount)+" maximum HP at below "+pct(a.threshold)+" health.";
  case "sacrifice":return "Heals a wounded nearby ally at a cost to the caster's own health; cannot revive.";
  case "brace":return "Temporarily protects against disabling effects when a disruptive enemy is nearby.";
- case "totem":return "Temporarily improves pursuit in balanced stance, impact in aggressive stance or protection in defensive stance.";
+ case "totem":return instincts?"Temporarily improves pursuit when closing on a target.":"Temporarily improves pursuit in balanced stance, impact in aggressive stance or protection in defensive stance.";
  case "disrupt":return "Disrupts a nearby enemy's targeting.";
  case "dash":return "Advances up to two tiles toward a distant enemy if movement is legal and the caster is not slowed.";
  case "retreat":return "Steps away from a close enemy when retreat space and remaining retreats allow.";
  case "focus":return "Improves ranged aim temporarily after standing still with clear sightlines.";
  case "sanctuary":return "Temporarily protects one threatened or impaired wounded ally from control."+range;
  case "blood_pact":return "Grants a threatened wounded melee ally temporary healing from clean direct melee damage, capped at "+pct(B.pactMaxHP)+" maximum HP per eligible heal."+range;
- case "support_buff":return "Temporarily "+(a.mode==="guard"?"wards":a.mode==="tempo"?"boosts attack and slow-attack recovery for":a.mode==="magic_tempo"?"boosts attack and slow spell recovery for":"wards or boosts attack (depending on stance) for")+" all other living party members, regardless of distance; each support's buff adds to the others and expires separately.";
+ case "support_buff":return instincts?"Opens the fight with a party-wide "+(a.mode==="guard"?"protective ward":"boost")+". It stacks with other supports and lasts for the whole fight, even if the caster falls.":"Temporarily "+(a.mode==="guard"?"wards":a.mode==="tempo"?"boosts attack and slow-attack recovery for":a.mode==="magic_tempo"?"boosts attack and slow spell recovery for":"wards or boosts attack (depending on stance) for")+" all other living party members, regardless of distance; each support's buff adds to the others and expires separately.";
  case "seal":return "Delays one ready or nearly ready ability per enemy in a cluster of two or three; recipient immunity limits repeated delays."+range;
  case "self_boon":return "Temporarily grants personal offensive power or protection, depending on stance and threat.";
  case "siege_charge":return "Charges against a close clustered target; releases a bounded area strike on a later action if that target remains alive and in reach, otherwise fizzles.";
  default:throw Error("Unknown class ability type "+a.type);
  }
 }
-export function classTacticalInfo(id,rules=3){
+export const groupMendDescription="Restores "+pct(GROUP_MEND_FRACTION)+" of each wounded ally’s missing health within three clear tiles. Triggers when at least two eligible allies are wounded; anti-healing can reduce it.";
+const instinctText=Object.freeze({
+ tank:"Taunts enemy damage dealers and moves to protect the healer.",
+ healer:"Keeps behind allies instead of attacking. Group Mend: "+groupMendDescription,
+ mage:"Attacks from range and keeps space from melee threats.",
+ ranged:"Attacks from range and keeps space from melee threats.",
+ melee:"Closes in and attacks exposed damage dealers.",
+ support:"Buffs the whole party at the start, then attacks from the right range for its weapon.",
+ summoner:"Uses its weapon at the right range and supports the team with its class abilities."
+});
+export function classTacticalInfo(id,rules=3,instincts=false){
  const c=GROUP_CLASSES[id],info=CLASS_TACTICAL_INFO[id],kit=([7,8].includes(rules)?CONTROL_CLASS_KITS:CLASS_KITS)[id];
  if(!c||!info||!kit||!passives[id])throw RangeError("Unknown class");
- const abilities=[kit.primary,kit.secondary].map(a=>({id:a.id,name:a.name,cooldown:a.cooldown,effect:abilityEffect(a)}));
- return {...info,name:c.name,race:RACE_LABELS[c.race],role:c.role,weapon:c.weaponLabel,armour:c.armour,passive:{name:kit.passive,effect:passives[id]},abilities};
+ const abilities=[kit.primary,kit.secondary].map(a=>({id:a.id,name:a.name,cooldown:instincts&&a.type==="group_heal"?GROUP_MEND_COOLDOWN:a.cooldown,effect:abilityEffect(a,instincts),opening:instincts&&a.type==="support_buff"}));
+ const summary=instincts&&id==="warcaller"?"Casts a party damage chant at the start, then attacks from range.":info.summary;
+ const weak=instincts&&id==="wardchanter"?"Focused attacks; needs allied damage.":info.weak;
+ const passive=instincts&&id==="warcaller"?"Party-wide opening chant; reduced personal damage.":instincts&&id==="ironfist"?"Totem improves pursuit when closing on a target.":passives[id];
+ return {...info,summary,weak,...(instincts?{instinct:instinctText[c.role]}:{}),name:c.name,race:RACE_LABELS[c.race],role:c.role,weapon:c.weaponLabel,armour:c.armour,passive:{name:kit.passive,effect:passive},abilities};
 }
 for(const id of GROUP_CLASS_IDS){classTacticalInfo(id);classTacticalInfo(id,7);classTacticalInfo(id,8);}

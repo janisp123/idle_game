@@ -240,6 +240,7 @@ test("frozen legacy stance finishes unchanged; new bouts do not train stances",(
  const start=settleArenaLive(newArenaManager(now,true),now+3000,rand).state;
  const old=structuredClone(start);
  delete old.combatSession.classInstincts;
+ delete old.combatSession.teamInstincts;old.combatSession.arenaTactics=1;
  const halfway=settleArenaLive(old,now+5000,rand).state;
  assert.equal(halfway.combatSession.classInstincts,undefined);
  assert.deepEqual(halfway.combatSession.players,old.combatSession.players);

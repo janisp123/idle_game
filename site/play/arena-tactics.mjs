@@ -48,3 +48,48 @@ export function arenaTauntTargets(tank,enemies,peers,map,round){
  const close=eligible.filter(e=>Math.max(Math.abs(tank.x-e.x),Math.abs(tank.y-e.y))<=1);
  return close.length>=2?close:eligible.slice(0,1);
 }
+
+// Frozen separately from the geometry version: older Arena and raid replays
+// must use exactly the same decisions and random inputs they began with.
+export const GROUP_MEND_FRACTION=.20;
+export const GROUP_MEND_COOLDOWN=6;
+export const TEAM_INSTINCTS_VERSION=1;
+export const TEAM_INSTINCTS_FENCE=2;
+// Rollback bridge: set to undefined to stop creating new marked encounters.
+// The decoder and resolver must always remain available for existing fights.
+export const NEW_TEAM_INSTINCTS=undefined;
+export const freezeTeamInstincts=version=>version===TEAM_INSTINCTS_VERSION?
+ {arenaTactics:TEAM_INSTINCTS_FENCE,teamInstincts:TEAM_INSTINCTS_VERSION}:{};
+const bearingDamage=a=>["melee","ranged","mage","summoner","support"].includes(a.role);
+export function instinctThreat(foe,ward,map,weapon){
+ if(foe.role==="healer")return 0;
+ const gap=arenaGap(foe,ward),range=arenaAttackRange(weapon(foe));
+ return Number(inArenaReach(map,foe,ward,range))*5+Math.max(0,range+2-gap)+
+  Number(foe.targetId===ward.id)*2+Number(bearingDamage(foe))*2;
+}
+export function instinctTauntTargets(tank,enemies,peers,map,round,weapon){
+ const wards=peers.filter(a=>a.role==="healer");
+ const threatened=e=>wards.reduce((best,a)=>Math.max(best,instinctThreat(e,a,map,weapon)),0);
+ const priority=e=>threatened(e)*3+Number(bearingDamage(e))*5+backlineThreat(e,peers);
+ const legal=enemies.filter(e=>e.role!=="healer"&&(e.tauntImmuneUntil??0)<=round&&inArenaReach(map,tank,e,3))
+  .sort((a,b)=>priority(b)-priority(a)||arenaGap(tank,a)-arenaGap(tank,b));
+ const close=legal.filter(e=>Math.max(Math.abs(tank.x-e.x),Math.abs(tank.y-e.y))<=1);
+ // Don't spend the taunt on a crowd if the biggest threat needs the ranged taunt.
+ return close.length>=2&&close.includes(legal[0])?close:legal.slice(0,1);
+}
+export function shelterValue(tile,allies,enemies,map,weapon){
+ const threats=enemies.filter(e=>e.role!=="healer");
+ const pressure=threats.reduce((score,e)=>{
+  const d=arenaGap(e,tile),range=arenaAttackRange(weapon(e)),clear=clearArenaLine(map,e,tile);
+  return score+(clear&&d<=range?7:0)+Math.max(0,range+2-d);
+ },0);
+ const cover=Math.max(0,...allies.map(a=>threats.reduce((sum,e)=>{
+  const between=arenaGap(e,a)<arenaGap(e,tile)&&arenaGap(e,a)+arenaGap(a,tile)<=arenaGap(e,tile)+1;
+  return sum+(between&&arenaGap(a,tile)<=2?(a.role==="tank"?3:1.75):0);
+ },0)));
+ return cover-pressure;
+}
+export function guardValue(tile,ward,foe){
+ const between=arenaGap(foe,tile)<arenaGap(foe,ward)&&arenaGap(foe,tile)+arenaGap(tile,ward)<=arenaGap(foe,ward)+1;
+ return Number(between)*4-Math.abs(arenaGap(tile,ward)-1);
+}
