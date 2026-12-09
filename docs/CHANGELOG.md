@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — RAID-RESUME-RECOVERY-001 STARTED (dot)
+
+Investigate the production report of a raid duration mismatch freezing the Arena. Isolate mismatched playback while preserving earned progress and matching raid behavior. Do not repair a live player save by hand. Verify a fresh load with a saved interrupted raid and the normal raid path before release.
+
 ## 2026-12-09 — RAID-LIVE-BOARD-001 STARTED (dot)
 
 Replace the Raid Boss cards with the shared live board in a distinct iron-and-crimson room. Reuse recorded combat positions, health and actions, display the boss across 3×3 tiles and each minion across 1×1, and verify on narrow and desktop viewports without changing saves or combat. Separate from World Bosses.
