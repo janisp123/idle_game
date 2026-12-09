@@ -48,3 +48,45 @@ test("the actual resolver can focus the reachable healer on each side before att
   assert.equal(first?.target,other+":2");
  }
 });
+
+test("marked Arena saves add five seconds once per fight, including offline catch-up",async()=>{
+ const {initialBattleGroup}=await import("../site/play/battle-group.mjs");
+ const {startGroupSession,settleGroupSession,groupCombatAtTime,validGroupSession}=await import("../site/play/battle-group-timeline.mjs");
+ const {teamBoutMs}=await import("../site/play/team-timeline.mjs");
+ const group=initialBattleGroup(),shared={difficulty:0,str:1,dex:1,end:1,skill:10};
+ const legacy=startGroupSession(group,shared,10,42,{rules:10,classInstincts:true,teamInstincts:1});
+ const fresh=startGroupSession(group,shared,10,42,{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1});
+ assert.equal(teamBoutMs(legacy),10000);
+ assert.equal(teamBoutMs(fresh),15000);
+ assert.equal(groupCombatAtTime(fresh,4999).planning,true);
+ assert.equal(groupCombatAtTime(fresh,5000).planning,false);
+ const first=settleGroupSession(fresh,4999),save=JSON.parse(JSON.stringify(first.session));
+ assert.ok(validGroupSession(save));
+ assert.equal(first.downtimeMs,4999);
+ assert.equal(first.bouts,0);
+ const end=settleGroupSession(save,10001);
+ assert.equal(end.bouts,1);
+ assert.equal(end.session.prizeCursor,1);
+ assert.equal(settleGroupSession(end.session,0).bouts,0);
+ const later=settleGroupSession(fresh,34999);
+ assert.equal(later.bouts,2);
+ assert.equal(later.downtimeMs>=14999,true);
+ assert.equal(settleGroupSession(legacy,14999).bouts,1);
+});
+
+test("marked raid and Tower saves keep the planning extension through reload and settle on the new boundary",async()=>{
+ const {newArenaManager,readArenaManager}=await import("../site/play/arena-manager.mjs");
+ const {beginRaid,advanceRaid,raidAttemptMs}=await import("../site/play/raid-session.mjs");
+ const {beginTower,advanceTower,towerAttemptMs,TOWER_ATTEMPT_MS}=await import("../site/play/endless-tower.mjs");
+ const now=1800000000000;
+ const initial=newArenaManager(now);
+ const run=beginRaid(initial,10,42,1),r=run.raidRun;
+ const reload=readArenaManager(JSON.stringify(run));
+ assert.equal(raidAttemptMs(r),r.durationMs+5000);
+ assert.equal(advanceRaid(reload,now+r.durationMs).finished,null);
+ assert.equal(advanceRaid(reload,now+raidAttemptMs(r)).finished.finishedAtMs,now+raidAttemptMs(r));
+ const tower=readArenaManager(JSON.stringify(beginTower(initial,false,1)));
+ assert.equal(towerAttemptMs(tower.tower.run),TOWER_ATTEMPT_MS+5000);
+ assert.equal(advanceTower(tower,now+TOWER_ATTEMPT_MS).finished,null);
+ assert.equal(advanceTower(tower,now+towerAttemptMs(tower.tower.run)).finished.finishedAtMs,now+towerAttemptMs(tower.tower.run));
+});

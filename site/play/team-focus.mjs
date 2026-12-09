@@ -3,6 +3,14 @@ import {GROUP_CLASSES} from "./battle-group-classes.mjs";
 // A pure targeting rule, independent of movement, attacks, UI, and combat clocks.
 export const TACTICS_PLANNING_MS=5000;
 export const TEAM_FOCUS_VERSION=1;
+export const TEAM_FOCUS_FENCE=3;
+export const NEW_TEAM_FOCUS=undefined; // Keep new freezes off in the compatibility build.
+export const planningMs=version=>version===TEAM_FOCUS_VERSION?TACTICS_PLANNING_MS:0;
+export const freezeTeamFocus=version=>version===TEAM_FOCUS_VERSION?{arenaTactics:TEAM_FOCUS_FENCE,teamFocus:version}:{};
+export function planningElapsed(totalMs,combatDurationMs,version){
+  const planning=planningMs(version),cycle=combatDurationMs+planning;
+  return Math.floor(totalMs/cycle)*planning+Math.min(planning,totalMs%cycle);
+}
 const armourOf=a=>GROUP_CLASSES[a.classId]?.armour??a.armour;
 const assassin=a=>GROUP_CLASSES[a.classId]?.mainClass==="Assassin";
 const defended=a=>a.boss||a.role==="boss"||a.role==="tank";
