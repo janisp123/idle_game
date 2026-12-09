@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-09 — FIGHT-LEGEND-001 (dot)
+
+Remove the redundant movement label from the shared fight board. Movement graphics, damage and heal keys, and combat rules remain unchanged.
+
 ## 2026-12-09 — SHARED-BOARD-FIRST-001 (dot)
 
 Restore the live fight board above the Arena rosters. The mode heading and planning indicator stay above the shared board; team cards stay tappable below it. Arena, Tower and both kinds of boss still use the same board. No combat, timing, rewards, account, database or saved-state changes.
