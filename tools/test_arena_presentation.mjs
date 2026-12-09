@@ -141,7 +141,7 @@ test("new frozen Arena bouts use the two edges; old snapshots still replay under
  const now=1800000000000,s=newArenaManager(now,true),session=s.combatSession;
  const current=groupCombatAtTime(session,0);
  assert.ok(current.arenaMap);
- const {arenaTactics,...old}=session;
+ const {arenaTactics,teamInstincts,...old}=session;
  const prior=groupCombatAtTime(old,0);
  assert.equal(prior.arenaMap,undefined);
  const tiles=Object.entries(current.events[0].vitals);

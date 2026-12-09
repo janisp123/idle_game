@@ -3,7 +3,7 @@ import { PHYSICAL_RULES,WEAPONS,TACTICS,seededRandom,fighter,wound,vitals,mobili
 import {COUNTERS,GROUP_COMBAT_RULES_VERSION,SUPPORTED_GROUP_COMBAT_RULES,tacticalActor,intactTank,tankPriorityActor,tankFirstTargets,geometryActor,engagementGeometry,RANGED_GEOMETRY_RULES_VERSION,terrainTileBlocked,terrainApproachFactor,ELIMINATION_RULES_VERSION,ELIMINATION_MAX_ROUNDS} from "./group-counter-rules.mjs";
 import {kitActor,pilotKit,mainClassSkill} from "./class-kits.mjs";
 import {prepareKitActor,expireKitEffects,markKitMovement,kitApproach,kitTargetDisrupted,rooted,silenced,incapacitated,partySupportReadout} from "./class-effects.mjs";
-import {tryKitAction} from "./class-ability-policy.mjs";
+import {openPartySupport,tryGroupMend,tryKitAction} from "./class-ability-policy.mjs";
 import { coordinationChance } from "./teamwork.mjs?v=team-002";
 import {TACTIC_BALANCE,tacticActivation,validTacticSnapshot} from "./manager-tactics.mjs?v=manager-tactics-001";
 import {validGroupSnapshot,classWeapon,prepareClassActor,expireClassEffects,tryClassAction} from "./battle-group-actions.mjs?v=kits-001";
@@ -12,7 +12,7 @@ export const TEAM_COMBAT_BALANCE=Object.freeze({maxRoster:7,maxRounds:PHYSICAL_R
 import {validCombatAttributes,statInitiative} from "./stat-combat.mjs";
 import {validClanCombat} from "./alpha-clan.mjs";
 import {RAID_RULES_VERSION,RAID_MAX_ROUNDS,RAID_MONSTER_BALANCE,raidDefinition} from "./raid-rules.mjs";
-import {ARENA_TACTICS_VERSION,arenaAttackRange,arenaTile,solidArenaTile,inArenaReach,arenaTargetValue,arenaHealPriority,arenaTauntTargets,backlineThreat} from "./arena-tactics.mjs";
+import {ARENA_TACTICS_VERSION,TEAM_INSTINCTS_VERSION,arenaAttackRange,arenaTile,solidArenaTile,inArenaReach,arenaTargetValue,arenaHealPriority,arenaTauntTargets,backlineThreat,instinctTauntTargets,instinctThreat,shelterValue,guardValue} from "./arena-tactics.mjs";
 const alive=a=>a.hp>0;
 const canStrike=(a,b,range,at=a)=>a.arenaMap?inArenaReach(a.arenaMap,at,b,range+1):distance(at,b)<=range;
 const gap=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -65,7 +65,9 @@ function chooseTarget(a,actors,coordinated,roll){
     if(taunter)return taunter;
     const legal=b=>canStrike(a,b,range);
     return foes.map(b=>({b,score:(legal(b)?7:0)-Math.max(0,gap(a,b)-range-1)*1.25+
-      arenaTargetValue(a,b,peers,foes,legal,peers.filter(c=>c.targetId===b.id).length),tie:roll()}))
+      arenaTargetValue(a,b,peers,foes,legal,peers.filter(c=>c.targetId===b.id).length)+
+      (a.teamInstincts?Math.max(0,...peers.filter(c=>c.role==="healer"&&inArenaReach(a.arenaMap,b,c,arenaAttackRange(activeWeapon(b))))
+        .map(c=>instinctThreat(b,c,a.arenaMap,activeWeapon)))*.5:0),tie:roll()}))
       .sort((x,y)=>y.score-x.score||x.tie-y.tie)[0]?.b;
   }
   const enemies=tankFirstTargets(a,other(actors,a));
@@ -112,6 +114,20 @@ function move(a,target,actors,height,width,retreat,roll,terrain,heal=false){
   }
   return false;
 }
+function instinctStep(a,candidates,score,roll,terrain){
+  const best=candidates.map(p=>({p,score:score(p),tie:roll()})).filter(x=>x.score>score(a))
+    .sort((b,c)=>c.score-b.score||b.tie-c.tie)[0];
+  if(!best)return false;
+  if(arenaTile(a.arenaMap,best.p.x,best.p.y)==="mud"){
+    a.approach+=terrainApproachFactor(terrain,a);
+    if(a.approach<2)return true;
+  }
+  Object.assign(a,best.p);markKitMovement(a);a.approach=0;return true;
+}
+const liveHealerThreat=(a,actors,map)=>allies(actors,a).filter(x=>x.role==="healer")
+  .flatMap(ward=>other(actors,a).filter(foe=>foe.role!=="healer"&&inArenaReach(map,foe,ward,arenaAttackRange(activeWeapon(foe))))
+    .map(foe=>({ward,foe,pressure:instinctThreat(foe,ward,map,activeWeapon)})))
+  .sort((b,c)=>c.pressure-b.pressure||gap(a,b.ward)-gap(a,c.ward))[0];
 function intercept(a,target,actors,round,chance,roll,range=activeWeapon(a).range){
   if(tankPriorityActor(a)&&target.role==="tank")return target;
   if(tacticalActor(a)&&tacticalActor(target)&&activeWeapon(a).move==="shot"){
@@ -126,7 +142,14 @@ function intercept(a,target,actors,round,chance,roll,range=activeWeapon(a).range
   // A nearby shield bearer can step into a reachable attack, never teleport.
   // At most once per round, costs recovery, and cannot protect when staggered,
   // guard-open, broken or in worse health than the ally.
-  if(activeWeapon(a).ranged)return target;
+  if(activeWeapon(a).ranged){
+    if(a.teamInstincts&&target.role==="healer"){
+      const guard=allies(actors,target).filter(g=>intactTank(g)&&!g.stagger&&!g.guardOpen&&gap(g,target)<=1&&
+        guardValue(g,target,a)>0&&canStrike(a,g,range)&&g.intercepted!==round)[0];
+      if(guard&&roll()<chance){guard.intercepted=round;return guard;}
+    }
+    return target;
+  }
   const guard=allies(actors,target).filter(g=>g.shield.hp>0&&!g.stagger&&!g.guardOpen&&!rooted(g)&&!rooted(target)&&g.intercepted!==round&&
     gap(g,target)===1&&(tacticalActor(g)||g.hp/g.maxHP>=target.hp/target.maxHP)&&g.activeTactic!=="aggressive")
     .sort((a,b)=>b.hp/b.maxHP-a.hp/a.maxHP)[0];
@@ -145,7 +168,11 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   if([4,5,6,7,8,9,10].includes(rules)&&![...players,...enemies].every(a=>a.classId&&validCombatAttributes(a.attributes)&&a.str===a.attributes.STR&&a.dex===a.attributes.DEX&&a.end===a.attributes.CON&&a.skill===a.classLevel))throw new RangeError("Invalid individual combat attributes");
   const actors=[...makeActors(players,"player",terrain,rules),...makeActors(enemies,"enemy",terrain,rules)];
   // The encounter snapshot opts in; old freezes keep their original result.
-  if(levels.partyWideBuffs===true)for(const actor of actors)actor.partyWideBuffs=true;
+  const teamInstincts=levels.teamInstincts===TEAM_INSTINCTS_VERSION;
+  if(levels.partyWideBuffs===true||teamInstincts)for(const actor of actors){
+    actor.partyWideBuffs=true;
+    if(teamInstincts)actor.teamInstincts=TEAM_INSTINCTS_VERSION;
+  }
   const raid=levels.raid,bonus=levels.playerBonus;
   if(raid){
     if(![4,5].includes(rules)||raid.version!==RAID_RULES_VERSION||enemies.length!==7)throw new RangeError("Invalid raid rules");
@@ -183,20 +210,23 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   const height=Math.max(players.length,enemies.length),width=teamArenaWidth(terrain,rules),roll=seededRandom(seed),speedRoll=seededRandom((seed^0x85ebca6b)>>>0),
     initiative=seededRandom((seed^0x9e3779b9)>>>0),decision=seededRandom((seed^0x517cc1b7)>>>0);
   const tactical=seededRandom((seed^0x4f7b3241)>>>0);
-  const arenaMap=levels.arenaTactics===ARENA_TACTICS_VERSION?{id:terrain.id,width,height}:null;
+  const arenaTactics=levels.arenaTactics===ARENA_TACTICS_VERSION;
+  const arenaMap=arenaTactics||teamInstincts?{id:terrain.id,width,height}:null;
   if(arenaMap)for(const side of ["player","enemy"]){
     const team=actors.filter(a=>a.side===side);
-    const shift=side==="player"?-Math.min(...team.map(a=>a.x)):width-1-Math.max(...team.map(a=>a.x));
+    const shift=!arenaTactics?0:side==="player"?-Math.min(...team.map(a=>a.x)):width-1-Math.max(...team.map(a=>a.x));
     for(const a of team){a.x+=shift;a.arenaMap=arenaMap;}
   }
-  const events=[],buffTimeline=levels.includePartyBuffTimeline&&levels.partyWideBuffs===true?[partySupportReadout(actors)]:null;let round=0;
-  const enemyBuffTimeline=buffTimeline?[partySupportReadout(actors,"enemy")]:null;
+  const events=[];let round=0;
   const record=(a,b,type,extra={})=>{
     events.push({type,round,actor:a?.id??null,target:b?.id??null,damage:0,...extra,
       vitals:Object.fromEntries(actors.map(c=>[c.id,{...vitals(c),x:c.x,y:c.y,...([7,8,9,10].includes(c.groupCombatRules)?{control:{...c.controlEffects}}:{})}]))});
   };
   const has=side=>actors.some(a=>a.side===side&&alive(a));
   record(null,null,"engage");
+  if(teamInstincts)for(const a of actors.filter(alive))openPartySupport(a,actors,record);
+  const buffTimeline=levels.includePartyBuffTimeline&&(levels.partyWideBuffs===true||teamInstincts)?[partySupportReadout(actors)]:null;
+  const enemyBuffTimeline=buffTimeline?[partySupportReadout(actors,"enemy")]:null;
   for(round=1;round<=maxRounds&&has("player")&&has("enemy");round++){
     for(const a of actors){expireClassEffects(a,round);expireKitEffects(a,round);if(kitActor(a))a.kitRound=round;}
     // Random jitter on existing DEX/mobility initiative, no slot-order priority.
@@ -228,8 +258,9 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       const active=activeWeapon(a),bow=bowActive(a);
       const ctx={terrain,roll,speedRoll,record,explainStrikes:levels.explainStrikes===true,intercept:(x,y,range)=>intercept(x,y,actors,round,chance[y.side],decision,range),move:(x,y,retreat)=>move(x,y,actors,height,width,retreat,decision,terrain)};
       if(arenaMap&&!a.tauntBy&&a.role==="tank"&&a.recovery===0&&round>=(a.tauntReady??1)){
-        const peers=allies(actors,a),foes=other(actors,a),targets=arenaTauntTargets(a,foes,peers,arenaMap,round);
-        if(targets.length>=2||targets.length&&(backlineThreat(targets[0],peers)>0||!canStrike(a,targets[0],active.range))){
+        const peers=allies(actors,a),foes=other(actors,a);
+        const targets=teamInstincts?instinctTauntTargets(a,foes,peers,arenaMap,round,activeWeapon):arenaTauntTargets(a,foes,peers,arenaMap,round);
+        if(targets.length>=2||targets.length&&(teamInstincts||backlineThreat(targets[0],peers)>0||!canStrike(a,targets[0],active.range))){
           a.tauntReady=round+4;
           for(const b of targets){b.tauntBy=a.id;b.tauntThrough=b.actions+2;b.tauntImmuneUntil=round+4;record(a,b,"taunt",{tactic:targets.length>1?"area taunt: 2 turns":"single taunt: 2 turns"});}
           continue;
@@ -240,7 +271,40 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
         const threat=other(actors,a).find(e=>!activeWeapon(e).ranged&&distance(a,e)===0&&mobility(a)>=mobility(e)+TACTICS.retreatLead);
         if(threat&&move(a,threat,actors,height,width,true,tactical,terrain)){a.retreats--;a.approach=0;record(a,threat,"retreat",{tactic:"maintain_range"});continue;}
       }
-      if(!(silenced(a)&&active.type==="magic")&&((pilotKit(a)||mainClassSkill(a))?tryKitAction(a,target,actors,round,active,ctx):a.classId&&tryClassAction(a,target,actors,round,ctx)))continue;
+      const canCast=!(silenced(a)&&active.type==="magic");
+      if(teamInstincts&&canCast&&tryGroupMend(a,actors,arenaMap,round,record))continue;
+      if(teamInstincts&&!a.tauntBy&&a.role==="tank"){
+        const threat=liveHealerThreat(a,actors,arenaMap);
+        if(threat&&instinctStep(a,adjacent(a,actors,height,width,a.side,terrain),p=>guardValue(p,threat.ward,threat.foe),tactical,terrain)){
+          a.recovery=Math.max(0,a.recovery-1);record(a,threat.ward,"approach",{tactic:"protect_healer"});continue;
+        }
+      }
+      if(canCast&&((pilotKit(a)||mainClassSkill(a))?tryKitAction(a,target,actors,round,active,ctx):a.classId&&tryClassAction(a,target,actors,round,ctx)))continue;
+      if(teamInstincts&&a.role==="healer"){
+        const foes=other(actors,a),peers=allies(actors,a),steps=adjacent(a,actors,height,width,a.side,terrain);
+        const shelter=p=>shelterValue(p,peers,foes,arenaMap,activeWeapon);
+        if(instinctStep(a,steps,shelter,tactical,terrain))record(a,null,"retreat",{tactic:"seek_cover"});
+        else if(a.recovery===0&&canCast&&!a.tauntBy){
+          const ward=peers.filter(b=>b.hp/b.maxHP<.75&&round>=(b.nextHealRound??0)&&!inArenaReach(arenaMap,a,b,3))
+            .sort((b,c)=>arenaHealPriority(c,foes,arenaMap)-arenaHealPriority(b,foes,arenaMap))[0];
+          if(ward&&foes.every(e=>e.role==="healer"||!inArenaReach(arenaMap,e,a,arenaAttackRange(activeWeapon(e))))&&move(a,ward,actors,height,width,false,decision,terrain,true))
+            record(a,ward,"approach",{tactic:"find a clear healing line"});
+        }
+        a.recovery=Math.max(0,a.recovery-1);continue;
+      }
+      if(teamInstincts&&a.recovery>0&&!a.tauntBy&&active.ranged&&["mage","ranged","support","summoner"].includes(a.role)){
+        const peers=allies(actors,a),steps=adjacent(a,actors,height,width,a.side,terrain);
+        const danger=liveHealerThreat(a,actors,arenaMap);
+        if(danger&&gap(a,danger.ward)<=3&&!peers.some(x=>x.role==="tank"&&gap(x,danger.ward)<=2&&guardValue(x,danger.ward,danger.foe)>0)&&
+          instinctStep(a,steps.filter(p=>guardValue(p,danger.ward,danger.foe)>0),p=>guardValue(p,danger.ward,danger.foe),tactical,terrain)){
+          a.recovery--;record(a,danger.ward,"approach",{tactic:"protect_healer"});continue;
+        }
+        const threats=other(actors,a).filter(e=>!activeWeapon(e).ranged);
+        const distance=p=>Math.min(...threats.map(e=>gap(p,e)));
+        if(distance(a)<3&&instinctStep(a,steps.filter(p=>canStrike(a,target,active.range,p)),distance,tactical,terrain)){
+          a.recovery--;record(a,target,"retreat",{tactic:"maintain_range"});continue;
+        }
+      }
       if(arenaMap&&!a.tauntBy&&a.recovery===0&&a.role==="healer"){
         const foes=other(actors,a),ward=allies(actors,a).filter(b=>b.hp/b.maxHP<.75&&round>=(b.nextHealRound??0)&&!inArenaReach(arenaMap,a,b,3))
           .sort((b,c)=>arenaHealPriority(c,foes,arenaMap)-arenaHealPriority(b,foes,arenaMap))[0];

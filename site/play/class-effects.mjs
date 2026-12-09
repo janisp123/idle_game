@@ -7,7 +7,7 @@ export function prepareKitActor(a){
 const PARTY_WARD_CAP=.80;
 export function applyPartySupport(target,source,mode,amount,round,duration){
  target.partySupport??=new Map();
- target.partySupport.set(source.id,{mode,amount,until:round+duration});
+ target.partySupport.set(source.id,{mode,amount,until:duration===null?null:round+duration});
 }
 const sumPartySupport=(a,predicate,value)=>[...(a.partySupport?.values()??[])].reduce((sum,entry)=>sum+(predicate(entry)?value(entry):0),0);
 export const partyBuffPower=a=>(a.classBuff??0)+sumPartySupport(a,x=>x.mode!=="guard",x=>x.amount);
@@ -27,7 +27,7 @@ export function partySupportReadout(actors,side="player"){
  return values;
 }
 export function expireKitEffects(a,round){
- for(const [id,entry] of a.partySupport??[])if(round>=entry.until)a.partySupport.delete(id);
+ for(const [id,entry] of a.partySupport??[])if(entry.until!==null&&round>=entry.until)a.partySupport.delete(id);
  if(!kitActor(a))return;
  if([7,8,9,10].includes(a.groupCombatRules))for(const key of Object.keys(a.controlEffects??{}))if(round>=a.controlEffects[key]){delete a.controlEffects[key];if(a.controlStrength)delete a.controlStrength[key];}
  for(const key of ["kitFocusUntil","kitSlowUntil","kitDisruptUntil","kitBraceUntil","kitTotemUntil","kitPactUntil","kitTempoUntil","kitSealUntil"])if(round>=a[key])a[key]=0;

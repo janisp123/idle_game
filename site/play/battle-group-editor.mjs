@@ -4,7 +4,8 @@ import {GROUP_IDS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,mainClassUnlocked,specia
 import {GROUP_CLASSES,GROUP_RACES,RACE_LABELS,groupMainClasses,groupSpecializations} from "./battle-group-classes.mjs?v=group-001";
 import {ROLE_ICONS,renderGroupProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {MAIN_CLASS_SKILLS} from "./class-kits.mjs";
-import {classTacticalInfo} from "./class-tactical-info.mjs?v=class-info-002";
+import {NEW_TEAM_INSTINCTS} from "./arena-tactics.mjs";
+import {classTacticalInfo,groupMendDescription} from "./class-tactical-info.mjs?v=class-info-002";
 import {CHARACTER_CLASS_PROFILES,CHARACTER_ATTRIBUTE_IDS} from "./character-attributes.mjs";
 import {raceEmblem} from "./race-emblems.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -29,16 +30,16 @@ function choices(host,entries,value,onChoice,decorate){
  for(const b of host.children){b.setAttribute("aria-pressed",String(b.dataset.choice===value));b.onclick=()=>onChoice(b.dataset.choice);}
 }
 function openClassInfo(id){
- const c=classTacticalInfo(id,8),dialog=$("classInfoDialog");
+ const c=classTacticalInfo(id,8,Boolean(NEW_TEAM_INSTINCTS)),dialog=$("classInfoDialog");
  $("classInfoHeading").textContent=c.name;
  $("classInfoEquipment").textContent=c.race+" · "+c.role+" · "+c.weapon+" · "+c.armour+" armour";
- $("classInfoAction").textContent="Abilities activate automatically when conditions and cooldowns permit.";
+ $("classInfoAction").textContent=c.instinct??"Abilities activate automatically when conditions and cooldowns permit.";
  const profile=CHARACTER_CLASS_PROFILES[id];
  $("classInfoAttributes").textContent="Starting attributes: "+CHARACTER_ATTRIBUTE_IDS.map(k=>k+" "+profile.base[k]).join(" · ");
  $("classInfoGrowth").textContent="Training distribution: "+CHARACTER_ATTRIBUTE_IDS.map(k=>k+" "+profile.growth[k]+"%").join(" · ");
  $("classInfoPassiveName").textContent=c.passive.name;
  $("classInfoPassiveEffect").textContent=c.passive.effect;
- for(const [i,a] of c.abilities.entries()){const prefix=i===0?"classInfoPrimary":"classInfoSecondary";$(prefix+"Name").textContent=a.name;$(prefix+"Effect").textContent=a.effect;$(prefix+"Cooldown").textContent=a.cooldown+" combat rounds";}
+ for(const [i,a] of c.abilities.entries()){const prefix=i===0?"classInfoPrimary":"classInfoSecondary";$(prefix+"Name").textContent=a.name;$(prefix+"Effect").textContent=a.effect;$(prefix+"Cooldown").textContent=a.opening?"Battle opening":a.cooldown+" combat rounds";}
  $("classInfoStrong").textContent=c.strong;$("classInfoBest").textContent=c.best;
  $("classInfoWeak").textContent=c.weak;$("classInfoWorst").textContent=c.worst;
  if(!dialog.open)dialog.showModal();
@@ -80,13 +81,19 @@ function openMainInfo(race,id){
  const a=MAIN_CLASS_SKILLS[id],g=MAIN_GUIDES[id],dialog=$("mainInfoDialog"),paths=groupSpecializations(race,id);
  $("mainInfoUnlockLevel").textContent=MAIN_CLASS_LEVEL;
  $("mainInfoHeading").textContent=RACE_LABELS[race]+" "+id;
- $("mainInfoRole").textContent=g[0];$("mainInfoStrong").textContent=g[1];$("mainInfoWeak").textContent=g[2];
+ $("mainInfoRole").textContent=NEW_TEAM_INSTINCTS?({
+  Cleric:g[0]+" Healers seek cover behind allies. Group Mend: "+groupMendDescription,
+  Oracle:g[0]+" Healers seek cover behind allies. Group Mend: "+groupMendDescription,
+  Knight:"Taunts enemy damage dealers and protects the healer.",
+  Wizard:"Keeps distance and attacks with ranged magic.",
+  Shaman:"Casts a party-wide War Blessing at the start, then attacks."
+ })[id]??g[0]:g[0];$("mainInfoStrong").textContent=g[1];$("mainInfoWeak").textContent=g[2];
  $("mainInfoSkill").textContent=a.name;
- $("mainInfoSkillEffect").textContent=a.description;
- $("mainInfoCooldown").textContent=a.cooldown+" combat rounds";
+ $("mainInfoSkillEffect").textContent=NEW_TEAM_INSTINCTS&&a.type==="support_buff"?"Boosts the entire party at battle start. Buffs stack and last the whole fight, even if the caster falls.":a.description;
+ $("mainInfoCooldown").textContent=NEW_TEAM_INSTINCTS&&a.type==="support_buff"?"Battle opening":a.cooldown+" combat rounds";
  $("mainInfoPaths").replaceChildren(...paths.map(c=>{
   const row=node("div");row.className="specialization-option main-path";
-  const detail=node("div"),name=node("strong",c.name+" · "+c.role),summary=node("p",classTacticalInfo(c.id,8).summary);
+  const detail=node("div"),name=node("strong",c.name+" · "+c.role),summary=node("p",classTacticalInfo(c.id,8,Boolean(NEW_TEAM_INSTINCTS)).summary);
   detail.append(name,summary);
   const info=classInfoButton();info.dataset.pathInfo=c.id;info.setAttribute("aria-label","Information about "+c.name);info.onclick=()=>openClassInfo(c.id);
   row.append(detail,info);return row;
