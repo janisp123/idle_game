@@ -249,6 +249,20 @@ class ClanPreviewTests(TestCase):
         self.client.force_login(outsider)
         self.assertEqual(self.client.get(path).json(), {"clan": None})
 
+    def test_my_clan_summary_never_selects_another_accounts_clan(self):
+        first = self.account("summfirst", 10)
+        second = self.account("summsecond", 10)
+        path = reverse("vigil_clans:my_clan")
+        self.client.force_login(first)
+        self.post_create("FirstClan")
+        first_clan = Clan.objects.get(owner=first)
+        self.client.force_login(second)
+        self.post_create("SecondClan")
+        result = self.client.get(path, {"clan_id": first_clan.pk, "account": first.pk})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json(), {"clan": {"name": "SecondClan", "level": 1, "rank": None}})
+        self.assertIn("no-store", result.headers["Cache-Control"])
+
     def test_my_clan_summary_reads_ranked_ladder_when_installed(self):
         from django.apps import apps
         if not apps.is_installed("vigil_ranked"):
