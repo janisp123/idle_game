@@ -490,7 +490,7 @@ try{
     Object.defineProperty(performance,"now",{value:()=>viewTime});
     const interval=window.setInterval.bind(window);
     window.setInterval=(callback,ms,...args)=>{if(callback?.name==="tick"&&ms===500)tick=callback;return interval(callback,ms,...args);};
-    window.__stepArenaBoard=()=>{viewTime+=2100;tick?.();};}`});
+    window.__stepArenaBoard=()=>{viewTime+=3500;tick?.();};}`});
     await send("Page.navigate",{url:resultUrl});
     await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("arenaLiveBoard").dataset.frame==="0"'),"live Arena starting formation");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
@@ -534,7 +534,7 @@ try{
     assert.equal(await evaluate('document.querySelector("#arenaLiveBoard [data-action=move]")===null && !document.querySelector(".arena-live-legend").textContent.includes("Gold")'),true);
     const towerWidth=await evaluate('document.getElementById("endlessTowerPanel").getBoundingClientRect().width - document.getElementById("raidPanel").getBoundingClientRect().width');
     assert.ok(Math.abs(towerWidth)<1);
-    assert.equal(await evaluate('getComputedStyle(document.querySelector("#arenaLiveBoard [data-fighter]")).transitionDuration'),"2s");
+    assert.equal(await evaluate('getComputedStyle(document.querySelector("#arenaLiveBoard [data-fighter]")).transitionDuration'),"3.2s");
     const midway=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard"),s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {
       bout:b.dataset.bout,positions:[...b.querySelectorAll("[data-fighter]")].map(f=>f.style.transform).join("|"),
       cursor:s.combatSession.prizeCursor,outcome:document.getElementById("battleFighters").dataset.outcome

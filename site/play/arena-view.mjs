@@ -1,7 +1,7 @@
 import {planningMs} from "./team-focus.mjs";
 import {arenaRoleIcon} from "./arena-role-icons.mjs";
 // Live Arena paces recorded steps only. No scheduler or reward mutation.
-import {arenaActionCaption,createArenaPlayback} from "./arena-playback.mjs?v=chess-pace-001";
+import {arenaActionCaption,createArenaPlayback} from "./arena-playback.mjs?v=slow-slide-002";
 import {GROUP_RECOVERY_MS} from "./battle-group-timeline.mjs?v=raid-001";
 import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine,liveArenaEventIndex,arenaOpponentDetails} from "./arena-presentation.mjs?v=raid-001";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";

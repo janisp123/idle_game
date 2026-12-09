@@ -1,7 +1,15 @@
 // Board-only playback. Keep at most one watched fight, plus the game’s
 // current preview supplied by the caller. Never replay a backlog of idle bouts.
-// Match Chess Predict's Slow motion and leave a full beat to read each action.
-export function arenaFrameHoldMs(){return 2000;}
+// Movement gets its own slow, linear slide. Keep action-only beats at two
+// seconds; an approach that did not actually change a square isn't a slide.
+export function arenaFrameHoldMs(event,previous){
+ if(!previous?.vitals||!event?.vitals)return 2000;
+ for(const [id,after] of Object.entries(event.vitals)){
+  const before=previous.vitals[id];
+  if(before&&(before.x!==after.x||before.y!==after.y))return 3400;
+ }
+ return 2000;
+}
 export function arenaActionCaption(event,names){
  if(!(event?.damage>0||event?.healing>0))return null;
  const actor=names[event.actor]??event.actor,target=names[event.target]??event.target;
@@ -25,7 +33,7 @@ export function createArenaPlayback(){
    }
    const watch=active.preview,events=watch.board.events,last=events.length-1;
    active.settled=active.settled||watch.key===committed||preview.bout>watch.bout;
-   if(now-active.since>=arenaFrameHoldMs(events[active.index])){
+   if(now-active.since>=arenaFrameHoldMs(events[active.index],events[active.index-1])){
     if(active.index===last&&preview.bout>watch.bout)active=start(preview,now);
     else{
      const limit=active.settled?last:

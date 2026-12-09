@@ -106,7 +106,7 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 [data-vigil-theme="grim"] .arena-replay-tile.light-tile{fill:#4a3c35}
 [data-vigil-theme="grim"] .arena-replay-tile.dark-tile{fill:#302722}
 .arena-replay-token{transition:transform 180ms ease-out}
-#arenaLiveGrid[data-mode="arena"] .arena-replay-token{transition-duration:2s}
+#arenaLiveGrid[data-mode="arena"] .arena-replay-token{transition:transform 3.2s linear}
 #arenaLiveAction{display:none;margin:.3rem 0;text-align:center;min-height:2.6em;font-size:.85rem;line-height:1.3;overflow-wrap:anywhere}
 #arenaLiveGrid[data-mode="arena"] #arenaLiveAction{display:block}
 #arenaLiveAction[data-kind="damage"]{color:#ff7777}
@@ -115,7 +115,7 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 .arena-replay-label,.arena-replay-amount{text-anchor:middle;font:700 13px system-ui,sans-serif;pointer-events:none}
 .arena-replay-label{fill:#fff}
 .arena-replay-amount{paint-order:stroke;stroke:#10151d;stroke-width:3}
-@media(prefers-reduced-motion:reduce){.arena-replay-token{transition:none}}
+@media(prefers-reduced-motion:reduce){.arena-replay-token,#arenaLiveGrid[data-mode="arena"] .arena-replay-token{transition:none}}
 
 .arena-replay-label.arena-replay-slot{font-size:9px}
 #characterClassOptions{margin-block:0 .9rem}

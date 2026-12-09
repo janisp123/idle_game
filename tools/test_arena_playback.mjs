@@ -36,7 +36,7 @@ test("roster replacement in the same bout discards the old board",()=>{
  assert.equal(frame.preview,b);assert.equal(frame.index,0);
 });
 
-test("every movement, hit and heal gets the full two-second Chess Slow interval",()=>{
+test("stationary events get the full two-second Chess Slow interval",()=>{
  for(const frame of [{type:"approach"},{damage:12},{healing:4}])assert.equal(arenaFrameHoldMs(frame),2000);
 });
 
@@ -46,4 +46,18 @@ test("Arena names the source and recipient for each recorded hit and heal",async
  assert.deepEqual(arenaActionCaption({actor:"p:0",target:"e:0",damage:12},names),{kind:"damage",text:"Your fighter 1 (Knight) → Enemy fighter 1 (Priest): 12 damage"});
  assert.deepEqual(arenaActionCaption({actor:"e:0",target:"e:0",healing:4},names),{kind:"heal",text:"Enemy fighter 1 (Priest) → self: 4 healing"});
  assert.equal(arenaActionCaption({type:"move"},names),null);
+});
+
+test("only a changed square extends the movement phase, including a moving attack",()=>{
+ const at=x=>({vitals:{"player:0":{x,y:1,hp:100}}});
+ const start=at(0), walking=at(1), hitting={...at(2),damage:7};
+ assert.equal(arenaFrameHoldMs(walking,start),3400);
+ assert.equal(arenaFrameHoldMs(hitting,walking),3400);
+ assert.equal(arenaFrameHoldMs({...hitting,healing:2},at(2)),2000);
+ assert.equal(arenaFrameHoldMs(start),2000);
+ const preview={key:"a",bout:0,board:{events:[start,walking,hitting,{type:"victory"}]}},p=createArenaPlayback();
+ tick(p,preview,0,3,"a");
+ assert.equal(tick(p,preview,2000,3,"a").index,1);
+ assert.equal(tick(p,preview,5399,3,"a").index,1);
+ assert.equal(tick(p,preview,5400,3,"a").index,2);
 });
