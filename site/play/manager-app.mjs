@@ -9,7 +9,9 @@ import {createRaidView} from "./raid-view.mjs?v=raid-002";
 import {cloneRewardGrade} from "./clone-opponents.mjs?v=npc-parity-001";
 import {ALPHA_TOOLS_ENABLED,alphaTime,parseAlphaClock,setAlphaSpeed,advanceAlphaClock,alphaMaxStats,alphaGrantCoins,ALPHA_DAY_MS} from "./alpha-tools.mjs?v=individual-stats-001";
 
-import {activeGroupIds} from "./battle-group.mjs?v=group-001";
+import {activeGroupIds,mainClassUnlocked} from "./battle-group.mjs?v=group-001";
+import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
+import {setupWorldBoss} from "./world-boss-view.mjs";
 import {renderArenaOpponentProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {GROUP_ARENAS} from "./arenas.mjs?v=bal-002";
 import {preferenceUnlockAt} from "./arena-preferences.mjs";
@@ -21,6 +23,11 @@ const saveKey=guestPlay?GUEST_SAVE_KEY:MANAGER_SAVE_KEY;
 const savedLabel=guestPlay?"Guest progress · not saved to an account":"Saved locally";
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB");
 let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),blocked=false;
+setupWorldBoss($("worldBossesPanel"),{signedIn:accountLab&&!guestPlay,getParty:()=>{
+ const group=state?.battleGroup;
+ return group?activeGroupIds(group).map(id=>mainClassUnlocked(group[id])?
+    GROUP_CLASSES[group[id].selected].role:"recruit"):[];
+}});
 const now=()=>alphaTime(clock,Date.now());
 let inspectedCharacter=0,inspectedTeam="arenaPlayers";
 function showFighterProgress(number){

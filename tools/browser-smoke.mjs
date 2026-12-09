@@ -419,8 +419,8 @@ try{
     await evaluate('(()=>{const b=[...document.querySelectorAll("#arenaPreferenceChoices button")];b.slice(0,3).forEach(x=>x.click());document.getElementById("arenaPreferenceSave").click();})()');
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).arenaPreferences?.favorites?.length===3`),"arena preference saved");
     await evaluate('document.getElementById("arenaPreferencePanel").open=false');
-    const futurePanels=await evaluate(`(()=>{const ids=["pvpPanel","worldBossesPanel","clanWarsPanel"],panels=ids.map(id=>document.getElementById(id)),before=localStorage.getItem(${JSON.stringify(managerKey)});for(const p of panels)p.querySelector("summary").click();const checks=panels.every(p=>p.open&&p.checkVisibility()&&p.querySelector("summary").getBoundingClientRect().height>=44&&p.querySelector("summary").textContent.includes("Coming soon")&&!p.querySelector("button,input,select,textarea"));const bosses=[...document.querySelectorAll("#worldBossesPanel li")].map(x=>x.textContent);const nested=document.getElementById("alphaClanPanel").contains(document.getElementById("clanWarsPanel"));return {checks,bosses,nested,unchanged:before===localStorage.getItem(${JSON.stringify(managerKey)}),overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};})()`);
-    assert.deepEqual(futurePanels,{checks:true,bosses:["Ant Queen","Spider Queen","Pirate Queen","Dragon Queen","Daemon Queen"],nested:true,unchanged:true,overflow:0},"static coming-soon panels");
+    const futurePanels=await evaluate(`(()=>{const ids=["pvpPanel","clanWarsPanel"],panels=ids.map(id=>document.getElementById(id)),before=localStorage.getItem(${JSON.stringify(managerKey)});for(const p of panels)p.querySelector("summary").click();const checks=panels.every(p=>p.open&&p.checkVisibility()&&p.querySelector("summary").getBoundingClientRect().height>=44&&p.querySelector("summary").textContent.includes("Coming soon")&&!p.querySelector("button,input,select,textarea"));const world=document.getElementById("worldBossesPanel");world.open=true;const boss=world.querySelector("h3").textContent,joinHidden=document.getElementById("worldBossAttack").hidden;const nested=document.getElementById("alphaClanPanel").contains(document.getElementById("clanWarsPanel"));return {checks,boss,joinHidden,nested,unchanged:before===localStorage.getItem(${JSON.stringify(managerKey)}),overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};})()`);
+    assert.deepEqual(futurePanels,{checks:true,boss:"Queen Ant",joinHidden:true,nested:true,unchanged:true,overflow:0},"static coming-soon panels");
     await shot("coming-soon-"+width);
     assert.equal(await evaluate('document.querySelector("#leaderboardPanel a")?.getAttribute("href")'),"https://idlegame.paegle.dev/leaderboard/","Fighting leaderboard points to the live account service");
     await evaluate('for(const id of ["leaderboardPanel","pvpPanel","worldBossesPanel","clanWarsPanel"])document.getElementById(id).open=false');
@@ -543,6 +543,17 @@ try{
     await evaluate('document.getElementById("endlessTowerPanel").open=true;document.getElementById("towerAttempt").click()');
     await until(()=>evaluate('!document.getElementById("towerFight").hidden && document.getElementById("towerAttempt").disabled'),"tower attempt rendered");
     assert.ok(await evaluate('document.getElementById("towerLiveBoard").checkVisibility() && document.querySelectorAll("#towerLiveBoard [data-role-glyph]").length===14 && document.getElementById("towerLiveBoard").dataset.floor==="1"'));
+    assert.ok(await evaluate(`(()=>{
+      const tower=document.querySelector("#towerLiveBoard"),room=tower.closest(".tower-room"),
+        arena=document.getElementById("arenaLiveBoard");
+      if(!room || !room.checkVisibility() || arena.closest(".tower-room")) return false;
+      const style=getComputedStyle(room);
+      const towerTile=tower.querySelector(".arena-replay-tile:not([style]),.arena-replay-tile[style='']");
+      return style.backgroundImage!=="none" && Number.parseFloat(style.paddingLeft)>0
+        && room.getBoundingClientRect().right<=innerWidth+1
+        && (!towerTile || getComputedStyle(towerTile).fill==="rgb(67, 63, 54)" ||
+            getComputedStyle(towerTile).fill==="rgb(52, 48, 41)");
+    })()`),"Tower has a visible masonry room frame on desktop and phone; Arena is unchanged");
     const expectedTower=await evaluate(`(async()=>{const {resolveTower}=await import("/play/endless-tower.mjs");return resolveTower(JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).tower.run).outcome;})()`);
     await evaluate(`Date.now=()=>${fixedNow+35000}`);
     await until(()=>evaluate('Number(document.getElementById("towerLiveBoard").dataset.frame)>0'),"Tower board advances on the saved floor clock");

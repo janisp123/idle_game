@@ -44,6 +44,9 @@ def save(request):
     owner = request.user.pk
     context = session_context(request)
     if request.method == "GET":
+        if getattr(settings, "VIGIL_WORLD_BOSS", False):
+            from .world_boss import credit_defeated_rewards
+            credit_defeated_rewards(owner)
         record = PlayerSave.objects.filter(owner_id=owner).first()
         return JsonResponse({"context": context, "revision": record.revision if record else 0,
                              "snapshot": record.snapshot if record else None})

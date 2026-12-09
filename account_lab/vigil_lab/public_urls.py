@@ -6,7 +6,10 @@ from django.urls import include, path, re_path
 from . import leaderboard, views
 from .pilot_urls import build_identity, health
 
+from .world_boss import VIEW_PATH, world_boss
+
 urlpatterns = [
+    path(VIEW_PATH.lstrip("/"), world_boss),
     path("", views.guest_play),
     path("accounts/signup/", SignupView.as_view(template_name="vigil_lab/protected_signup.html"), name="account_signup"),
     path("accounts/login/", LoginView.as_view(template_name="vigil_lab/login.html"), name="account_login"),
