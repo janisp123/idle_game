@@ -8,7 +8,7 @@
 **Spec:** [WORLD-EVENT-CLOCK-001](../specs/2026-12-09-world-event-clock-design.md)
 
 ## Global constraints
-- One attempt per account per server window; exactly 28 elapsed hours, anchored in UTC and displayed locally.
+- One attempt per account per server window; exactly 28 elapsed hours, anchored in UTC. Both personal Raid Bosses and World Bosses display remaining minutes, rounded up, never a clock time. Keep personal raid timings unchanged.
 - Preserve all historical attempts, current HP, contributions and unclaimed rewards; respawn only after defeat and at the next window.
 - Keep the 500-coin positive-damage payout, stat rules, and other features unchanged. Disabled by default; no live writes in this PR.
 
@@ -33,5 +33,5 @@
 - [ ] Add a bounded, idempotent management command for approved VPS scheduling. Lock the event row first, then its spawn when checking/advancing; APIs use matching lock order. Derive respawn identity from the first scheduled boundary at/after defeat (strictly after for defeat exactly on a boundary); advance only once when eligible, without backfilling empty fights. Re-check unpaid credits inside the existing account lock before creating grants. Rerun PostgreSQL lane and commit.
 
 ### 4. Player-facing countdown and release checks
-- [ ] Add browser smoke cases for logged-in stale tab, next reset display across time zones/DST, one attempt after boundary, and retained HP/reward state. Update `site/play/world-boss-view.mjs` and corresponding text in `site/play/index.html` to show the server countdown and label it as next attempt; only a time/time-zone display conversion happens locally.
+- [ ] Add one shared `minutesUntil(deadlineMs, nowMs)` for both raid views. Test 60,001 ms → 2 min, 60,000 ms → 1 min, 1 ms → 1 min, and elapsed → 0. No clock time or zone conversion. Replace `Resets at … local time` in `site/play/world-boss-view.mjs` with `Next attempt in N min`; use the personal raid’s existing cooldown deadline with the same formatter, without changing its duration or eligibility. Test that cooldown labels update and a World Boss status is refreshed at zero rather than enabling a client-side attempt. Reuse stale-tab, HP/reward, and mobile checks.
 - [ ] Rehearse guarded migration first with clock disabled, verify current client and legacy path, then pin an anchor at the next legacy reset. Verify rollback disables POST rather than launching a legacy writer on rolling-window records. Update the changelog/checkpoint with exact results and run existing required workflows; request separate protected rollout approval. Do not merge or deploy under this plan approval alone.

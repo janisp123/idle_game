@@ -2,7 +2,7 @@
 
 ## 2026-12-09 — WORLD-EVENT-CLOCK-001 STARTED (dot)
 
-Record the [28-hour world-event design](superpowers/specs/2026-12-09-world-event-clock-design.md) on `dot/vigil-world-event-clock`. The owner selected resetting attempts without resetting unfinished boss HP. Current server eligibility uses midnight UTC. Design approval is next; no code, migration, or deployment at this checkpoint.
+Record the [28-hour world-event design](superpowers/specs/2026-12-09-world-event-clock-design.md) on `dot/vigil-world-event-clock`. The owner selected resetting attempts without resetting unfinished boss HP. Current World Boss eligibility uses midnight UTC. Owner clarified that both Raid Boss and World Boss timers use remaining minutes, not clock times. Personal raid timing stays unchanged. No code, migration or deployment at this checkpoint.
 
 ## 2026-12-09 — SHARED-BOARD-FIRST-001 (dot)
 
