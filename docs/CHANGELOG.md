@@ -1354,3 +1354,7 @@ STABILIZATION-001 STARTED (Owner 2026-11-28): #231 merged 9624c14; final head 25
 ## 2026-11-30 — MEMORY-001 STARTED (chat)
 
 Owner approved shared memory upgrade; baseline c28ec9531aa26d978d0ce02d2f76e8ebea6ec201. Documentation-only candidate; corrected current PR pointers using GitHub metadata, previous checkpoint retained at exact revision. No game code, data or release changes. Tests NOT RUN at start.
+
+### 2026-12-10 · App footer credit — LOCAL VERIFIED (not released)
+
+The app credit uses paegle.dev · 2026. A phone-sized browser verified the link opens separately without a referrer. No publication.
