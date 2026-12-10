@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-10 — Vigil browser security policy (dot)
+
+Prepare a staged HTML-only Content Security Policy. The first policy restricts framing, base URLs, plug-ins and form destinations. Script restrictions are report-only without collecting reports; the same-origin game iframe and Turnstile must remain functional. No account data, schema, game rules or release settings changed. Before approval for a live rollout, verify guest and account pages, signup, sign-in, save/reload and sign-out in isolated desktop and mobile browsers. Script enforcement is a separate follow-up after the game import map is covered.
+
 ## 2026-12-09 — CLAN-MANAGE-001 ROLLOUT PREPARATION (dot)
 
 Default the new management controls and server writes to off for first cutover. Active bans remain enforced during automatic joins and application approval even when management is off. Verified disabled direct actions and visible controls, and enabled leader actions, with synthetic accounts only. No live change.

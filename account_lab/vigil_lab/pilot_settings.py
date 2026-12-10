@@ -13,6 +13,7 @@ if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 12 or len(DB_PASSWORD) < 24:
 if SECRET_KEY == DB_PASSWORD:
     raise RuntimeError("Owner pilot secrets must be distinct.")
 DEBUG = False
+MIDDLEWARE = ["vigil_lab.browser_policy.BrowserPolicy", *MIDDLEWARE]  # noqa: F405
 ALLOWED_HOSTS = [HOST]
 CSRF_TRUSTED_ORIGINS = ["https://" + HOST]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
