@@ -1,21 +1,7 @@
 name: Idle Game website
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "site/**"
-      - "tools/check_pages_site.py"
-      - "tools/test_arena_only.mjs"
-      - "tools/test_group_endgame.mjs"
-      - "tools/test_game_engine.mjs"
-      - "tools/test_game_ui.mjs"
-      - "tools/browser-smoke.mjs"
-      - "tools/test_combat_art.mjs"
-      - "tools/combat-simulator.mjs"
-      - "tools/test_combat_simulator.mjs"
-      - ".github/workflows/pages.yml"
-      - ".github/workflows/website-validation.yml"
+  # Run on main only after the owner separately approves publication.
   workflow_dispatch:
 
 permissions:
@@ -27,7 +13,7 @@ jobs:
 
   deploy:
     name: Publish to GitHub Pages
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-latest
     permissions:
@@ -60,7 +46,7 @@ jobs:
   notify-release:
     name: Notify owner of published game
     needs: deploy
-    if: ${{ needs.deploy.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ needs.deploy.result == 'success' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
