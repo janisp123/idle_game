@@ -1,5 +1,12 @@
 # Changelog and task handoffs
 
+## 2026-12-11 — VIGIL-STARTUP-LOADING-001 STARTED (dot)
+
+Owner approved a local candidate only. Reproduce signed-in startup with a saved account; show loading until controls are ready, then resume always-on combat. Keep offline settlement and rewards unchanged. No deployment.
+
+The signed-in shell shows loading until the iframe has restored and rendered the account save. Online combat starts after reveal, without moving offline settlement or rewards. The five disposable account-browser journeys passed, including a mobile-sized test with a delayed restore, pre-reveal combat gate and Retry. Timing in that synthetic path was about 2.3 seconds including 1 second of intentional holds, not a production benchmark. No merge or deployment.
+
+
 ## 2026-12-09 — CLAN-MANAGE-001 ROLLOUT PREPARATION (dot)
 
 Default the new management controls and server writes to off for first cutover. Active bans remain enforced during automatic joins and application approval even when management is off. Verified disabled direct actions and visible controls, and enabled leader actions, with synthetic accounts only. No live change.

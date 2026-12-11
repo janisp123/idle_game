@@ -22,7 +22,11 @@ import {preferenceUnlockAt} from "./arena-preferences.mjs";
 const accountLab=window.parent!==window&&location.pathname==="/lab-game/index.html";
 if(accountLab) document.querySelector(".manager-top").hidden=true;
 const managerStorage=accountLab?sessionStorage:localStorage;
-const guestPlay=accountLab&&new URLSearchParams(location.search).get("mode")==="guest";
+const params=new URLSearchParams(location.search);
+const guestPlay=accountLab&&params.get("mode")==="guest";
+// A versioned opt-in keeps older account shells and stand-alone play working.
+const signedInStartup=accountLab&&!guestPlay&&params.get("startup")==="ready-v1";
+let liveReady=!signedInStartup;
 const saveKey=guestPlay?GUEST_SAVE_KEY:MANAGER_SAVE_KEY;
 const savedLabel=guestPlay?"Guest progress · not saved to an account":"Saved locally";
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB");
@@ -84,7 +88,7 @@ function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; 
  $("towerStop").hidden=!run||run.autoClimb===undefined;
  $("towerStop").disabled=run?.autoClimb!==true;
  $("towerStop").textContent=run?.autoClimb===false?"Stopping after this floor":"Stop after this floor";
- towerView.render(run,state.settledAtMs);}
+ if(liveReady)towerView.render(run,state.settledAtMs);}
 function renderPlanning(mode){
  const run=mode==="raid"?state.raidRun:mode==="tower"?towerProgress(state).run:null;
  const session=mode==="arena"?state.combatSession:run?.frozen;
@@ -115,14 +119,19 @@ function render(){
  const hideArena=mode!=="arena";
  $("battleFighters").hidden=hideArena;$("arenaRosters").hidden=hideArena;$("arenaNext").hidden=hideArena;
  $("worldBossFight").hidden=mode!=="world";
- if(mode==="arena")arenaView.render(state);
- raidView.render(state,worldView.blocking());renderTower();worldView.renderControls();renderPlanning(mode);
+ if(liveReady){
+  if(mode==="arena")arenaView.render(state);
+  raidView.render(state,worldView.blocking());renderPlanning(mode);
+ }
+ renderTower();worldView.renderControls();
  $("alphaCoins").disabled=Boolean(state.raidRun||towerProgress(state).run);$("alphaMaxStats").disabled=Boolean(state.raidRun||towerProgress(state).run);
  for(const b of document.querySelectorAll("#raceChoice button[data-choice],#mainClassChoice button[data-choice],#specialClassChoice button[data-choice]"))b.disabled=Boolean(state.raidRun||towerProgress(state).run||b.dataset.locked==="true");
  $("alphaSpeed").setAttribute("aria-pressed",String(clock?.speed===10));
 }
 function lock(fn){return navigator.locks?.request?navigator.locks.request(saveKey,fn):Promise.resolve().then(fn);}
-function enqueue(fn){chain=chain.then(()=>lock(fn)).catch(err=>{text("saveStatus","Progress not saved");text("migrationNotice",String(err.message??err));$("migrationNotice").hidden=false;lastVisible=false;});return chain;}
+function enqueue(fn){chain=chain.then(()=>lock(fn)).catch(err=>{text("saveStatus","Progress not saved");text("migrationNotice",String(err.message??err));$("migrationNotice").hidden=false;lastVisible=false;
+ if(signedInStartup&&!$("saveStatus").hasAttribute("data-game-ready"))window.parent.postMessage("vigil:account-game-load-failed",window.location.origin);
+ });return chain;}
 // A single localStorage value is the commit boundary for progress and test time.
 // Older v2 saves may have a separate clock; read it only when no embedded clock exists.
 function savedClock(raw){
@@ -156,7 +165,7 @@ function commit(out,entry=false,newClock=clock){
  text("saveStatus",savedLabel);return true;
 }
 function settleForAction(){return lastVisible&&document.visibilityState!=="hidden"?settleArenaLive(state,now()):enterArena(state,now());}
-function choose(action){enqueue(()=>{if(!state||blocked)return;if(!lastVisible){if(!commit(enterArena(state,now()),true))return;}const out=action(state,now());if(commit(out))lastVisible=document.visibilityState!=="hidden";});}
+function choose(action){enqueue(()=>{if(!liveReady||!state||blocked)return;if(!lastVisible){if(!commit(enterArena(state,now()),true))return;}const out=action(state,now());if(commit(out))lastVisible=document.visibilityState!=="hidden";});}
 $("alphaTools").hidden=accountLab||!ALPHA_TOOLS_ENABLED;
 function alpha(fn,description){if(accountLab)return;enqueue(()=>{if(!state||blocked)return;const base=settleForAction();if(!commit(base))return;const out=fn(state);if(commit(out,Boolean(out.entry),out.clock??clock))text("alphaStatus",description);});}
 $("alphaCoins").addEventListener("click",()=>alpha(s=>{const r=alphaGrantCoins(s,s.settledAtMs);return {state:r.state};},"Test credit added."));
@@ -164,7 +173,17 @@ $("alphaMaxStats").addEventListener("click",()=>alpha(s=>{return alphaMaxStats(s
 $("alphaDay").addEventListener("click",()=>alpha(s=>{const c=advanceAlphaClock(clock,Date.now(),ALPHA_DAY_MS);return {...enterArena(s,alphaTime(c,Date.now())),clock:c,entry:true};},"24 hours simulated."));
 $("alphaSpeed").addEventListener("click",()=>alpha(s=>({state:s,clock:setAlphaSpeed(clock,Date.now(),clock?.speed===10?1:10)}),"Test speed changed."));
 $("alphaReset").addEventListener("click",()=>{if(!accountLab&&confirm("Reset this manager save?"))enqueue(()=>{stored=managerStorage.getItem(saveKey);blocked=false;editor.reset();arenaView.reset();const t=Date.now();commit(enterArena(newArenaManager(t,true),t),false,null);});});
-function tick(){if(document.visibilityState==="hidden"){lastVisible=false;return;}enqueue(()=>{if(!state||blocked)return;const out=settleForAction();if(commit(out,!lastVisible))lastVisible=!out.raidInterrupted;});}
+function tick(){if(!liveReady)return;if(document.visibilityState==="hidden"){lastVisible=false;return;}enqueue(()=>{if(!state||blocked)return;const out=settleForAction();if(commit(out,!lastVisible))lastVisible=!out.raidInterrupted;});}
+if(signedInStartup)window.addEventListener("message",event=>{
+ if(liveReady||event.source!==window.parent||event.origin!==window.location.origin||
+    event.data!=="vigil:account-game-visible"||$("saveStatus").dataset.gameReady!=="true")return;
+ // Allow the newly revealed frame to paint and accept input before running combat.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(liveReady)return;
+  liveReady=true;
+  $("saveStatus").dataset.liveReady="true";
+ }));
+});
 document.addEventListener("visibilitychange",()=>{lastVisible=false;if(document.visibilityState!=="hidden")tick();});
 window.addEventListener("pagehide",()=>{lastVisible=false;});
 window.addEventListener("storage",e=>{if(e.key===saveKey){lastVisible=false;}});
