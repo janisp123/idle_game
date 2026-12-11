@@ -49,6 +49,21 @@ if (clanPresence) {
   document.addEventListener("visibilitychange", reportClanPresence);
 }
 const guestChoice = document.querySelector("#guestSaveChoice");
+const startupPanel = document.querySelector("#gameStartup");
+const startupStatus = document.querySelector("#gameStartupStatus");
+const startupRetry = document.querySelector("#gameStartupRetry");
+let loadWatch;
+function showStartupFailure() {
+  clearTimeout(loadWatch);
+  if (!startupPanel || !game.hidden) return;
+  startupStatus.textContent = "The game couldn’t finish loading. Try again.";
+  startupRetry.hidden = false;
+}
+function watchStartup() {
+  clearTimeout(loadWatch);
+  loadWatch = setTimeout(showStartupFailure, 20000);
+}
+watchStartup();
 let context, revision, acknowledged, timer, adoptedGuest, frozen = false;
 let queue = Promise.resolve();
 let startup, signingOut = false;
@@ -135,6 +150,7 @@ if (nameForm) {
 
 function enqueue(fn) {
   queue = queue.then(fn).catch(error => {
+    if (game.hidden) showStartupFailure();
     status.textContent = error.message;
     alert.textContent = error.message;
     alert.hidden = false;
@@ -167,12 +183,20 @@ function syncAtGameReady() {
   startup.queued = true;
   clearTimeout(startup.timeout);
   startup.resolve(true);
+  clearTimeout(loadWatch);
+  game.hidden = false;
+  game.inert = Boolean(frozen || signingOut);
+  if (startupPanel) startupPanel.hidden = true;
+  save.disabled = Boolean(frozen || signingOut);
+  game.contentWindow.postMessage("vigil:account-game-visible", window.location.origin);
   enqueue(upload);
 }
 
 window.addEventListener("message", event => {
   if (event.origin === window.location.origin && event.source === game.contentWindow
       && event.data === "vigil:account-game-ready") syncAtGameReady();
+  else if (event.origin === window.location.origin && event.source === game.contentWindow
+           && event.data === "vigil:account-game-load-failed") showStartupFailure();
 });
 game.addEventListener("load", syncAtGameReady);
 game.addEventListener("vigil:raid-started", () => {
@@ -229,7 +253,7 @@ logout.addEventListener("submit", event => {
       sessionStorage.removeItem(MANAGER_SAVE_KEY);
       logout.submit();
     } finally {
-      if (!frozen && !signingOut) game.inert = false;
+      if (!frozen && !signingOut) game.inert = game.hidden;
     }
   });
 });
@@ -242,9 +266,13 @@ function startGame(raw, remoteSnapshot) {
     startup.resolve = resolve;
     startup.timeout = setTimeout(() => resolve(false), 15000);
   });
-  game.src = "/lab-game/index.html";
-  game.hidden = false;
-  save.disabled = false;
+  if (startupPanel) {
+    startupPanel.hidden = false;
+    startupStatus.textContent = "Applying your offline progress…";
+    startupRetry.hidden = true;
+  }
+  watchStartup();
+  game.src = "/lab-game/index.html?startup=ready-v1";
   status.textContent = "Applying offline progress…";
   timer = setInterval(() => enqueue(upload), 15000);
 }
@@ -266,6 +294,8 @@ enqueue(async () => {
     return;
   }
   status.textContent = "Choose whether to keep the guest run in this account.";
+  clearTimeout(loadWatch);
+  if (startupPanel) startupPanel.hidden = true;
   guestChoice.hidden = false;
   guestChoice.addEventListener("click", event => {
     const choice = event.target.closest("button[data-guest-choice]")?.dataset.guestChoice;

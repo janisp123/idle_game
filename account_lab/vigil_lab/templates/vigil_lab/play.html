@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101b28">
   <title>The Long Vigil — Play</title>
   <link rel="icon" href="/lab-game/vigil-crest.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/lab-game/account-shell.css?v=discord-icon-001">
+  <link rel="stylesheet" href="/lab-game/account-shell.css?v=startup-ready-001">
 </head>
 <body class="vigil-shell">
   <header class="vigil-bar">
@@ -66,7 +66,13 @@
     <p>Hide the reminder for 24 hours on this browser, or close it for this sign-in.</p>
     <form method="dialog"><button value="snooze">Hide for 24 hours</button> <button value="close" autofocus>Close</button></form>
   </dialog>
-  <iframe id="game" title="The Long Vigil game" hidden></iframe>
-  <script type="module" src="/account-lab/client.mjs"></script>
+  <section id="gameStartup" class="vigil-startup" aria-labelledby="gameStartupTitle">
+    <h2 id="gameStartupTitle">Loading The Long Vigil</h2>
+    <p id="gameStartupStatus" role="status">Getting your game ready…</p>
+    <a id="gameStartupRetry" href="" hidden>Retry</a>
+    <noscript><p>Enable JavaScript and reload to play.</p></noscript>
+  </section>
+  <iframe id="game" title="The Long Vigil game" hidden inert></iframe>
+  <script type="module" src="/account-lab/client.mjs?v=startup-ready-001"></script>
 </body>
 </html>

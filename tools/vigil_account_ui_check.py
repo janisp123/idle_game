@@ -187,6 +187,95 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(phone.locator("#signInRules")).not_to_be_visible()
             browser.close()
 
+    def test_signed_in_startup_waits_to_show_and_play(self):
+        player = account("startup@example.test")
+        self.client.force_login(player)
+        with sync_playwright() as runtime:
+            kwargs = {"headless": True}
+            if os.environ.get("CHROMIUM_PATH"):
+                kwargs["executable_path"] = os.environ["CHROMIUM_PATH"]
+            browser = runtime.chromium.launch(**kwargs)
+            context = browser.new_context(**runtime.devices["Pixel 7"])
+            cookies = [{"name": c.key, "value": c.value, "url": self.live_server_url}
+                       for c in self.client.cookies.values()]
+            context.add_cookies(cookies)
+            page = context.new_page()
+            page.goto(self.live_server_url + "/account-lab/")
+            expect(page.locator("#game")).to_be_visible(timeout=20000)
+            reminder = page.locator("#signInRules")
+            if reminder.is_visible():
+                reminder.get_by_role("button", name="Close", exact=True).click()
+            expect(page.locator("#accountStatus")).to_contain_text("Saved to account", timeout=20000)
+            existing = page.evaluate("fetch('/api/save/').then(r=>r.json())")
+            self.assertGreater(existing["revision"], 0)
+
+            # Hold the GET on the next visit while Playwright continues to process the page.
+            held = []
+            page.route("**/api/save/", lambda route: held.append(route)
+                       if route.request.method == "GET" else route.continue_())
+            page.add_init_script("""(() => {
+                if (new URLSearchParams(location.search).get("startup") === "ready-v1")
+                    window.addEventListener("message", function hold(e) {
+                        if (e.source === parent && e.data === "vigil:account-game-visible" &&
+                            !window.releaseStartupForTest) e.stopImmediatePropagation();
+                    }, true);
+            })()""")
+            page.reload(wait_until="domcontentloaded")
+            expect(page.locator("#gameStartup")).to_be_visible(timeout=5000)
+            expect(page.locator("#game")).not_to_be_visible()
+            expect(page.locator("#game")).to_have_attribute("inert", "")
+            expect(page.locator("#saveAccount")).to_be_disabled()
+            for _ in range(40):
+                if held:
+                    break
+                page.wait_for_timeout(25)
+            self.assertEqual(len(held), 1)
+            page.wait_for_timeout(400)
+            held[0].continue_()
+
+            frame = page.frame_locator("#game")
+            expect(page.locator("#gameStartup")).not_to_be_visible(timeout=20000)
+            expect(page.locator("#game")).to_be_visible()
+            expect(page.locator("#game")).not_to_have_attribute("inert", "")
+            expect(frame.locator("#saveStatus")).to_have_attribute("data-game-ready", "true")
+            # Wait across a scheduled tick with the reveal signal withheld.
+            # Offline settlement is already saved; online ticks/playback must not change it.
+            startup_save = page.evaluate("sessionStorage.getItem('idle-game-manager-v2')")
+            settled_at = json.loads(startup_save)["settledAtMs"]
+            self.assertGreaterEqual(settled_at, existing["snapshot"]["settledAtMs"])
+            page.wait_for_timeout(600)
+            self.assertEqual(page.evaluate("sessionStorage.getItem('idle-game-manager-v2')"), startup_save)
+            expect(frame.locator("#saveStatus")).not_to_have_attribute("data-live-ready", "true")
+            expect(frame.locator("#arenaPlayers button[data-arena-character]")).to_have_count(0)
+            page.locator("#game").evaluate("""el => {
+                el.contentWindow.releaseStartupForTest = true;
+                el.contentWindow.postMessage("vigil:account-game-visible", location.origin);
+            }""")
+            expect(frame.locator("#saveStatus")).to_have_attribute("data-live-ready", "true")
+            page.wait_for_function(
+                "(before) => JSON.parse(sessionStorage.getItem('idle-game-manager-v2')).settledAtMs > before",
+                arg=settled_at,
+            )
+            print("Startup browser fixture: ready in %.0f ms (includes 400 ms save hold and 600 ms gate hold)"
+                  % page.evaluate("performance.now()"))
+            expect(frame.locator('#arenaPlayers button[data-arena-character="1"]')).to_be_visible()
+            frame.locator('#arenaPlayers button[data-arena-character="1"]').click()
+            expect(frame.locator("#arenaFighterDialog")).to_be_visible()
+            expect(page.locator("#accountStatus")).to_contain_text("Saved to account", timeout=20000)
+
+            # A failed restore shows a real retry without exposing the iframe.
+            page.unroute("**/api/save/")
+            page.route("**/api/save/", lambda route: route.fulfill(status=503, body="Unavailable"))
+            page.reload(wait_until="domcontentloaded")
+            expect(page.locator("#gameStartup")).to_be_visible()
+            expect(page.get_by_role("link", name="Retry")).to_be_visible(timeout=5000)
+            expect(page.locator("#game")).not_to_be_visible()
+            page.unroute("**/api/save/")
+            page.get_by_role("link", name="Retry").click()
+            expect(page.locator("#gameStartup")).not_to_be_visible(timeout=20000)
+            expect(page.locator("#game")).to_be_visible()
+            browser.close()
+
 
 from django.test import override_settings
 from django.conf import settings
