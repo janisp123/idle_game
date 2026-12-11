@@ -6,7 +6,7 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
-- **VIGIL-STARTUP-LOADING-001 — TODO.** Show a loading screen as soon as the game opens so slow startup does not look frozen. Block gameplay input until the first usable screen has rendered and its controls can respond. Measure time to interaction and test on a throttled mobile load; on startup failure, show a clear retry rather than getting stuck. **Added by:** Dot. **Requested by:** Owner. **Implemented by:** Not yet.
+- **VIGIL-STARTUP-LOADING-001 — TODO.** Show a loading screen as soon as the game opens so slow startup does not look frozen. Block gameplay input until the first usable screen has rendered and its controls can respond. Measure time to interaction and test on a throttled mobile load; on startup failure, show a clear retry rather than getting stuck. Reproduce signed-in startup with an existing save: Janis reports auto-fight does not start after login and suspects fight animations compete with startup. Verify the order of save restore, first usable render, and fight simulation and playback before assuming a cause. Do not start automatic fight playback while loading; once ready, honor the saved auto-fight setting without duplicate starts or changes to offline rewards. **Added by:** Dot. **Requested by:** Owner. **Implemented by:** Not yet.
 
 - **FIGHTER-RACE-XP-001 (IN REVIEW):** [PR #293](https://github.com/janisp123/idle_game/pull/293) keeps a fighter’s race level/XP separate from other races in the same slot. Preserve the existing level on the current race; keep existing class mastery and gear. Fighting continues to unlock roster slots, not race-level choices. **Requested by:** Owner. **Implemented by:** Draft only.
 
