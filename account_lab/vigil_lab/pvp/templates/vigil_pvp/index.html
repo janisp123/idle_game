@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Long Vigil · Test PvP</title>
+  <style>
+    :root{color-scheme:dark;font:16px/1.5 system-ui;color:#eee8dd;background:#151419}
+    body{margin:0;padding:24px 12px}
+    main{max-width:34rem;margin:auto;padding:clamp(16px,5vw,28px);background:#222126;border:1px solid #6f6356;border-radius:6px}
+    h1{margin:.25rem 0;color:#d7b87b;font:2rem Georgia,serif}
+    small{color:#d7b87b;font-weight:650;letter-spacing:.08em}
+    p{margin:1rem 0;overflow-wrap:anywhere}button,a{color:inherit}
+    button{min-height:44px;background:#3a2b31;color:#f2e7d6;border:1px solid #9a7f62;border-radius:4px;padding:.45rem 1rem;font:inherit;cursor:pointer}
+    button:focus-visible,a:focus-visible{outline:2px solid #d7b87b;outline-offset:3px}
+    .actions{display:flex;gap:.5rem;flex-wrap:wrap}
+  </style>
+</head>
+<body>
+<main>
+ <small>THE LONG VIGIL · DISPOSABLE TEST</small>
+ <h1>Casual PvP</h1>
+ <p>Join to fight another waiting player. No bots, rewards, or changes to your save.</p>
+ <form id="match-controls">{% csrf_token %}
+  <p id="match-status" role="status">Checking queue…</p>
+  <div class="actions">
+   <button id="join-pvp" type="button" hidden>Join PvP</button>
+   <button id="leave-pvp" type="button" hidden>Leave queue</button>
+   <button id="again-pvp" type="button" hidden>Play again</button>
+  </div>
+ </form>
+ <p><a href="/account-lab/">Back to game</a></p>
+</main>
+<script>
+(() => {
+ const byId = id => document.getElementById(id);
+ const join = byId("join-pvp"), leave = byId("leave-pvp"), again = byId("again-pvp");
+ const output = byId("match-status"), url = "/api/pvp/queue/";
+ const matchId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+ const csrf = byId("match-controls").elements.csrfmiddlewaretoken.value;
+ let busy=false, latest=null, resultId=null;
+ async function call(path, method="GET") {
+   const r=await fetch(path,{method,credentials:"same-origin",cache:"no-store",
+     headers:method==="GET"?{}:{"X-CSRFToken":csrf}});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok) {
+     if(d.error==="save_before_joining") throw Error("Save your Battle Group before joining.");
+     throw Error("PvP is unavailable right now.");
+   }
+   return d;
+ }
+ function show(message, canJoin=false, canLeave=false, canAgain=false) {
+   output.textContent=message;
+   join.hidden=!canJoin; leave.hidden=!canLeave; again.hidden=!canAgain;
+ }
+ async function refresh() {
+   const state=await call(url);
+   const prev=latest; latest=state.state; resultId=null;
+   if(state.state==="not_queued") {
+     show(prev==="waiting"?"The queue expired. Join again to keep looking.":"Ready to join.",true);
+   } else if(state.state==="waiting") {
+     show("Waiting for another player…",false,true);
+   } else if(state.state==="matched" && matchId.test(state.match)) {
+     const info=await call("/api/pvp/match/"+state.match+"/");
+     if(info.state==="finished" && ["victory","defeat","double_death"].includes(info.outcome)) {
+       resultId=state.match;
+       const result={victory:"Win",defeat:"Loss",double_death:"Draw"}[info.outcome];
+       show(result+" · "+info.rounds+" rounds",false,false,true);
+     } else if(info.state==="unavailable") {
+       show("Could not finish this battle. No progress changed.");
+     } else show("Opponent found. Resolving battle…");
+   } else show("PvP is unavailable right now.");
+ }
+ async function work(operation, showError=false) {
+   if(busy) return;
+   busy=true;
+   for(const button of [join,leave,again])button.disabled=true;
+   try {await operation(); await refresh();}
+   catch(e){if(showError || latest===null) output.textContent=e.message;}
+   finally {for(const button of [join,leave,again])button.disabled=false;busy=false;}
+ }
+ join.addEventListener("click",()=>work(()=>call(url,"POST"),true));
+ leave.addEventListener("click",()=>work(async()=>{await call(url,"DELETE");latest=null;},true));
+ again.addEventListener("click",()=>work(async()=>{
+   const id=resultId;
+   if(!id)return;
+   await call("/api/pvp/match/"+id+"/ack/","POST");
+   resultId=null;
+   await call(url,"POST");
+ },true));
+ work(async()=>{},true);
+ setInterval(()=>{if(document.visibilityState==="visible")work(async()=>{});},2500);
+})();
+</script>
+</body>
+</html>
