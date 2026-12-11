@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-11 — VIGIL-STARTUP-LOADING-001 RELEASED (dot)
+
+[PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Owner approved deployment separately after merge. The signed receipt and independent public HTTPS checks matched app build `bc48cc157637069282e4925078956ff456b405ff` and asset revision `ee3eb7e0064e5aed4632c34d0f5e50a96e3bda1a` at 13:03 Riga. No migration. The delayed signed-in restore, Retry, and online combat gate were tested with disposable accounts; no live startup time was measured.
+
 ## 2026-12-11 — VIGIL-STARTUP-LOADING-001 STARTED (dot)
 
 Owner approved a local candidate only. Reproduce signed-in startup with a saved account; show loading until controls are ready, then resume always-on combat. Keep offline settlement and rewards unchanged. No deployment.
