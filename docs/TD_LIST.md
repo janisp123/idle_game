@@ -1,19 +1,18 @@
 # Active project tasks
 
-## Current index — 2026-12-06
+## Current index — 2026-12-11
 
 This is the canonical Idle Game to-do list on GitHub `main`. See the [production game](https://idlegame.paegle.dev/) and [checkpoint](WORK_CHECKPOINT.md). [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not the public account service. PRs hold evidence and implementation details; they are not competing backlogs.
 
 ### Active, in priority order
 
-- **FIGHTER-RACE-XP-001 (IN REVIEW):** [PR #293](https://github.com/janisp123/idle_game/pull/293) keeps a fighter’s race level/XP separate from other races in the same slot. Preserve the existing level on the current race; keep existing class mastery and gear. Fighting continues to unlock roster slots, not race-level choices. **Requested by:** Owner. **Implemented by:** Draft only.
-
 - **FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) implements stance at fighter level 5 and main class at fighter level 10. Specialization stays at 30; Fighting still unlocks roster slots, not these choices. Verify the public VPS separately from the static alpha. **Requested by:** Owner. **Implemented by:** Dot in #291.
 
-1. **VIGIL-PUBLIC-NAME-001 — BLOCKED on live release.** [PR #281](https://github.com/janisp123/idle_game/pull/281) remains a draft. One case-insensitive unique public name per account, with a basic profanity check; reuse it for clan activity without asking again. The exact feature and interruption recovery passed in disposable checks. The production database rollout is not live. **Next:** finish the one-time encrypted off-server backup and scoped additive-migration setup, then verify the name feature and unchanged existing saves on VPS HTTPS. Keep routine additive releases automated after enrollment. VPS/security changes, destructive database changes and manual recovery remain separate administrative work. **Added by:** Owner. **Implemented by:** Draft only.
-2. **VIGIL-PRESENCE-001 — IN_REVIEW.** [PR #271](https://github.com/janisp123/idle_game/pull/271) is open and not live. Show one aggregate online count under Account, deduplicated across devices; do not show names or emails. **Next:** resolve the guest-to-account save handoff found during browser testing and verify before release. **Added by:** Owner. **Implemented by:** Candidate only.
-3. **VIGIL-PVP-001 / VIGIL-LEADERBOARD-001 — IN_REVIEW / TODO.** [PR #272](https://github.com/janisp123/idle_game/pull/272) has a disposable real-player PvP candidate; no bots or forced pairing if nobody is waiting. PvP and separate PvP-wins and highest-character-level leaderboards are not verified live. **Next:** review live rollout dependencies and verify rankings use public player names, never emails. **Added by:** Owner. **Implemented by:** Candidate only; no verified live rollout.
-4. **VIGIL-CLAN-INACTIVITY-001 — TODO, not enabled.** The clan setting exists; automated seven-day inactivity cleanup has not been enabled on the VPS. The current clan directory, member lists, and applications do not depend on it. Do not treat the setting as an active cleanup job. **Added by:** Owner. **Implemented by:** Timer not deployed.
+1. **VIGIL-PRESENCE-001 — IN_REVIEW.** [PR #271](https://github.com/janisp123/idle_game/pull/271) is open and not live. Show one aggregate online count under Account, deduplicated across devices; do not show names or emails. **Next:** resolve the guest-to-account save handoff found during browser testing and verify before release. **Added by:** Owner. **Implemented by:** Candidate only.
+2. **VIGIL-PVP-001 / VIGIL-LEADERBOARD-001 — IN_REVIEW / TODO.** [PR #272](https://github.com/janisp123/idle_game/pull/272) has a disposable real-player PvP candidate; no bots or forced pairing if nobody is waiting. PvP and separate PvP-wins and highest-character-level leaderboards are not verified live. **Next:** review live rollout dependencies and verify rankings use public player names, never emails. **Added by:** Owner. **Implemented by:** Candidate only; no verified live rollout.
+3. **VIGIL-CLAN-INACTIVITY-001 — TODO, not enabled.** The clan setting exists; automated seven-day inactivity cleanup has not been enabled on the VPS. The current clan directory, member lists, and applications do not depend on it. Do not treat the setting as an active cleanup job. **Added by:** Owner. **Implemented by:** Timer not deployed.
+
+- **Arena readability — HOLD, draft only.** [PR #334](https://github.com/janisp123/idle_game/pull/334) is open and GitHub reports it cannot merge against current `main`. Do not select or merge this stale candidate automatically. If separately resumed, reconcile with current Arena code and recheck the new head before proposing integration.
 
 ### Separate maintenance
 
@@ -22,8 +21,13 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 ### Deferred by decision
 
 - **VIGIL-ROSTER-PACING-002:** [Saved XP-curve proposal](https://github.com/janisp123/idle_game/pull/275#issuecomment-7464311153). Keep faster alpha progression for now. No artificial timers or arena-win gates. Do not run further calibration or make game changes until reopened.
-- **Large-file VPS inbox:** optional. Keep GitHub as release source of truth; defer the separate Drive-to-VPS inbox until a transfer needs it. This is separate from the encrypted backup work in item 1.
+- **Large-file VPS inbox:** optional. Keep GitHub as release source of truth; defer the separate Drive-to-VPS inbox until a transfer needs it. This is separate from encrypted off-server backup and migration verification.
 - **Level-up notifications:** not requested for implementation; leave off.
+
+### Merged; standalone release evidence not rechecked here
+
+- **FIGHTER-RACE-XP-001 — MERGED.** [PR #293](https://github.com/janisp123/idle_game/pull/293) merged at `f15f91523dbb383ce8b7d0877b201c7f3674e6c6`. Preserve existing level/XP on the active race, keep class mastery and gear, and use independent progression when switching races. Fighting unlocks roster slots. Do not select the old implementation again. **Requested by:** Owner. **Implemented by:** Dot in #293.
+- **VIGIL-PUBLIC-NAME-001 — MERGED.** [PR #281](https://github.com/janisp123/idle_game/pull/281) merged at `64dbc1987576bc0c7f59d259e978e08822d6c77b`. One case-insensitive unique public name per account, with a basic profanity check; reuse the claim for clan activity. The candidate passed disposable checks. No new production database or feature-verification check was performed for this documentation reconciliation. Do not select the old draft or repeat migration setup from its historical instructions. **Added by:** Owner. **Implemented by:** Dot in #281.
 
 ### Verified shipped
 
