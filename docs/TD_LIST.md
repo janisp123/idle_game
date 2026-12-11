@@ -37,6 +37,10 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 Historical records below preserve prior decisions, not current work or release authority. If they conflict with the current index, use the index and verify the referenced PR.
 
+## PAGES-PIN-001 — STARTED (dot, 2026-12-05)
+
+Restore the GitHub Pages alpha publisher without changing the full-SHA action policy. Run 47517178546 passed site validation, but the pinned Pages composite internally invoked an unpinned upload action. Repair in a separate branch; hold merge so the exact currently reviewed VPS release tree stays unchanged until its cutover is verified.
+
 ## Existing backlog and historical context
 
 Current work is identified by the task ID and changelog entry on its remote branch or draft PR. Use the checkpoint for verified releases.

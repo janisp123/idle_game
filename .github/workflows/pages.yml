@@ -29,10 +29,25 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      # The upstream composite calls an unpinned action internally. Preserve its Pages
+      # artifact format without relaxing the repository's full-SHA action policy.
+      - name: Archive static website for Pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          unsupported="$(find -P site \( \! -type f \! -type d -o -type f -links +1 \) -print -quit)"
+          if [[ -n "$unsupported" ]]; then
+            echo "Pages source must contain only regular files and directories."
+            exit 1
+          fi
+          tar --directory site --exclude=.git --exclude=.github -cf "$RUNNER_TEMP/artifact.tar" .
       - name: Upload static website
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          path: "./site"
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
       # GitHub Pages can briefly fail to discover a just-uploaded artifact.
       # Give the Actions artifact index time to become visible before deployment.
       # If a run fails, start a NEW run; rerunning upload can create duplicate
