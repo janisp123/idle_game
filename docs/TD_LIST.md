@@ -6,8 +6,6 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
-- **VIGIL-STARTUP-LOADING-001 — TODO.** Show a loading screen as soon as the game opens so slow startup does not look frozen. Block gameplay input until the first usable screen has rendered and its controls can respond. Measure time to interaction and test on a throttled mobile load; on startup failure, show a clear retry rather than getting stuck. Reproduce signed-in startup with an existing save: The owner suspects fight processing competes with loading after login. Verify the order of save restore, first usable render, and fight simulation and playback before assuming a cause. Auto-fight is always on, with no toggle: defer online fights and their animations until the signed-in game is responsive, then start or resume automatically once. Preserve automatic offline fighting when players log off, along with existing offline progress and rewards. **Added by:** Dot. **Requested by:** Owner. **Implemented by:** Not yet.
-
 - **FIGHTER-RACE-XP-001 (IN REVIEW):** [PR #293](https://github.com/janisp123/idle_game/pull/293) keeps a fighter’s race level/XP separate from other races in the same slot. Preserve the existing level on the current race; keep existing class mastery and gear. Fighting continues to unlock roster slots, not race-level choices. **Requested by:** Owner. **Implemented by:** Draft only.
 
 - **FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) implements stance at fighter level 5 and main class at fighter level 10. Specialization stays at 30; Fighting still unlocks roster slots, not these choices. Verify the public VPS separately from the static alpha. **Requested by:** Owner. **Implemented by:** Dot in #291.
@@ -28,6 +26,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 - **Level-up notifications:** not requested for implementation; leave off.
 
 ### Verified shipped
+
+- **VIGIL-STARTUP-LOADING-001 — DONE (2026-12-11).** [PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Signed-in loading and Retry, online combat waits for readiness, offline settlement unchanged. Synthetic browser checks and exact public app/assets verified; no live performance benchmark. **Requested by:** Owner. **Implemented by:** Dot.
 
 - Public guest play and optional accounts ([#263](https://github.com/janisp123/idle_game/pull/263), [#264](https://github.com/janisp123/idle_game/pull/264)); verification email and sign-in confirmed by the owner. The earlier pilot save was verified PC-to-phone. Password recovery passed in a controlled test; do not label it a fresh public-account live recovery test.
 - Account controls and branded sharing ([#266](https://github.com/janisp123/idle_game/pull/266)–[#268](https://github.com/janisp123/idle_game/pull/268)); [immediate sync](https://github.com/janisp123/idle_game/pull/277), [panel order](https://github.com/janisp123/idle_game/pull/278), and [24-hour login reminder dismissal](https://github.com/janisp123/idle_game/pull/279).
