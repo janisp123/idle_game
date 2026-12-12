@@ -454,7 +454,7 @@ try{
     await advanceLive(fixedNow+liveBoutMs,fixedNow+2*liveBoutMs);
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));if(document.getElementById("saveStatus").textContent==="Progress not saved")throw Error(document.getElementById("migrationNotice").textContent);return s.combatSession.prizeCursor===2&&s.arenaOnly&&s.managerWork===undefined&&s.skills.hunting.xp===0&&Object.values(s.items).every(v=>v===0)&&s.skills.fighting.xp>0&&document.querySelectorAll(".battle-fighter").length===14;})()`),"manager combat only");
     const arena=await evaluate(`(()=>({phase:document.getElementById("battleFighters").dataset.phase,percent:document.getElementById("battleCalculation").value,environment:document.getElementById("arenaEnvironment").textContent,bars:document.querySelectorAll(".battle-fighter progress").length,players:document.getElementById("arenaPlayers").children.length,enemies:document.getElementById("arenaEnemies").children.length,icons:document.querySelectorAll(".arena-match svg").length,overflow:document.documentElement.scrollWidth-innerWidth}))()`);
-    assert.ok([planningDelay?"planning":"calculating","resolved"].includes(arena.phase));assert.ok(arena.percent>=0&&arena.percent<=100);assert.notEqual(arena.environment,"—");assert.equal(arena.bars,0);assert.equal(arena.players,7);assert.equal(arena.enemies,7);assert.equal(await evaluate('document.querySelectorAll(".arena-slot-locked").length'),0);assert.ok(arena.icons>=15);assert.ok(arena.overflow<=2);
+    assert.ok(["planning","calculating","resolved"].includes(arena.phase),"a previous fight may still be playing while the game prepares the next one");assert.ok(arena.percent>=0&&arena.percent<=100);assert.notEqual(arena.environment,"—");assert.equal(arena.bars,0);assert.equal(arena.players,7);assert.equal(arena.enemies,7);assert.equal(await evaluate('document.querySelectorAll(".arena-slot-locked").length'),0);assert.ok(arena.icons>=15);assert.ok(arena.overflow<=2);
     assert.ok(await evaluate(`(()=>{
       const board=document.getElementById("arenaLiveBoard"),teams=document.getElementById("arenaRosters");
       return document.querySelectorAll("#arenaLiveBoard").length===1 && board.checkVisibility() &&
@@ -474,12 +474,23 @@ try{
     const setup=await evaluate(`(async()=>{const key=${JSON.stringify(managerKey)},s=JSON.parse(localStorage.getItem(key));
       const m=await import("/play/manager-lanes.mjs"),e=await import("/play/engine.mjs"),t=await import("/play/battle-group-timeline.mjs");
       s.groupAnalytics=(await import("/play/battle-group-analytics.mjs")).blankGroupAnalytics();s.skills.fighting.level=52;s.skills.fighting.xp=0;s.progressMs=0;s.settledAtMs=${resultStart};
-      s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73,${planningDelay?"{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]}":"{}"});
+      const {buildBattlePreview}=await import("/play/arena-presentation.mjs");
+      let watched;
+      for(let seed=73;seed<113;seed++){
+       s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,seed,${planningDelay?"{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]}":"{}"});
+       watched=buildBattlePreview(s.combatSession).board;
+       if(watched.events.some(ev=>ev.healing>0)&&watched.events.some(ev=>ev.damage>0))break;
+      }
+      if(!watched.events.some(ev=>ev.healing>0))throw Error("Battle fixture must include healing");
       if(!m.readManagerGame(s))throw Error("Invalid fixture");
       const r=t.settleGroupSession(s.combatSession,${liveBoutMs}),outcome=r.victories?"victory":r.defeats?"defeat":"double_death";
       const {advanceGroupRank}=await import("/play/battle-group-rank.mjs");
       return {save:JSON.stringify(s),outcome,coins:r.coins,nextRank:advanceGroupRank(s.combatSession.rank,outcome)};})()`);
-    const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(resultUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(setup.save)});Date.now=()=>${resultStart};}`});
+    const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(resultUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(setup.save)});Date.now=()=>${resultStart}; let viewTime=0,tick;
+    Object.defineProperty(performance,"now",{value:()=>viewTime});
+    const interval=window.setInterval.bind(window);
+    window.setInterval=(callback,ms,...args)=>{if(callback?.name==="tick"&&ms===500)tick=callback;return interval(callback,ms,...args);};
+    window.__stepArenaBoard=()=>{viewTime+=3500;tick?.();};}`});
     await send("Page.navigate",{url:resultUrl});
     await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("arenaLiveBoard").dataset.frame==="0"'),"live Arena starting formation");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
@@ -517,7 +528,13 @@ try{
       return {...data,back:document.activeElement===button,unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
     assert.deepEqual(enemyProgress,{open:true,enemy:"1",level:true,gear:true,noInventedXP:true,fit:true,back:true,unchanged:true});
     await advanceLive(resultStart,resultStart+planningDelay+5000);
-    await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"live Arena advances before settlement");
+    const stepBoard=expr=>evaluate(`(async()=>{for(let i=0;i<8;i++){window.__stepArenaBoard();await new Promise(r=>setTimeout(r,0));if(${expr})return true;}return false;})()`);
+    const changedPositions=`[...document.querySelectorAll("#arenaLiveBoard [data-fighter]")].map(f=>f.style.transform).join("|")!==${JSON.stringify(starting.positions)}`;
+    await until(()=>stepBoard(changedPositions),"live Arena visibly moves before settlement");
+    assert.equal(await evaluate('document.querySelector("#arenaLiveBoard [data-action=move]")===null && !document.querySelector(".arena-live-legend").textContent.includes("Gold") && !document.getElementById("arenaLiveAction")'),true);
+    const towerWidth=await evaluate('document.getElementById("endlessTowerPanel").getBoundingClientRect().width - document.getElementById("raidPanel").getBoundingClientRect().width');
+    assert.ok(Math.abs(towerWidth)<1);
+    assert.equal(await evaluate('getComputedStyle(document.querySelector("#arenaLiveBoard [data-fighter]")).transitionDuration'),"3.2s");
     const midway=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard"),s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {
       bout:b.dataset.bout,positions:[...b.querySelectorAll("[data-fighter]")].map(f=>f.style.transform).join("|"),
       cursor:s.combatSession.prizeCursor,outcome:document.getElementById("battleFighters").dataset.outcome
@@ -526,19 +543,24 @@ try{
     assert.equal(midway.cursor,0);assert.equal(midway.outcome,"");
     await shot("arena-live-"+width);
     await evaluate(`Date.now=()=>${resultStart+liveBoutMs-100}`);
-    await until(()=>evaluate('document.getElementById("battleCalculation").value===99'),"arena 99% before the prize boundary");
+    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).settledAtMs===${resultStart+liveBoutMs-100}`),"the actual fight clock reaches the prize boundary");
     await evaluate('window.__arenaOpener=document.querySelector("#arenaPlayers [data-arena-character]");window.__arenaOpener.focus();window.__arenaOpener.click()');
     assert.equal(await evaluate('document.getElementById("arenaFighterDialog").open'),true);
     await evaluate(`Date.now=()=>${resultStart+liveBoutMs}`);
-    if(planningDelay){
-      await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"arena prize committed once");
-      const duringNextPlan=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {rank:s.combatSession.rank,phase:document.getElementById("battleFighters").dataset.phase,outcome:document.getElementById("battleFighters").dataset.outcome};})()`);
-      assert.deepEqual(duringNextPlan,{rank:setup.nextRank,phase:"planning",outcome:""},"next planning phase hides the previous overlay without suppressing its result");
-    }else{
-      await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="resolved"'),"arena committed verdict");
-      const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
-      assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);if(setup.coins)assert.match(verdict.reward,new RegExp("\\+"+setup.coins));
-    }
+    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"arena prize commits before playback finishes");
+    assert.equal(await evaluate('document.getElementById("arenaLiveBoard").dataset.bout'),starting.bout);
+    await until(()=>stepBoard(`(()=>{
+      for(const kind of ["damage","heal"]){
+       const arrow=document.querySelector("#arenaLiveBoard [data-action="+kind+"]");
+       if(arrow && [...arrow.querySelectorAll(".arena-replay-amount")].every(amount=>getComputedStyle(amount).display==="none") && [...arrow.querySelectorAll("line")].every(line=>parseFloat(getComputedStyle(line).strokeWidth)===2))
+        (window.__arenaArrowKinds??=new Set()).add(kind);
+      }
+      return document.getElementById("battleFighters").dataset.phase==="resolved";
+    })()`),"paced Arena reaches the committed verdict");
+    assert.ok(await evaluate('window.__arenaArrowKinds?.has("damage") && window.__arenaArrowKinds?.has("heal")'));
+    const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
+    assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);
+    if(setup.coins)assert.ok(verdict.reward.includes("+"+setup.coins));
     await shot("arena-result-"+width);
     const reportsOff=await evaluate(`(()=>({
       panel:!!document.querySelector("#progressPanel,#loginReport,#arenaFightDialog,#arenaFightList"),
@@ -552,7 +574,7 @@ try{
       total:s.groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0),coins:s.groupAnalytics.all.coins
     };})()`);
     assert.deepEqual(analyticsOff,{panel:false,rendererLoaded:false,total:0,coins:0});
-    await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==='+JSON.stringify(planningDelay?"planning":"calculating")),"arena next bout");
+    await until(()=>stepBoard('document.getElementById("battleFighters").dataset.phase==='+JSON.stringify(planningDelay?"planning":"calculating")),"arena next bout");
     assert.equal(await evaluate('document.getElementById("battleCalculation").value'),0);
     assert.equal(await evaluate('document.getElementById("arenaLiveBoard").dataset.frame'),"0");
     assert.equal(await evaluate('!window.__arenaOpener.isConnected'),true,"the next bout replaced the original card");
