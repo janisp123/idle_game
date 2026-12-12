@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-12 — VIGIL-ARENA-PLAYBACK-001 draft (dt)
+
+Ported the visual Arena playback from #334 onto current main. Preserve signed-in startup readiness, settlement and saves. No gold movement arrows, damage numbers, or text recap in Arena. This is the existing paced playback draft, not the separate simultaneous-move combat prototype. No merge or deployment.
+
 ## 2026-12-11 — AUDIT-P1 STARTED (dot, docs only)
 
 Owner approved a documentation-only cleanup after the automation audit. On PR #340, reconcile startup, race XP, public-name and Arena task handoffs using exact PR states, the existing signed startup receipt, and documented limits. Preserve history and separate merge from deployment. No code change, release, migration, or settings change; scope and document checks only.
