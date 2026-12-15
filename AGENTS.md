@@ -1,5 +1,10 @@
 # Agent instructions — Idle Game and public research library
 
+## Execution focus (Owner, 2026-12-15)
+
+One explicit owner-selected objective per worker. Dot (`dt`), Chat (`chat`), Work (`cw`) and Codex (`codex`) are distinct workers. Owner STOP/PAUSE overrides old approvals and scheduled prompts. A wake is a notification, never task authority. Finish the current authorized objective and in-scope dependency steps; on a genuine blocker record one next action and park, without automatically switching projects or unrelated tasks. Backlog entries and historical evidence are navigation, not authorization. Read the compact current task/checkpoint first; verify exact PR and evidence. Preserve stronger project-specific security, privacy, independent review, CI and release gates.
+
+
 ## MEMORY-001 — shared durable project memory
 
 Identity: `janisp123/idle_game`; canonical backlog on remote `main`; The Long Vigil source; [production verification is in the checkpoint](docs/WORK_CHECKPOINT.md). Read [docs/MEMORY_PROTOCOL.md](docs/MEMORY_PROTOCOL.md); use the compact TD index and current checkpoint, verify actual active branch/PR/head before acting, retrieve relevant evidence only, and save verified progress during work. This supersedes older exhaustive-reading instructions only; all safety, review, authorization, pause, deployment and project-specific gates remain binding.

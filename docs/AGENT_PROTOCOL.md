@@ -1,5 +1,10 @@
 # Shared AI project protocol — v1.0
 
+## Execution focus (Owner, 2026-12-15)
+
+One explicit owner-selected objective per worker. Dot (`dt`), Chat (`chat`), Work (`cw`) and Codex (`codex`) are distinct workers. Owner STOP/PAUSE overrides old approvals and scheduled prompts. A wake is a notification, never task authority. Finish the current authorized objective and in-scope dependency steps; on a genuine blocker record one next action and park, without automatically switching projects or unrelated tasks. Backlog entries and historical evidence are navigation, not authorization. Read the compact current task/checkpoint first; verify exact PR and evidence. Preserve stronger project-specific security, privacy, independent review, CI and release gates.
+
+
 MEMORY-001: follow [MEMORY_PROTOCOL.md](MEMORY_PROTOCOL.md) for compact startup and exact repository/ref/PR recovery. Existing preflight requirements remain logical checks, not full historical reads; resume an existing authorized branch. No gate changes.
 
 
@@ -20,7 +25,7 @@ MEMORY-001: follow [MEMORY_PROTOCOL.md](MEMORY_PROTOCOL.md) for compact startup 
 1. Identify repository/branch and **fetch current remote `main:docs/TD_LIST.md` first**, including before task edits, status checks, implementation, publication or delegation. If unavailable, report this; do not act from a stale backlog.
 2. Read `AGENTS.md`, checkpoint, decisions, relevant project rules, latest main revision, implementation and overlapping PRs. Unmerged work is **PENDING PR**, not a completed task on main.
 3. Confirm task ID, authorization, dependencies and conflicts. A listed task or discussion does not authorize implementation; the Owner decides direction and approvals.
-4. For approved writes, use a fresh main-based branch, a small testable scope and checked PR. Owner authorization may be either explicit per-PR approval **or** standing AUTO-MERGE-001 approval for already-agreed scope once all readiness gates pass. Do not bypass branch protection or treat a task list item as authorization; the separate unattended research auto-merge allowlist remains narrow.
+4. For approved writes, resume the verified existing task branch or, if absent, use a fresh main-based branch, a small testable scope and checked PR. Owner authorization may be either explicit per-PR approval **or** standing AUTO-MERGE-001 approval for already-agreed scope once all readiness gates pass. Do not bypass branch protection or treat a task list item as authorization; the separate unattended research auto-merge allowlist remains narrow.
 5. After verification, record exact files, branch, commit/PR, checks (PASS/FAIL/NOT RUN), blockers and one next action. Change TD completion state only after integration and main readback. Keep local, PR, merged and deployed states distinct.
 
 Read-only queries do not need a new branch. Never claim an unavailable action happened or another agent is working in the background.
