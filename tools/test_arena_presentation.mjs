@@ -107,7 +107,7 @@ test("dodge and interception text identifies the original attacker and protected
  assert.match(fightEventText({round:1,type:"intercept",actor:"enemy:0",target:"player:0",protected:"enemy:1"},names),/Enemy guard intercepted Your fighter.*protect Enemy caster/);
 });
 
-test("visual replay follows real coordinates and distinguishes damage, healing, and movement",async()=>{
+test("visual replay shows movement through positions without arrows, and retains damage and healing",async()=>{
  const {arenaReplayFrame}=await import("../site/play/arena-fight-history.mjs");
  assert.equal(typeof arenaReplayFrame,"function","recorded Arena replay frame is available");
  const a={x:1,y:0,hp:20,maxHP:20},b={x:4,y:0,hp:20,maxHP:20},events=[
@@ -117,7 +117,8 @@ test("visual replay follows real coordinates and distinguishes damage, healing, 
   {type:"heal",actor:"player:0",target:"player:0",healing:5,vitals:{"player:0":{...a,hp:17},"enemy:0":{...b,x:3}}}
  ];
  assert.deepEqual(arenaReplayFrame(events,0).arrows,[]);
- assert.deepEqual(arenaReplayFrame(events,1).arrows,[{kind:"move",from:b,to:events[1].vitals["enemy:0"]}]);
+ assert.deepEqual(arenaReplayFrame(events,1).arrows,[]);
+ assert.equal(arenaReplayFrame(events,1).positions["enemy:0"].x,3);
  const hit=arenaReplayFrame(events,2);assert.equal(hit.arrows[0].kind,"damage");assert.equal(hit.arrows[0].amount,8);
  assert.equal(hit.positions["player:0"].hp,12);
  const heal=arenaReplayFrame(events,3);assert.equal(heal.arrows[0].kind,"heal");

@@ -106,11 +106,14 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 [data-vigil-theme="grim"] .arena-replay-tile.light-tile{fill:#4a3c35}
 [data-vigil-theme="grim"] .arena-replay-tile.dark-tile{fill:#302722}
 .arena-replay-token{transition:transform 180ms ease-out}
+#arenaLiveGrid[data-mode="arena"] .arena-replay-token{transition:transform 3.2s linear}
+#arenaLiveGrid[data-mode="arena"] .arena-replay-amount{display:none}
+#arenaLiveGrid[data-mode="arena"] [data-action] line{stroke-width:2}
 .arena-replay-token.knocked-out{opacity:.42}
 .arena-replay-label,.arena-replay-amount{text-anchor:middle;font:700 13px system-ui,sans-serif;pointer-events:none}
 .arena-replay-label{fill:#fff}
 .arena-replay-amount{paint-order:stroke;stroke:#10151d;stroke-width:3}
-@media(prefers-reduced-motion:reduce){.arena-replay-token{transition:none}}
+@media(prefers-reduced-motion:reduce){.arena-replay-token,#arenaLiveGrid[data-mode="arena"] .arena-replay-token{transition:none}}
 
 .arena-replay-label.arena-replay-slot{font-size:9px}
 #characterClassOptions{margin-block:0 .9rem}

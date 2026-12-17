@@ -16,7 +16,8 @@ async function setup({refuseWrites=false,device=new Map(),remote,context="ctx",h
  };
  const game=el("#game"),form=el("#logout");
  const area=map=>({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
- game.contentWindow={};game.contentDocument={querySelector:()=>ready?{}:null};
+ const visibilityMessages=[];
+ game.contentWindow={postMessage:(data,origin)=>visibilityMessages.push({data,origin})};game.contentDocument={querySelector:()=>ready?{}:null};
  form.elements={csrfmiddlewaretoken:{value:"local-csrf"}};
  form.submit=()=>events.push("logout");
  const window={location:{origin},confirm:()=>false,addEventListener:(type,fn)=>listeners.set("window:"+type,fn)};
@@ -37,7 +38,7 @@ async function setup({refuseWrites=false,device=new Map(),remote,context="ctx",h
  function signal({origin:from=origin,validSource=true}={}) {
   listeners.get("window:message")({origin:from,source:validSource?game.contentWindow:{},data:"vigil:account-game-ready"});
  }
- return {events,storage,initial,settled,signal,get attempts(){return attempts;},el,
+ return {events,visibilityMessages,storage,initial,settled,signal,get attempts(){return attempts;},el,
   finish(){ready=true;storage.set("manager",JSON.stringify(settled));},
   startRaid(snapshot){storage.set("manager",JSON.stringify(snapshot));listeners.get("#game:vigil:raid-started")?.();},
   logout(){listeners.get("#logout:submit")({preventDefault(){}});},
@@ -51,8 +52,10 @@ test("login uploads the settled snapshot once without a timer or manual sync",as
  x.finish();
  x.signal({origin:"https://another.example.test"});x.signal({validSource:false});
  await turn();assert.equal(x.attempts,0);
+ assert.deepEqual(x.visibilityMessages,[]);
  x.signal();x.load();await turn();
  assert.equal(x.attempts,1);
+ assert.deepEqual(x.visibilityMessages,[{data:"vigil:account-game-visible",origin:"https://vigil.example.test"}]);
  assert.deepEqual(x.events[0].data,{context:"ctx",revision:7,snapshot:x.settled});
  assert.match(x.el("#accountStatus").textContent,/Saved to account/);
 });

@@ -7,7 +7,7 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=shared-battle-001">
+<link rel="stylesheet" href="./manager-ui.css?v=slow-slide-002">
 <link rel="stylesheet" href="./fantasy-ui.css?v=shared-board-first-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=clan-overview-001">
@@ -35,7 +35,7 @@
     "./team-combat.mjs?v=manager-tactics-001": "./team-combat.mjs?v=character-instincts-001",
     "./physical-actions.mjs?v=kits-001": "./physical-actions.mjs?v=staff-001",
     "./battle-group-actions.mjs?v=kits-001": "./battle-group-actions.mjs?v=staff-001",
-    "./arena-board.mjs": "./arena-board.mjs?v=raid-live-board-001",
+    "./arena-board.mjs": "./arena-board.mjs?v=readable-board-001",
     "./class-ability-policy.mjs": "./class-ability-policy.mjs?v=arena-tactics-001",
     "./class-effects.mjs": "./class-effects.mjs?v=staged-recruitment-20261128-2",
     "./class-kits.mjs": "./class-kits.mjs?v=staged-recruitment-20261128-2",
@@ -68,7 +68,7 @@
   }
 }
 </script>
-<script type="module" src="./manager-app.mjs?v=startup-ready-001"></script>
+<script type="module" src="./manager-app.mjs?v=startup-ready-arena-001"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -103,7 +103,7 @@
   <section id="fightPlanning" hidden aria-labelledby="fightPlanningLabel"><p id="fightPlanningLabel">Planning tactics…</p><progress id="fightPlanningProgress" aria-labelledby="fightPlanningLabel" max="1" value="0"></progress></section>
   <div id="arenaLiveGrid" hidden>
     <svg id="arenaLiveBoard" class="arena-board" role="img" aria-label="Current Arena fight: your team starts on the left, the enemy on the right" xmlns="http://www.w3.org/2000/svg"></svg>
-    <p class="quiet arena-live-legend"><span>Gold: movement</span><span class="arena-damage-key">Red: damage</span><span class="arena-heal-key">Green: heal</span></p>
+    <p class="quiet arena-live-legend"><span class="arena-damage-key">Red: damage</span><span class="arena-heal-key">Green: heal</span></p>
   </div>
 <div id="arenaRosters" class="arena-match" hidden>
   <div class="arena-side"><h3>Your team</h3><p class="quiet arena-team-buffs"><strong>Your party buffs:</strong> <span id="arenaBuffs">None active</span></p><div id="arenaPlayers" class="arena-roster"></div></div>
@@ -114,7 +114,7 @@
 <details id="clanWarsPanel" class="future-clan-panel" aria-labelledby="clanWarsHeading"><summary id="clanWarsHeading">Clan Wars <span class="future-status">Coming soon</span></summary><p class="quiet">Clan-versus-clan warfare is not available yet.</p></details></details>
 <details id="pvpPanel" class="manager-card future-panel" aria-labelledby="pvpHeading"><summary id="pvpHeading">PvP <span class="future-status">Coming soon</span></summary><p class="quiet">Player-versus-player battles are not available yet.</p></details>
 <details id="leaderboardPanel" class="manager-card" aria-labelledby="leaderboardHeading"><summary id="leaderboardHeading">Leaderboard</summary><p class="quiet">Players with a public name are ranked automatically using their last synced Fighting level, even while offline. Sign-in required.</p><a href="https://idlegame.paegle.dev/leaderboard/" target="_blank" rel="noopener noreferrer">Open Fighting leaderboard ↗</a></details>
-<details id="endlessTowerPanel" class="manager-card" aria-labelledby="endlessTowerHeading"><summary id="endlessTowerHeading">Endless Tower</summary><p class="quiet">Clear floors 10, 20, 30, 40 and 50 to unlock the existing raid bosses. Win to advance automatically. A loss or draw ends the climb; cleared floors stay cleared.</p><p id="towerHighest"></p><p id="towerNext" class="quiet"></p><button id="towerAttempt" type="button" disabled>Start climbing</button><p id="towerLast" class="quiet" role="status"></p></details>
+<details id="endlessTowerPanel" class="manager-card stats-card" aria-labelledby="endlessTowerHeading"><summary id="endlessTowerHeading">Endless Tower</summary><p class="quiet">Clear floors 10, 20, 30, 40 and 50 to unlock the existing raid bosses. Win to advance automatically. A loss or draw ends the climb; cleared floors stay cleared.</p><p id="towerHighest"></p><p id="towerNext" class="quiet"></p><button id="towerAttempt" type="button" disabled>Start climbing</button><p id="towerLast" class="quiet" role="status"></p></details>
 <details id="raidPanel" class="manager-card stats-card"><summary>Raid bosses</summary><p id="raidBuff" class="raid-blessing"></p><p class="quiet">Unlock raids by clearing tower floors 10, 20, 30, 40 and 50. Choose an unlocked raid. Your team fights automatically, then returns to the arena. One blessing lasts 24 hours; lower raids cannot refresh higher blessings.</p><div id="raidChoices" class="raid-choices"></div><p id="raidLast" class="quiet" role="status"></p></details>
 <details id="worldBossesPanel" class="manager-card stats-card" aria-labelledby="worldBossesHeading">
 <summary id="worldBossesHeading">World Bosses</summary>
