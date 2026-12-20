@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-20 — GIT-GOVERNANCE-001 STARTED (Codex, draft continuation)
+
+The Owner authorized a documentation update to [draft PR #343](https://github.com/janisp123/idle_game/pull/343) on `dt2/git-governance-001`. Codex verified the existing head `4262349062bd71e60734bce6717426eb468f730b` and the cleanup closeout. This entry records today's continuation only. Next, reconcile `main` and update the guidance and handoff. Independent review and required checks on the resulting head remain pending. Do not merge or deploy.
+
 ## 2026-12-11 — AUDIT-P1 STARTED (dot, docs only)
 
 Owner approved a documentation-only cleanup after the automation audit. On PR #340, reconcile startup, race XP, public-name and Arena task handoffs using exact PR states, the existing signed startup receipt, and documented limits. Preserve history and separate merge from deployment. No code change, release, migration, or settings change; scope and document checks only.
