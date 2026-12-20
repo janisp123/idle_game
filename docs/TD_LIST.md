@@ -1,8 +1,8 @@
 # Active project tasks
 
-## Current index — 2026-12-15
+## Current index — 2026-12-20
 
-**No new feature selected by this governance repair.** Use explicit owner objective; do not start a backlog item or switch on a wake.
+**GIT-GOVERNANCE-001 — [draft PR #343](https://github.com/janisp123/idle_game/pull/343) (2026-12-20).** Documentation only. See the [checkpoint](WORK_CHECKPOINT.md) for review status and next action. No product work is selected. A wake, blocker or planning entry never authorizes a new task.
 
 This is the canonical Idle Game to-do list on GitHub `main`. See the [production game](https://idlegame.paegle.dev/) and [checkpoint](WORK_CHECKPOINT.md). [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not the public account service. PRs hold evidence and implementation details; they are not competing backlogs.
 

@@ -1,6 +1,9 @@
 # Current working checkpoint
 
-- **2026-12-15:** No new feature selected. Recover only the explicit owner objective; do not select a new project or task on a wake or blocker. All existing release gates remain binding.
+- **GIT-GOVERNANCE-001 — [draft PR #343](https://github.com/janisp123/idle_game/pull/343) (2026-12-20).** Codex prepared `dt2/git-governance-001` under Owner authorization for governance documentation only. **Do not merge or deploy.**
+- **Revision.** Reconciled `idle_game` draft head `4262349062bd71e60734bce6717426eb468f730b` with `janisp123/idle_game` main `6ccdf015211d345a6926266f5f5de0f88d8def16`. The PR tracks the resulting head.
+- **Scope.** Linked the shared engineering guidance and clarified how to pause a blocked objective without starting unrelated work. Confirmed the cleanup freeze ended in the [Owner decision](DECISIONS.md). Changed `AGENTS.md`, `docs/TD_LIST.md` and `docs/WORK_CHECKPOINT.md`, plus `docs/AGENT_PROTOCOL.md` and `docs/CHANGELOG.md`.
+- **Checks and next action.** Earlier draft checks passed. The updated draft awaits independent review and required CI. Application tests were not run locally for this documentation change. Next, the coordinator should send the exact updated head for review and verify checks on that same revision.
 
 - **2026-12-11, VIGIL-STARTUP-LOADING-001 (LIVE):** [PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Signed-in controls stay inactive until the save is restored and the game is ready. Online combat starts after reveal; offline progress and rewards remain on the existing path. Five disposable browser journeys passed. Public health, the exact account app and game release, and startup code were independently verified at 13:03 Riga. No database migration or live timing benchmark.
 
