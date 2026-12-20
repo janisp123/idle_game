@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-20 — ARENA-TERRAIN-001 STARTED (Codex)
+
+Owner requested three ranged, three melee and two mixed Arena layouts. Branch `feat/arena-terrain` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. Confirmed existing terrain and frozen session paths. Next, exercise occupied formations and measure paired fights. No tests yet.
+
 ## 2026-12-20 — VIGIL-PLAYABLE-2500 STARTED (cw)
 
 Owner requested a maximum of 2.5 seconds to playable. Branch `perf/playable-startup` from `6ccdf015211d345a6926266f5f5de0f88d8def16`. One anonymous cold mobile sample reached the ready frame in 2234 ms, with 77 script requests and four duplicate paths. Investigate the module waterfall first and verify cold startup, including signed-in readiness in a synthetic lab. Keep save settlement and the existing deployment gates intact.
