@@ -1,5 +1,11 @@
 # Changelog and task handoffs
 
+## 2026-12-20 — VIGIL-STATIC-DELIVERY-001 STARTED (chat)
+
+Owner requested faster loading of the hobby projects. Prepare a backend-only candidate on `perf/public-static-revalidation`, based on `6ccdf015211d345a6926266f5f5de0f88d8def16`. Public game scripts currently receive `no-store`; the bounded browser baseline reported about 598 KB again on a repeat visit, including 77 scripts. This is diagnostic evidence, not a deployment or general performance guarantee.
+
+**Last verified:** current main, public asset route and existing protected gates. **Next:** add content-based conditional responses for public game assets and test freshness, MIME, path boundaries and unchanged private-response caching in the disposable account lab. Keep entry HTML, account/authentication, API and saves uncacheable. Preserve the separate held #271/#289 backend candidates and #342 frontend candidate. No frontend/gameplay, dependency, database, credential, CI or production changes. Required full checks, independent review, merge and deployment gates remain pending. Only this STARTED record is prepared; implementation and tests are not complete.
+
 ## 2026-12-11 — AUDIT-P1 STARTED (dot, docs only)
 
 Owner approved a documentation-only cleanup after the automation audit. On PR #340, reconcile startup, race XP, public-name and Arena task handoffs using exact PR states, the existing signed startup receipt, and documented limits. Preserve history and separate merge from deployment. No code change, release, migration, or settings change; scope and document checks only.
