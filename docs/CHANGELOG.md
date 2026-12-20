@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-20 — VIGIL-BOSS-PLAY and VIGIL-PLAYABLE-2500 STARTED (cw)
+
+Owner requested fixes for boss pursuit, fight playback, World Boss feedback and slow starts. Branch `fix/boss-combat-startup` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. The 2500 ms target remains open. Next compare deterministic encounters and startup against the released game. Keep already started encounters, rewards, saved data and all release protections intact. Stage any server-side work separately.
+
 ## 2026-12-20 — VIGIL-PLAYABLE-2500 STARTED (cw)
 
 Owner requested a maximum of 2.5 seconds to playable. Branch `perf/playable-startup` from `6ccdf015211d345a6926266f5f5de0f88d8def16`. One anonymous cold mobile sample reached the ready frame in 2234 ms, with 77 script requests and four duplicate paths. Investigate the module waterfall first and verify cold startup, including signed-in readiness in a synthetic lab. Keep save settlement and the existing deployment gates intact.
