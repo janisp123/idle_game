@@ -280,7 +280,19 @@ test("same-grade raid timing screen compares ordinary and counter builds",()=>{
 
 import {tankFirstTargets,tankHealOrder} from "../site/play/group-counter-rules.mjs";
 import {resolveTeamBattle} from "../site/play/team-combat.mjs";
-import {ARENAS} from "../site/play/arenas.mjs";
+import {ARENAS,GROUP_ARENAS} from "../site/play/arenas.mjs";
+test("completed Arena bouts match replay on every terrain and across roster size changes",()=>{
+ const players=Object.values(groupSnapshots(maxGroup(),max,10,true,true));
+ const enemies=[...players].reverse();
+ const rules={player:50,enemy:50,groupCombatRules:10,classInstincts:true,arenaTactics:1,teamInstincts:1,teamFocus:1};
+ for(const [index,terrain] of GROUP_ARENAS.entries())for(const count of [7,3]){
+  const args=[players.slice(0,count),enemies.slice(0,count),seed+index,terrain];
+  const replay=resolveTeamBattle(...args,rules);
+  const summary=resolveTeamBattle(...args,{...rules,settlementOnly:true});
+  const deaths=args[0].map((_,i)=>replay.events.find(e=>e.vitals["player:"+i].hp===0)?.round??null);
+  assert.deepEqual(summary,{outcome:replay.outcome,rounds:replay.rounds,deathRounds:deaths},terrain.id+" "+count);
+ }
+});
 import {tryKitAction} from "../site/play/class-ability-policy.mjs";
 test("v5 tank aggro is strict for primary targets, with living-tank fallback and v4 unchanged",()=>{
  const a={groupCombatRules:5},tank={role:"tank",hp:50},dead={role:"tank",hp:0},mage={role:"mage",hp:3};
