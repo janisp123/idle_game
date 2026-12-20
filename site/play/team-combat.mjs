@@ -52,23 +52,46 @@ function makeActors(roster,side,terrain,rules){
 function adjacent(a,actors,height,width,side,terrain={}){
   if(rooted(a))return [];
   const d=side==="player"?1:-1;
-  return [[a.x-d,a.y],[a.x+d,a.y],[a.x,a.y-1],[a.x,a.y+1]]
-    .filter(([x,y])=>x>=0&&x<width&&y>=0&&y<height&&
-      !actors.some(b=>alive(b)&&b!==a&&b.x===x&&b.y===y)&&
-      (a.arenaMap?!solidArenaTile(a.arenaMap,x,y):!terrainTileBlocked(terrain,x,y,height,a.groupCombatRules))&&
-       !(!a.arenaMap&&tacticalActor(a)&&terrain.id==="narrow_bridge"&&x>TEAM_COMBAT_BALANCE.rearSpace&&x<TEAM_COMBAT_BALANCE.rearSpace+startDistance(terrain,a.groupCombatRules)+1&&Math.abs(y-(height-1)/2)>(COUNTERS.bridgeWidth-1)/2)).map(([x,y])=>({x,y}));
+  const steps=[];
+  function add(x,y){
+    if(x<0||x>=width||y<0||y>=height)return;
+    for(const b of actors)if(b!==a&&alive(b)&&b.x===x&&b.y===y)return;
+    if(a.arenaMap?solidArenaTile(a.arenaMap,x,y):terrainTileBlocked(terrain,x,y,height,a.groupCombatRules))return;
+    if(!a.arenaMap&&tacticalActor(a)&&terrain.id==="narrow_bridge"&&x>TEAM_COMBAT_BALANCE.rearSpace&&x<TEAM_COMBAT_BALANCE.rearSpace+startDistance(terrain,a.groupCombatRules)+1&&Math.abs(y-(height-1)/2)>(COUNTERS.bridgeWidth-1)/2)return;
+    steps.push({x,y});
+  }
+  // The order determines which move receives each seeded tie roll.
+  add(a.x-d,a.y);add(a.x+d,a.y);add(a.x,a.y-1);add(a.x,a.y+1);
+  return steps;
 }
-function reachableTargets(a,foes,actors,terrain,range){
-  const paths=new Map(),key=p=>p.x+":"+p.y,seen=new Set([key(a)]);
-  const queue=[{p:a,steps:0}],{width,height}=a.arenaMap;
-  const preferred=foes.find(b=>b.role==="healer");
-  for(let i=0;i<queue.length;i++){
-    const {p,steps}=queue[i];
-    for(const foe of foes)if(!paths.has(foe)&&canStrike(a,foe,range,p))paths.set(foe,steps);
-    if(paths.size===foes.length||preferred&&paths.has(preferred)&&foes.filter(x=>x.role==="healer").length===1)break;
-    for(const next of adjacent({...a,...p},actors,height,width,a.side,terrain)){
-      const k=key(next);if(seen.has(k))continue;seen.add(k);queue.push({p:next,steps:steps+1});
-    }
+// A focus query only needs shortest distances, never a path or a tie roll.
+// Avoid cloning the fighter and scanning the entire roster for every tile.
+// Rebuild occupancy on each turn so movement, roots and deaths take effect.
+function reachableTargets(a,foes,actors,range){
+  const paths=new Map(),map=a.arenaMap,{width,height}=map;
+  const healer=foes.find(b=>b.role==="healer");
+  const onlyHealer=healer&&!foes.some(b=>b!==healer&&b.role==="healer");
+  if(onlyHealer&&canStrike(a,healer,range))return paths.set(healer,0);
+  const cells=width*height,queue=new Int32Array(cells),distance=new Int32Array(cells);
+  for(const b of actors)if(alive(b))distance[b.y*width+b.x]=-1;
+  queue[0]=a.y*width+a.x;
+  distance[queue[0]]=1; // 0 is unvisited, -1 is blocked, positive is steps + 1.
+  let tail=1;
+  const p={x:0,y:0};
+  function visit(index,x,y,steps){
+    if(distance[index]!==0||solidArenaTile(map,x,y))return;
+    distance[index]=steps+1;
+    queue[tail++]=index;
+  }
+  for(let i=0;i<tail;i++){
+    const index=queue[i],steps=distance[index];
+    p.x=index%width;p.y=Math.floor(index/width);
+    for(const foe of foes)if(!paths.has(foe)&&canStrike(a,foe,range,p))paths.set(foe,steps-1);
+    if(paths.size===foes.length||onlyHealer&&paths.has(healer)||i===0&&rooted(a))break;
+    if(p.x>0)visit(index-1,p.x-1,p.y,steps);
+    if(p.x+1<width)visit(index+1,p.x+1,p.y,steps);
+    if(p.y>0)visit(index-width,p.x,p.y-1,steps);
+    if(p.y+1<height)visit(index+width,p.x,p.y+1,steps);
   }
   return paths;
 }
@@ -79,15 +102,15 @@ const damageThreat=a=>{
 function chooseTarget(a,actors,coordinated,roll,terrain){
   const range=activeWeapon(a).range;
   if(a.arenaMap){
-    const peers=allies(actors,a),foes=other(actors,a);
+    const foes=other(actors,a);
     const taunter=foes.find(b=>b.id===a.tauntBy);
     if(taunter)return taunter;
     if(a.teamFocus&&a.role!=="healer"&&!kitTargetDisrupted(a)){
-      const paths=reachableTargets(a,foes,actors,terrain,range);
+      const paths=reachableTargets(a,foes,actors,range);
       const focus=chooseTeamFocus(a,foes,{route:b=>paths.get(b)??Infinity,threat:damageThreat});
       if(focus)return focus;
     }
-    const legal=b=>canStrike(a,b,range);
+    const peers=allies(actors,a),legal=b=>canStrike(a,b,range);
     return foes.map(b=>({b,score:(legal(b)?7:0)-Math.max(0,gap(a,b)-range-1)*1.25+
       arenaTargetValue(a,b,peers,foes,legal,peers.filter(c=>c.targetId===b.id).length)+
       (a.teamInstincts?Math.max(0,...peers.filter(c=>c.role==="healer"&&inArenaReach(a.arenaMap,b,c,arenaAttackRange(activeWeapon(b))))
@@ -114,10 +137,10 @@ function chooseTarget(a,actors,coordinated,roll,terrain){
 }
 function move(a,target,actors,height,width,retreat,roll,terrain,heal=false){
   if(rooted(a))return false;
-  const opponents=other(actors,a);
-  const nearest=p=>Math.min(...opponents.map(e=>gap(p,e)));
   const steps=adjacent(a,actors,height,width,a.side,terrain);
   if(retreat){
+    const opponents=other(actors,a);
+    const nearest=p=>Math.min(...opponents.map(e=>gap(p,e)));
     const before=nearest(a);
     const best=steps.map(p=>({p,score:nearest(p)-before,tie:roll()}))
       .filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.tie-b.tie)[0];
@@ -125,7 +148,7 @@ function move(a,target,actors,height,width,retreat,roll,terrain,heal=false){
   }
   // Find the shortest walkable route to a legal attack tile, including
   // lateral detours around either team. Small bounded grid; no teleport.
-  const key=p=>p.x+":"+p.y,seen=new Set([key(a)]);
+  const key=p=>p.y*width+p.x,seen=new Set([key(a)]);
   const queue=steps.map(p=>({p,first:p,tie:roll()})).sort((a,b)=>a.tie-b.tie);
   for(const {p} of queue)seen.add(key(p));
   const range=activeWeapon(a).range;
@@ -242,8 +265,16 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
     const shift=!arenaTactics?0:side==="player"?-Math.min(...team.map(a=>a.x)):width-1-Math.max(...team.map(a=>a.x));
     for(const a of team){a.x+=shift;a.arenaMap=arenaMap;}
   }
+  // Settling completed bouts needs the first zero-HP event for practice
+  // credit, but no replay frames. Observe the same events, including effects
+  // that hit several fighters, without materialising all vitals snapshots.
+  const deathRounds=levels.settlementOnly===true?Array(players.length).fill(null):null;
   const events=[];let round=0;
   const record=(a,b,type,extra={})=>{
+    if(deathRounds){
+      for(let i=0;i<players.length;i++)if(deathRounds[i]===null&&actors[i].hp===0)deathRounds[i]=round;
+      return;
+    }
     events.push({type,round,actor:a?.id??null,target:b?.id??null,damage:0,...extra,
       vitals:Object.fromEntries(actors.map(c=>[c.id,{...vitals(c),x:c.x,y:c.y,...([7,8,9,10].includes(c.groupCombatRules)?{control:{...c.controlEffects}}:{})}]))});
   };
@@ -382,6 +413,10 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   const outcome=!e.hp&&p.hp?"victory":!p.hp&&e.hp?"defeat":
     timeout&&raid?"defeat":timeout&&elimination?"double_death":timeout&&p.hp/p.maxHP>e.hp/e.maxHP&&p.inflicted>0?"victory":
     timeout&&e.hp/e.maxHP>p.hp/p.maxHP&&e.inflicted>0?"defeat":"double_death";
+  if(deathRounds){
+    record(null,null,outcome);
+    return {outcome,rounds:Math.min(round-1,maxRounds),deathRounds};
+  }
   const survivors=Object.fromEntries(actors.map(a=>[a.id,a.hp]));
   const reason=timeout?(elimination?"simulation_limit":"timeout"):"knockout";
   record(null,null,outcome,{reason});

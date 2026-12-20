@@ -182,7 +182,26 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
             frame.get_by_role("button", name="Back", exact=True).click()
             phone.evaluate("sessionStorage.removeItem('vigil-sign-in-rules-closed')")
+            # Measure this existing returning-player navigation inside the browser.
+            # The login action, test driver delays and the deliberately held GET
+            # in the following test are outside this measurement.
+            phone.add_init_script("""if (window === window.top) {
+              requestAnimationFrame(function measure() {
+                const f = document.querySelector("#game");
+                const d = f?.contentDocument;
+                const status = d?.getElementById("saveStatus")?.dataset;
+                if (f?.offsetWidth && f.offsetHeight && !f.hidden && !f.inert &&
+                    status?.gameReady === "true" && status.liveReady === "true" &&
+                    [...d.querySelectorAll("button:not(:disabled)")].some(b => b.offsetWidth && b.offsetHeight)) {
+                  window.vigilPlayableMs = performance.now();
+                } else requestAnimationFrame(measure);
+              });
+            }""")
             phone.reload()
+            phone.wait_for_function("() => window.vigilPlayableMs > 0", timeout=20000)
+            playable_ms = phone.evaluate("window.vigilPlayableMs")
+            print(f"VIGIL_SIGNED_IN_RELOAD_MS={playable_ms:.1f} TARGET_MS=2500", flush=True)
+            self.assertLessEqual(playable_ms, 2500, "Signed-in mobile reload exceeded the startup budget")
             expect(phone.locator("#signInRules")).to_be_attached()
             expect(phone.locator("#signInRules")).not_to_be_visible()
             browser.close()

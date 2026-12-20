@@ -54,13 +54,13 @@ export function startGroupSession(group,shared,teamworkLevel,seed,carry={}){
 }
 export const groupPrizeGrade=s=>s.rank.grade;
 export const groupWinPrize=s=>Math.floor((groupRewardUnits(s)+s.coinRemainder)/groupCoinRatio(s));
-function bout(s,index,includePartyBuffTimeline=false,explainStrikes=false){
+function bout(s,index,includePartyBuffTimeline=false,explainStrikes=false,settlementOnly=false){
  const scheduled=index%ARENA_SCHEDULE_BOUTS,seed=Math.imul(s.seed^scheduled,2654435761)>>>0;
  const bracket=rankProfile(s.rank.grade),players=Object.values(s.players),enemies=buildGroupCloneTeam(bracket.envelope,bracket.shared,seed,s.groupCombatRules??1,s.recruitment?players.length:undefined,s.recruitment&&players.every(p=>p.recruitLevel!==undefined)?players.map(p=>p.recruitLevel):undefined,s.stanceGate===1||players[0]?.earlyUnlocks===true,s.staffEquipment===true,players[0]?.earlyUnlocks===true);
  const roll=seededCombatRandom((seed^0x749ae237)>>>0);
  const positioning=s.arenaFavorites===undefined?chooseArena(players[Math.floor(roll()*players.length)],enemies[Math.floor(roll()*enemies.length)],roll,groupArenaPool(s.groupCombatRules??1)):{arena:choosePreferredGroupArena(s.arenaFavorites,roll)};
  const terrain=positioning.arena;
- const result=resolveTeamBattle(players,enemies,seed,terrain,{player:s.teamworkLevel,enemy:bracket.teamworkLevel,groupCombatRules:s.groupCombatRules??1,partyWideBuffs:s.partyWideBuffs===true,includePartyBuffTimeline,explainStrikes,arenaTactics:[TEAM_INSTINCTS_FENCE,TEAM_FOCUS_FENCE].includes(s.arenaTactics)?ARENA_TACTICS_VERSION:s.arenaTactics,teamInstincts:s.teamInstincts,teamFocus:s.teamFocus,classInstincts:s.classInstincts===true,...(s.raidBonus?{playerBonus:s.raidBonus}:{}),...(s.clanSnapshot?{playerClanBonus:s.clanSnapshot.combat}:{})});
+ const result=resolveTeamBattle(players,enemies,seed,terrain,{settlementOnly,player:s.teamworkLevel,enemy:bracket.teamworkLevel,groupCombatRules:s.groupCombatRules??1,partyWideBuffs:s.partyWideBuffs===true,includePartyBuffTimeline,explainStrikes,arenaTactics:[TEAM_INSTINCTS_FENCE,TEAM_FOCUS_FENCE].includes(s.arenaTactics)?ARENA_TACTICS_VERSION:s.arenaTactics,teamInstincts:s.teamInstincts,teamFocus:s.teamFocus,classInstincts:s.classInstincts===true,...(s.raidBonus?{playerBonus:s.raidBonus}:{}),...(s.clanSnapshot?{playerClanBonus:s.clanSnapshot.combat}:{})});
  return {result,enemies,positioning,terrain};
 }
 export function groupCombatAtTime(s,elapsedMs=s?.elapsedMs,includePartyBuffTimeline=false,explainStrikes=false){
@@ -69,10 +69,11 @@ export function groupCombatAtTime(s,elapsedMs=s?.elapsedMs,includePartyBuffTimel
  return {...result,enemies,positioning,terrain,bout:index+1,progress:inside/duration,recovering:inside>=duration-recovery,...planningWindow(inside,GROUP_BOUT_MS,s.teamFocus===TEAM_FOCUS_VERSION)};
 }
 function summary(s,index,collectAnalytics){
- const {result,enemies,terrain}=bout(s,index),downtime=result.outcome==="victory"?0:recovery,productive=GROUP_BOUT_MS-downtime;
+ const {result,enemies,terrain}=bout(s,index,false,false,true),downtime=result.outcome==="victory"?0:recovery,productive=GROUP_BOUT_MS-downtime;
  const practice=Object.fromEntries(GROUP_IDS.map((id,i)=>{if(!s.players[id])return [id,0];
-  const death=result.events.find(ev=>ev.vitals["player:"+i].hp===0);
-  return [id,death?Math.floor(productive*Math.min(result.rounds,death.round)/Math.max(1,result.rounds)):productive];
+  // A tab crossing an asset switch can still have the event-only resolver.
+  const death=result.deathRounds?result.deathRounds[i]:(result.events.find(ev=>ev.vitals["player:"+i].hp===0)?.round??null);
+  return [id,death!==null?Math.floor(productive*Math.min(result.rounds,death)/Math.max(1,result.rounds)):productive];
  }));
  return {outcome:result.outcome,downtime,practice,...(collectAnalytics?{zone:terrain.id,classes:enemies.map(e=>e.classId),races:enemies.map(e=>e.race),roles:enemies.map(e=>e.role),stances:enemies.map(e=>e.tactic)}:{})};
 }
