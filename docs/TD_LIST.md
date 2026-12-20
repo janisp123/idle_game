@@ -16,7 +16,7 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Separate maintenance
 
-- **PAGES-PIN-001 — IN_REVIEW.** [PR #265](https://github.com/janisp123/idle_game/pull/265) fixes the static GitHub Pages alpha publisher without weakening its pinned-action rule. This is separate from VPS deployment. Reconcile the older draft against current main before any merge.
+- **PAGES-PIN-001 — IN_REVIEW; prepared 2026-12-20.** [PR #265](https://github.com/janisp123/idle_game/pull/265) reconciles the existing pinned Pages archive/upload replacement with current main and preserves manual-only publication and notification. The corrected artifact contract and real archive smoke passed two focused tests. The historical cutover sequencing prerequisite is satisfied. **Next:** independent review, required current-head CI and normal protected merge/publication gates; draft, unmerged and unpublished. Separate from VPS deployment. **Requested by:** Owner. **Implemented by:** dot; reconciliation and focused validation by chat. [Evidence](WORK_CHECKPOINT.md).
 
 ### Deferred by decision
 

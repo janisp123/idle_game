@@ -1,5 +1,19 @@
 # Changelog and task handoffs
 
+## 2026-12-20 — PAGES-PIN-001 PREPARED (dot original; chat continuation)
+
+[PR #265](https://github.com/janisp123/idle_game/pull/265), `fix/pages-pinned-upload`: [implementation `97b91d5`](https://github.com/janisp123/idle_game/commit/97b91d51d39bab524f24c0e26ddc5a1887c42842) normally incorporates main `6ccdf015211d345a6926266f5f5de0f88d8def16` after the pushed STARTED checkpoint `20211352d336fe0d73912f32ab58fdb4ac7a814f`. Preserve the existing regular-file archive and full-SHA upload replacement, with current main's manual-only deployment and notification guards. Replace the stale direct-site assertion with the Pages artifact contract and exercise the actual archive script using isolated allowed/rejected fixtures.
+
+**Evidence:** the old `path: ./site` assertion failed against the reconciled workflow. `node --test --test-name-pattern='CLI outputs JSON|Pages archive' tools/test_combat_simulator.mjs` then passed 2/2 tests on Node v24.24.0. The archive has the expected site-root files and bytes, excludes metadata and the outside simulator, and rejects file/directory symlinks, hardlinks and a FIFO before creating an artifact. `python tools/check_project_protocol.py` passed; this checks structure, not full CI.
+
+The historical cutover sequencing prerequisite is satisfied. The PR remains draft and unmerged; required current-head CI, independent review and separate protected merge/publication gates remain. No dispatch, retry or publication was performed. Next: independent review of this exact candidate and normal protected checks.
+
+## 2026-12-20 — PAGES-PIN-001 RESUMED / STARTED (chat)
+
+Owner requested continuation of eligible existing maintenance work. Resume [PR #265](https://github.com/janisp123/idle_game/pull/265), `fix/pages-pinned-upload`, from `f8e4ba87867d971bf82e10a9f091b39b8c4829b6`; current main is `6ccdf015211d345a6926266f5f5de0f88d8def16`. Preserve the existing regular-file archive and full-SHA upload replacement, reconcile current main's manual-only publication and notification, and replace the obsolete direct-site upload assertion with archive-contract validation. Original task attribution remains dot.
+
+**Last verified:** existing source delta and stale simulator assertion. The historical exact-revision cutover prerequisite has been satisfied by its existing receipt; this clears only that old sequencing hold, not merge or publication approval. **Next:** normally incorporate current main, reproduce the obsolete assertion, and validate allowed/rejected archive inputs using the existing harness. Keep other pending candidates separate. No source changes, tests, dispatch, retry, merge, Pages/VPS publication, permissions or credentials performed by this continuation yet.
+
 ## 2026-12-11 — AUDIT-P1 STARTED (dot, docs only)
 
 Owner approved a documentation-only cleanup after the automation audit. On PR #340, reconcile startup, race XP, public-name and Arena task handoffs using exact PR states, the existing signed startup receipt, and documented limits. Preserve history and separate merge from deployment. No code change, release, migration, or settings change; scope and document checks only.
