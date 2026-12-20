@@ -4,7 +4,7 @@ For engineering and testing, apply the [shared evidence-first engineering rules]
 
 ## Execution focus (Owner, 2026-12-15)
 
-One explicit owner-selected objective per worker. Dot (`dt`), Chat (`chat`), Work (`cw`) and Codex (`codex`) are distinct workers. Owner STOP/PAUSE overrides old approvals and scheduled prompts. A wake is a notification, never task authority. Continue the authorized objective and its in-scope dependencies. If blocked, record the blocker and one next action, then pause only that objective. Under the coordinator’s direction, continue only eligible work that the Owner has independently authorized. Never start unrelated backlog work. Backlog entries and historical evidence are navigation, not authorization. Read the compact current task/checkpoint first; verify exact PR and evidence. Preserve stronger project-specific security, privacy, independent review, CI and release gates.
+One explicit owner-selected objective per worker. Dot (`dt`), Chat (`chat`), Work (`cw`) and Codex (`codex`) are distinct workers. Owner STOP/PAUSE overrides old approvals and scheduled prompts. A wake is a notification, never task authority. Continue the authorized objective and its in-scope dependencies. If blocked, record the blocker and one next action, then pause only that objective. Under the root coordinator’s direction, separately authorized eligible work, including infrastructure work, may continue. A blocker never authorizes unrelated backlog work, new scheduling or resumption of an Owner-paused assignment. Backlog entries and historical evidence are navigation, not authorization. Read the compact current task/checkpoint first; verify exact PR and evidence. Preserve stronger project-specific security, privacy, independent review, CI and release gates.
 
 
 ## MEMORY-001 — shared durable project memory
@@ -16,7 +16,7 @@ Identity: `janisp123/idle_game`; canonical backlog on remote `main`; The Long Vi
 
 Follow the [shared project protocol](docs/AGENT_PROTOCOL.md) for remote TD preflight, attribution (Owner, chat, cw and codex), HANDOFF-001, changes and closeout. Use the current remote version of docs/TD_LIST.md and read the [checkpoint](docs/WORK_CHECKPOINT.md) and [approved decisions](docs/DECISIONS.md). Verify VPS production separately; GitHub Pages verifies only the static alpha.
 
-The Owner accepted [REPO-CLEANUP-002](docs/DECISIONS.md) on 2026-11-29 after independent audit, ending the temporary cleanup freeze. New features still require explicit Owner authorization. All review, approval and release gates remain in force.
+The Owner accepted [REPO-CLEANUP-002](docs/DECISIONS.md) on 2026-11-29 after independent audit, ending the temporary cleanup freeze. Feature work still requires separate Owner authorization. Other feature holds and all independent review, manual M approval and release gates remain in force.
 
 ## Core principle — QUAL-001: quality and security over quantity
 
