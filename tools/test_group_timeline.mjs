@@ -13,6 +13,30 @@ const maxGroup=()=>{
  for(const m of Object.values(g)){const p=m.classes[m.selected],c=GROUP_CLASSES[m.selected];p.mastery.level=50;m.stances.balanced.level=50;p.expertise[c.loadout]=expertiseThreshold(7);p.expertise[c.armour]=expertiseThreshold(7);p.expertiseActive={...p.expertise};}
  return g;
 };
+import {groupBoutMs,GROUP_BOUT_MS,GROUP_RECOVERY_MS} from "../site/play/battle-group-timing.mjs";
+test("offline summaries match the complete replay including deaths and tactic planning",()=>{
+ const group=maxGroup();
+ for(const options of [{rules:10},{rules:10,arenaFavorites:[],teamInstincts:1,teamFocus:1,classInstincts:true,partyWideBuffs:true}]){
+  const s=startGroupSession(group,max,50,seed,options),duration=groupBoutMs(s);
+  const practice=Object.fromEntries(GROUP_IDS.map(id=>[id,0])),outcomes=[0,0,0];
+  let downtime=0;
+  for(let i=0;i<6;i++){
+   const replay=groupCombatAtTime(s,i*duration);
+   const productive=GROUP_BOUT_MS-(replay.outcome==="victory"?0:GROUP_RECOVERY_MS);
+   outcomes[["victory","defeat","double_death"].indexOf(replay.outcome)]++;
+   downtime+=duration-productive;
+   for(const [j,id] of GROUP_IDS.entries()){
+    if(!s.players[id])continue;
+    const death=replay.events.find(e=>e.vitals["player:"+j].hp===0);
+    practice[id]+=death?Math.floor(productive*Math.min(replay.rounds,death.round)/Math.max(1,replay.rounds)):productive;
+   }
+  }
+  const offline=settleGroupSession(s,6*duration);
+  assert.deepEqual(offline.analytics.outcomes,outcomes);
+  assert.equal(offline.downtimeMs,downtime);
+  assert.deepEqual(offline.practiceMs,practice);
+ }
+});
 test("seven max-investment clone fighters use same gear, mastery and stats; independent seeded choices",()=>{
  const g=maxGroup(),env=captureGroupCloneEnvelope(g);assert.ok(validGroupCloneEnvelope(env));
  const e=buildGroupCloneTeam(env,max,seed);assert.deepEqual(e,buildGroupCloneTeam(env,max,seed));assert.equal(e.length,7);

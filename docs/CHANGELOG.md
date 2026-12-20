@@ -1,5 +1,16 @@
 # Changelog and task handoffs
 
+## 2026-12-20 — VIGIL-PLAYABLE-2500 STARTED (cw)
+
+Owner requested a maximum of 2.5 seconds to playable. Branch `perf/playable-startup` from `6ccdf015211d345a6926266f5f5de0f88d8def16`. One anonymous cold mobile sample reached the ready frame in 2234 ms, with 77 script requests and four duplicate paths. Investigate the module waterfall first and verify cold startup, including signed-in readiness in a synthetic lab. Keep save settlement and the existing deployment gates intact.
+
+**Preparation and local review complete.** [PR #346](https://github.com/janisp123/idle_game/pull/346) requests the existing static release path after required checks. A single import URL per module and preloads flatten the initial fetch chain. Offline settlement omits replay frames while tracking the first zero-HP event for each character. Focus search tracks occupied grid cells. Preserve the previous event-only resolver during an asset switch. No save format, combat rules, sign-in or deployment workflow changes.
+
+- Local PASS on the startup graph (73 modules, 70 preloads, no duplicate paths). Refresh with `node tools/stabilization-baseline.mjs --write-preloads` and verify with `--check-preloads`. The two focused Node checks passed in `tools/test_group_timeline.mjs` and `tools/test_team_focus.mjs`. For seed 20261127, the six legacy and six focus battle replays and their corresponding settlements matched main byte for byte in a separate comparison.
+- Local comparison using the stabilization harness fixtures, seed 20261128, fixed clock 1800000000000, one day away. The full return results matched main for fresh, max rank and max rank with focus, instincts and party buffs. The last case fell from 60750 ms to 12346 ms on the development machine (single samples, baseline profiled). In a browser preview, that calculation alone took 5006 ms without CPU throttling.
+- Target remains OPEN. A cold guest preview took 2257 ms on emulated mobile (390 × 844, 5 Mbps down, 80 ms latency, 4× CPU slowdown, cache disabled, local response substitutions). Separate 24-hour settlement on that browser took 810 ms for a fresh party and 10974 ms for seven recruits. These are lab observations, not live guarantees. Mobile signed-in reload on a short return must reach the visible, interactive frame within 2500 ms in the existing browser journey. Do not count the loading screen or bypass save synchronization.
+- Independent source review passed after the mixed-asset fallback. Next verify required checks and production separately, then address long offline returns without skipping rewards. See the PR for exact publication state.
+
 ## 2026-12-11 — AUDIT-P1 STARTED (dot, docs only)
 
 Owner approved a documentation-only cleanup after the automation audit. On PR #340, reconcile startup, race XP, public-name and Arena task handoffs using exact PR states, the existing signed startup receipt, and documented limits. Preserve history and separate merge from deployment. No code change, release, migration, or settings change; scope and document checks only.
