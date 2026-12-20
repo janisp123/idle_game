@@ -8,6 +8,7 @@ from django.core.exceptions import RequestDataTooBig
 from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
+from django.utils.cache import add_never_cache_headers
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
@@ -15,6 +16,7 @@ from django.views.static import serve
 
 from .models import PlayerSave
 from .player_names import NameClaimError, claim_player_name, claimed_name, name_error
+from .static_assets import serve_public_asset
 BASE = Path(__file__).resolve().parents[2]
 
 
@@ -129,22 +131,21 @@ def private_game_entry(request):
     return serve(request, "index.html", document_root=BASE / "site" / "play")
 
 
-@never_cache
-@require_GET
+@require_http_methods(["GET", "HEAD"])
 def game_file(request, path):
     if path == "index.html":
         if (settings.ROOT_URLCONF in {"vigil_lab.urls", "vigil_lab.public_urls"}
                 and request.GET.get("mode") == "guest"):
-            return serve(request, "index.html", document_root=BASE / "site" / "play")
-        return private_game_entry(request)
+            response = serve(request, "index.html", document_root=BASE / "site" / "play")
+        else:
+            response = private_game_entry(request)
+        add_never_cache_headers(response)
+        return response
     # This is public game source, not a save. Static asset requests do not
     # depend on database-backed sessions or launch an account flow.
     if path.endswith((".mjs", ".css", ".svg", ".png", ".jpg",
                       ".webp", ".woff2", ".mp3", ".ogg")):
-        response = serve(request, path, document_root=BASE / "site" / "play")
-        if path.endswith(".mjs"):
-            response.headers["Content-Type"] = "text/javascript; charset=utf-8"
-        return response
+        return serve_public_asset(request, path, document_root=BASE / "site" / "play")
     raise Http404
 
 
