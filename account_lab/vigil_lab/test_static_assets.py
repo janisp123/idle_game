@@ -105,6 +105,52 @@ class PublicStaticAssetTests(SimpleTestCase):
         self.assertEqual(self.body(unchanged), b"")
         self.assert_revalidation(unchanged)
 
+    def test_unmodified_since_without_etag_does_not_reject_asset(self):
+        for method in (self.client.get, self.client.head):
+            for date in ("Sat, 01 Jan 2000 00:00:00 GMT", "Thu, 01 Jan 2099 00:00:00 GMT"):
+                with self.subTest(method=method.__name__, date=date):
+                    response = method("/lab-game/fixture.mjs", HTTP_IF_UNMODIFIED_SINCE=date)
+                    self.assertEqual(response.status_code, 200)
+                    expected = self.module.read_bytes() if method.__name__ == "get" else b""
+                    self.assertEqual(self.body(response), expected)
+                    self.assert_revalidation(response)
+
+    def test_unmodified_since_does_not_override_matching_etag(self):
+        first = self.client.get("/lab-game/fixture.mjs")
+        self.body(first)
+        tag = first.headers["ETag"]
+        for method in (self.client.get, self.client.head):
+            for date in ("Sat, 01 Jan 2000 00:00:00 GMT", "Thu, 01 Jan 2099 00:00:00 GMT"):
+                with self.subTest(method=method.__name__, date=date):
+                    response = method(
+                        "/lab-game/fixture.mjs", HTTP_IF_NONE_MATCH=tag,
+                        HTTP_IF_UNMODIFIED_SINCE=date,
+                    )
+                    self.assertEqual(response.status_code, 304)
+                    self.assertEqual(self.body(response), b"")
+                    self.assertEqual(response.headers["ETag"], tag)
+                    self.assert_revalidation(response)
+
+    def test_entity_tag_preconditions_remain_enforced(self):
+        first = self.client.get("/lab-game/fixture.mjs")
+        self.body(first)
+        tag = first.headers["ETag"]
+        for method in (self.client.get, self.client.head):
+            for match, none_match, status in (
+                ('"other"', tag, 412),
+                ("W/" + tag, tag, 412),
+                (tag, '"other"', 200),
+                (tag, tag, 304),
+            ):
+                with self.subTest(method=method.__name__, match=match, none_match=none_match):
+                    response = method(
+                        "/lab-game/fixture.mjs", HTTP_IF_MATCH=match,
+                        HTTP_IF_NONE_MATCH=none_match,
+                        HTTP_IF_UNMODIFIED_SINCE="Sat, 01 Jan 2000 00:00:00 GMT",
+                    )
+                    self.assertEqual(response.status_code, status)
+                    self.body(response)
+
     def test_public_and_closed_pilot_share_asset_policy(self):
         for urlconf in ("vigil_lab.public_urls", "vigil_lab.pilot_urls"):
             with self.subTest(urlconf=urlconf), override_settings(ROOT_URLCONF=urlconf):

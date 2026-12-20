@@ -13,6 +13,7 @@ def serve_public_asset(request, path, *, document_root):
     source_request = copy(request)
     source_request.META = request.META.copy()
     source_request.META.pop("HTTP_IF_MODIFIED_SINCE", None)
+    source_request.META.pop("HTTP_IF_UNMODIFIED_SINCE", None)
     response = serve(source_request, path, document_root=document_root)
     stream = response.file_to_stream
     try:
@@ -25,7 +26,9 @@ def serve_public_asset(request, path, *, document_root):
         # These URLs are not content-addressed. Always revalidate, even when
         # unchanged; a matching ETag saves the response body, not the request.
         patch_cache_control(response, public=True, no_cache=True, must_revalidate=True)
-        result = get_conditional_response(request, etag=tag, response=response)
+        # Ignore date preconditions here too: this representation exposes only
+        # a content ETag. Entity-tag preconditions retain Django's precedence.
+        result = get_conditional_response(source_request, etag=tag, response=response)
     except Exception:
         stream.close()
         raise
