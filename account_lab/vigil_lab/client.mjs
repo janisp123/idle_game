@@ -1,5 +1,12 @@
 import {GUEST_SAVE_KEY, MANAGER_SAVE_KEY} from "/lab-game/manager-save-key.mjs";
 
+const updatesButton = document.getElementById("showUpdates");
+const updates = document.getElementById("gameUpdates");
+if (updatesButton && updates) {
+  updatesButton.addEventListener("click", () => updates.showModal());
+  updates.addEventListener("close", () => updatesButton.focus({preventScroll: true}));
+}
+
 const rules = document.getElementById("signInRules");
 const rulesKey = "vigil-sign-in-rules-closed";
 if (rules) {

@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#101b28">
   <title>The Long Vigil — Play</title>
   <link rel="icon" href="/lab-game/vigil-crest.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/lab-game/account-shell.css?v=startup-ready-001">
+  <link rel="stylesheet" href="/lab-game/account-shell.css?v=updates-001">
 </head>
 <body class="vigil-shell">
   <header class="vigil-bar">
     <h1 class="vigil-brand"><img src="/lab-game/vigil-crest.svg" alt="" width="24" height="24">The Long Vigil</h1>
-    {% include "vigil_lab/game_discord_link.html" %}
+    {% include "vigil_lab/game_discord_link.html" with show_updates=True %}
     <details class="vigil-account" id="accountPanel">
       <summary><span id="accountName">{{ public_player_name|default:request.user.first_name|default:"My account" }}</span></summary>
       <div class="vigil-panel">
@@ -47,6 +47,17 @@
       </div>
     </details>
   </header>
+  <dialog id="gameUpdates" class="vigil-rules" aria-labelledby="updatesTitle">
+    <h2 id="updatesTitle">What’s new</h2>
+    {# Verified live releases only. Keep the ten most recent, newest first. #}
+    <ol>
+      <li><time datetime="2026-12-11">11 December 2026</time>
+        When you sign in, the Arena now waits for your save to load before fighting starts.</li>
+      <li><time datetime="2026-12-09">9 December 2026</time>
+        Personal raids now save when they start so you can pick up where you left off in the same browser.</li>
+    </ol>
+    <form method="dialog"><button autofocus>Close</button></form>
+  </dialog>
   <p id="accountAlert" class="vigil-save-alert" role="alert" hidden></p>
   {% if not owner_pilot %}
   <div id="guestSaveChoice" hidden>
@@ -73,6 +84,6 @@
     <noscript><p>Enable JavaScript and reload to play.</p></noscript>
   </section>
   <iframe id="game" title="The Long Vigil game" hidden inert></iframe>
-  <script type="module" src="/account-lab/client.mjs?v=startup-ready-001"></script>
+  <script type="module" src="/account-lab/client.mjs?v=updates-001"></script>
 </body>
 </html>

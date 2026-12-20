@@ -1,9 +1,5 @@
 # Changelog and task handoffs
 
-## 2026-12-20 — VIGIL-UPDATES-001 STARTED (Codex)
-
-Owner requested a mobile-friendly Updates dialog next to Discord in the signed-in Arena. Branch `feat/vigil-updates` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. Verified the signed-in header and existing rules dialog. Next, confirm published dates against release receipts, implement the dialog and verify signed-in navigation. No tests run yet.
-
 ## 2026-12-20 — VIGIL-PLAYABLE-2500 STARTED (cw)
 
 Owner requested a maximum of 2.5 seconds to playable. Branch `perf/playable-startup` from `6ccdf015211d345a6926266f5f5de0f88d8def16`. One anonymous cold mobile sample reached the ready frame in 2234 ms, with 77 script requests and four duplicate paths. Investigate the module waterfall first and verify cold startup, including signed-in readiness in a synthetic lab. Keep save settlement and the existing deployment gates intact.
@@ -14,6 +10,12 @@ Owner requested a maximum of 2.5 seconds to playable. Branch `perf/playable-star
 - Local comparison using the stabilization harness fixtures, seed 20261128, fixed clock 1800000000000, one day away. The full return results matched main for fresh, max rank and max rank with focus, instincts and party buffs. The last case fell from 60750 ms to 12346 ms on the development machine (single samples, baseline profiled). In a browser preview, that calculation alone took 5006 ms without CPU throttling.
 - Target remains OPEN. A cold guest preview took 2257 ms on emulated mobile (390 × 844, 5 Mbps down, 80 ms latency, 4× CPU slowdown, cache disabled, local response substitutions). Separate 24-hour settlement on that browser took 810 ms for a fresh party and 10974 ms for seven recruits. These are lab observations, not live guarantees. Mobile signed-in reload on a short return must reach the visible, interactive frame within 2500 ms in the existing browser journey. Do not count the loading screen or bypass save synchronization.
 - Independent source review passed after the mixed-asset fallback. Next verify required checks and production separately, then address long offline returns without skipping rewards. See the PR for exact publication state.
+
+## 2026-12-20 — VIGIL-UPDATES-001 · signed-in Arena (Codex)
+
+Owner requested a mobile-friendly Updates dialog beside Discord. [#348](https://github.com/janisp123/idle_game/pull/348) on `feat/vigil-updates` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. STARTED at `952b809`. The two entries use verified publication dates for [save restoration before combat](https://github.com/janisp123/idle_game/pull/339) and [personal raid autosave](https://github.com/janisp123/idle_game/pull/320). No changes to saves, game logic or guest controls.
+
+Local PASS with disposable accounts and Chromium. Four account header checks and the signed-in startup journey covered placement, date order, ten-entry limit, Close, Escape, focus return and continued Arena interaction. The mobile login form and touch controls also passed at 320 px. Next, review the exact candidate and verify the compatible app and game asset release separately. No live verification claimed.
 
 ## 2026-12-11 — AUDIT-P1 STARTED (dot, docs only)
 
