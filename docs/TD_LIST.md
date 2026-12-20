@@ -6,6 +6,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
+- **VIGIL-UPDATES-001 — STARTED 2026-12-20.** Add Updates beside Discord in the signed-in Arena. Show up to ten verified releases newest first, with a prominent date and one sentence each. Verify mobile layout, keyboard dismissal, focus return and startup before release. **Requested by:** Owner. **Added by:** Codex.
+
 - **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) covers the initial request chain, offline simulation cost and a 2500 ms signed-in reload budget. Use the PR release receipt before selecting work. The outstanding case is a large party returning after extended offline play. Preserve exact settlement and verify the time to usable controls on mobile.
 
 - **FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) implements stance at fighter level 5 and main class at fighter level 10. Specialization stays at 30; Fighting still unlocks roster slots, not these choices. Verify the public VPS separately from the static alpha. **Requested by:** Owner. **Implemented by:** Dot in #291.

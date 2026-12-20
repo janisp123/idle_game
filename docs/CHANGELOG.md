@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-20 — VIGIL-UPDATES-001 STARTED (Codex)
+
+Owner requested a mobile-friendly Updates dialog next to Discord in the signed-in Arena. Branch `feat/vigil-updates` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. Verified the signed-in header and existing rules dialog. Next, confirm published dates against release receipts, implement the dialog and verify signed-in navigation. No tests run yet.
+
 ## 2026-12-20 — VIGIL-PLAYABLE-2500 STARTED (cw)
 
 Owner requested a maximum of 2.5 seconds to playable. Branch `perf/playable-startup` from `6ccdf015211d345a6926266f5f5de0f88d8def16`. One anonymous cold mobile sample reached the ready frame in 2234 ms, with 77 script requests and four duplicate paths. Investigate the module waterfall first and verify cold startup, including signed-in readiness in a synthetic lab. Keep save settlement and the existing deployment gates intact.
