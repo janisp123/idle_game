@@ -1,5 +1,11 @@
 # Changelog and task handoffs
 
+## 2026-12-20 — PAGES-PIN-001 RESUMED / STARTED (chat)
+
+Owner requested continuation of eligible existing maintenance work. Resume [PR #265](https://github.com/janisp123/idle_game/pull/265), `fix/pages-pinned-upload`, from `f8e4ba87867d971bf82e10a9f091b39b8c4829b6`; current main is `6ccdf015211d345a6926266f5f5de0f88d8def16`. Preserve the existing regular-file archive and full-SHA upload replacement, reconcile current main's manual-only publication and notification, and replace the obsolete direct-site upload assertion with archive-contract validation. Original task attribution remains dot.
+
+**Last verified:** existing source delta and stale simulator assertion. The historical exact-revision cutover prerequisite has been satisfied by its existing receipt; this clears only that old sequencing hold, not merge or publication approval. **Next:** normally incorporate current main, reproduce the obsolete assertion, and validate allowed/rejected archive inputs using the existing harness. Keep other pending candidates separate. No source changes, tests, dispatch, retry, merge, Pages/VPS publication, permissions or credentials performed by this continuation yet.
+
 ## 2026-11-29 — ACCOUNT-ENTRY-001 STARTED (chat)
 
 Owner approved landing-to-sign-in preparation for future persistent accounts. Branch `feature/account-entry-preview`, baseline db04236ffe3626332c9968215f29ed4224ac533d. Preserve existing artwork and game; prepare a credential-free account preview with explicit local alpha access. No real account API, database, credentials, save changes or live server deployment. Infrastructure acceptance and secure persistence remain prerequisites. Candidate pushed: site/account/index.html and account.css, landing Play and closing links, static validation and real Chromium mobile/desktop flow checks. No inputs, scripts, data collection or changes to game save logic. Draft PR #258; CI pending, no merge/deployment. Next: inspect final checks and resolve infrastructure release prerequisites.
