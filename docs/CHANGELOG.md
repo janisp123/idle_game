@@ -1,10 +1,16 @@
 # Changelog and task handoffs
 
-## 2026-12-20 — VIGIL-STATIC-DELIVERY-001 STARTED (chat)
+## 2026-12-20 — VIGIL-STATIC-DELIVERY-001 PREPARED (chat)
 
-Owner requested faster loading of the hobby projects. Prepare a backend-only candidate on `perf/public-static-revalidation`, based on `6ccdf015211d345a6926266f5f5de0f88d8def16`. Public game scripts currently receive `no-store`; the bounded browser baseline reported about 598 KB again on a repeat visit, including 77 scripts. This is diagnostic evidence, not a deployment or general performance guarantee.
+Owner requested faster hobby-project loading. [PR #345](https://github.com/janisp123/idle_game/pull/345) on `perf/public-static-revalidation` starts from `6ccdf015211d345a6926266f5f5de0f88d8def16`; [STARTED `348df96`](https://github.com/janisp123/idle_game/commit/348df96baa2bd9d2b9eb65a4f595a5708cbee81d) was pushed before implementation. Candidate implementation: `570617081855b2ddaf441cf48b91509272459597`.
 
-**Last verified:** current main, public asset route and existing protected gates. **Next:** add content-based conditional responses for public game assets and test freshness, MIME, path boundaries and unchanged private-response caching in the disposable account lab. Keep entry HTML, account/authentication, API and saves uncacheable. Preserve the separate held #271/#289 backend candidates and #342 frontend candidate. No frontend/gameplay, dependency, database, credential, CI or production changes. Required full checks, independent review, merge and deployment gates remain pending. Only this STARTED record is prepared; implementation and tests are not complete.
+The bounded live diagnostic reported about 598 KB again on a repeat visit, including 77 public scripts served with `no-store`. This candidate replaces that policy only for public game assets with a content ETag and `public, no-cache, must-revalidate`: matching GET/HEAD requests avoid the body, while every new load still checks freshness. The same opened file supplies the digest and streamed body. Timestamp-only validation is deliberately disabled because release copies can preserve mtimes. Entry HTML, account/authentication, API and saves keep their existing caching boundaries; no game, database, workflow, dependency, credential or production changes.
+
+**Verification:** Python 3.12, pinned Django 5.2.20 / django-allauth 65.23.1 in an isolated disposable SQLite lab. Baseline `python -m django test vigil_lab`: 24 tests PASS with one existing skip. The new nine-test suite initially failed on missing ETags, blanket no-store, HEAD 405 and timestamp-only 304 behavior; the existing boundary checks already passed. All nine pass after the fix. Final `VIGIL_DISPOSABLE_ACCOUNTS=1 PYTHONPATH=account_lab DJANGO_SETTINGS_MODULE=vigil_lab.settings python -m django test vigil_lab`: 33 tests PASS with one existing skip. Checks cover unchanged/changed bodies (including same size/mtime), ETag precedence, GET/HEAD/304 headers, MIME, public/pilot route parity, private entry/save no-store, path errors and disallowed POST. A matching conditional response has zero body bytes; this is functional evidence, not a live latency benchmark or claim that all network requests disappear.
+
+`python tools/check_project_protocol.py` PASS.
+
+**Pending:** independent final-head review and all protected full functional/CI gates. Local browser, PostgreSQL and exact-image pilot/package lanes NOT RUN. Preserve/reconcile separately held backend #271/#289 before any integration; do not resume #342 or governance work. **Next:** review this exact candidate, then obtain normal merge and separate deployment authorization when its real gates pass. No merge or deployment performed.
 
 ## 2026-12-11 — AUDIT-P1 STARTED (dot, docs only)
 
