@@ -142,6 +142,83 @@ test("six attributes affect distinct v4 combat functions and never legacy combat
 
 import {RAID_LEVELS,RAID_CATALOG,RAID_BUFF_MS,RAID_MAX_ROUNDS,RAID_ROUND_MS,raidVictoryBuff,activeRaidBuff,raidBonus,raidResistanceFactor,combatDamageFactor} from "../site/play/raid-rules.mjs";
 import {raidMonsters,resolveRaid} from "../site/play/raid-encounters.mjs";
+import {createHash} from "node:crypto";
+import {newArenaManager,readArenaManager,enterArenaWithoutTestClan} from "../site/play/arena-manager.mjs";
+import {alphaMaxStats} from "../site/play/alpha-tools.mjs";
+import {beginRaid,raidResult,raidAttemptMs} from "../site/play/raid-session.mjs";
+import {raidBoardFrame,raidBoardModel} from "../site/play/raid-view.mjs";
+import {chooseTeamFocus} from "../site/play/team-focus.mjs";
+const raidStart=1800000000000;
+function raidParty(classes){
+ const battleGroup=classes.reduce((group,id,i)=>{
+  const c=GROUP_CLASSES[id];
+  return selectGroupClass(group,GROUP_IDS[i],c.race,c.mainClass,id);
+ },initialBattleGroup());
+ const built=alphaMaxStats({...newArenaManager(raidStart),battleGroup},"none",raidStart,()=>.5).state;
+ return {...built,battleGroup:upgradeBattleGroup(built.battleGroup,100000000,52).group};
+}
+test("shorter raid pursuit respects taunts, blocked paths and normal priorities on ties",()=>{
+ const attacker={role:"melee",classId:"blademaster"};
+ const boss={id:"enemy:0",hp:100,boss:true,steps:0};
+ const healer={id:"enemy:1",hp:50,role:"healer",steps:3};
+ const blocked={id:"enemy:2",hp:50,role:"healer",steps:Infinity};
+ const foes=[boss,blocked,healer],options={route:b=>b.steps,threat:()=>1};
+ assert.equal(chooseTeamFocus(attacker,foes,options),healer);
+ const pursuit={...options,preferNearest:true};
+ assert.equal(chooseTeamFocus(attacker,foes,pursuit),boss);
+ assert.equal(chooseTeamFocus({...attacker,tauntBy:healer.id},foes,pursuit),healer);
+ boss.steps=3;
+ assert.equal(chooseTeamFocus(attacker,foes,pursuit),healer);
+});
+test("raid pursuit can switch to a nearer target without changing frozen v1 fights",()=>{
+ const state=raidParty(["oathkeeper","oathkeeper","blademaster","blademaster","lifekeeper","wellspring","bloodsage"]);
+ // Complete event fingerprints from the pre-change resolver, including seeded ties.
+ for(const [level,seed,rounds,from,to,digest] of [
+  [10,3,82,19,42,"d2e0a8181a0560f32eb42b93d0fbb7990b24fe0a63ffe9eca1b1c5e55288df73"],
+  [50,1,120,66,94,"56dbae8f4ebea307f45650b31c0d913e511f6a0146b3d4ad6b0a92a716765d1f"]
+ ]){
+  const fresh=beginRaid(state,level,seed),run=fresh.raidRun;
+  assert.equal(readArenaManager(JSON.stringify({...fresh,raidRun:{...run,version:99}})),null);
+  const legacy={...run,version:1,durationMs:rounds*RAID_ROUND_MS};
+  const old=raidResult(legacy);
+  assert.equal(createHash("sha256").update(JSON.stringify(old.events)).digest("hex"),digest);
+  const damageDuringGap=e=>e.round>=from&&e.round<=to&&e.actor?.startsWith("player:")&&e.damage>0;
+  assert.equal(old.events.some(damageDuringGap),false);
+  assert.equal(run.version,2);
+  const replay=raidResult(run);
+  assert.ok(replay.events.some(damageDuringGap)||replay.rounds<from&&replay.outcome==="victory");
+  const hits=new Set(replay.events.filter(e=>e.actor?.startsWith("player:")&&e.damage>0).map(e=>e.round));
+  let gap=0;
+  for(let round=1;round<=replay.rounds;round++){
+   gap=hits.has(round)?0:gap+1;
+   assert.ok(gap<to-from+1,"the original damage gap must not just move to another round");
+  }
+  for(const [raidRun,expected] of [[legacy,old],[run,replay]]){
+   const end=raidStart+raidAttemptMs(raidRun);
+   const reload=readArenaManager(JSON.stringify({...fresh,raidRun,settledAtMs:end-1}));
+   assert.ok(reload);
+   assert.deepEqual(raidResult(reload.raidRun).events,expected.events);
+   const completed=enterArenaWithoutTestClan(reload,end,()=>.5);
+   assert.equal(completed.raidFinished.outcome,expected.outcome);
+   const coins=state.coins+(expected.outcome==="victory"?RAID_CATALOG[level].coins:0);
+   assert.equal(completed.state.coins,coins);
+   assert.equal(enterArenaWithoutTestClan(completed.state,end,()=>.5).state.coins,coins);
+  }
+ }
+});
+test("an empty raid round holds the last known event without exposing the final frame",()=>{
+ const started=beginRaid(raidParty(Array(7).fill("lifekeeper")),10,1);
+ const run={...started.raidRun,version:1,durationMs:RAID_MAX_ROUNDS*RAID_ROUND_MS};
+ const board=raidBoardModel(run,raidResult(run));
+ for(const round of [66,105]){
+  assert.equal(board.rounds[round],undefined);
+  const start=(round-1)*RAID_ROUND_MS,last=board.rounds[round-1].at(-1);
+  assert.equal(raidBoardFrame(board,start),last);
+  assert.equal(raidBoardFrame(board,start+RAID_ROUND_MS-1),last);
+  assert.ok(raidBoardFrame(board,start+RAID_ROUND_MS)>last);
+ }
+ assert.equal(raidBoardFrame(board,run.durationMs),board.events.length-1);
+});
 test("raid buffs refresh, replace, expire and never stack or downgrade",()=>{
  const t=1000,b=raidVictoryBuff(null,20,t);assert.deepEqual(b,{level:20,expiresAtMs:t+RAID_BUFF_MS});
  assert.deepEqual(raidVictoryBuff(b,10,t+1),b);assert.deepEqual(raidVictoryBuff(b,20,t+1),{level:20,expiresAtMs:t+1+RAID_BUFF_MS});

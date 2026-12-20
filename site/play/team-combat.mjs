@@ -12,7 +12,7 @@ export const TEAM_COMBAT_BALANCE=Object.freeze({maxRoster:7,maxRounds:PHYSICAL_R
 import {chooseTeamFocus,TEAM_FOCUS_VERSION} from "./team-focus.mjs";
 import {validCombatAttributes,statAttack,statInitiative} from "./stat-combat.mjs";
 import {validClanCombat} from "./alpha-clan.mjs";
-import {RAID_RULES_VERSION,RAID_MAX_ROUNDS,RAID_MONSTER_BALANCE,raidDefinition} from "./raid-rules.mjs";
+import {RAID_PURSUIT_VERSION,RAID_FOCUS_APPROACHES,validRaidVersion,RAID_MAX_ROUNDS,RAID_MONSTER_BALANCE,raidDefinition} from "./raid-rules.mjs";
 import {ARENA_TACTICS_VERSION,TEAM_INSTINCTS_VERSION,arenaAttackRange,arenaTile,solidArenaTile,inArenaReach,arenaTargetValue,arenaHealPriority,arenaTauntTargets,backlineThreat,instinctTauntTargets,instinctThreat,shelterValue,guardValue} from "./arena-tactics.mjs";
 const alive=a=>a.hp>0;
 const canStrike=(a,b,range,at=a)=>a.arenaMap?inArenaReach(a.arenaMap,at,b,range+1):distance(at,b)<=range;
@@ -46,7 +46,7 @@ function makeActors(roster,side,terrain,rules){
     const geometry=[RANGED_GEOMETRY_RULES_VERSION,7,8,9,10].includes(rules)?engagementGeometry(terrain,rules):null;
     const engagementRange=geometry&&["ranged","mage","summoner"].includes(snapshot.role)&&classWeapon(snapshot)?.ranged?(classWeapon(snapshot).move==="shot"?geometry.bowRange:geometry.spellRange):undefined;
     return prepareKitActor(prepareClassActor({...fighter(snapshot,side),...(tactical?{groupCombatRules:rules}:{}),...(engagementRange?{engagementRange}:{}),id:side+":"+i,x,y,approach:0,
-      retreats:terrain.retreatSpace??(terrain.retreat===false?0:3),intercepted:-1,targetId:null,bleedSource:null,actions:0}));
+      retreats:terrain.retreatSpace??(terrain.retreat===false?0:3),intercepted:-1,targetId:null,bleedSource:null,actions:0,raidApproaches:undefined}));
   });
 }
 function adjacent(a,actors,height,width,side,terrain={}){
@@ -107,7 +107,8 @@ function chooseTarget(a,actors,coordinated,roll,terrain){
     if(taunter)return taunter;
     if(a.teamFocus&&a.role!=="healer"&&!kitTargetDisrupted(a)){
       const paths=reachableTargets(a,foes,actors,range);
-      const focus=chooseTeamFocus(a,foes,{route:b=>paths.get(b)??Infinity,threat:damageThreat});
+      const focus=chooseTeamFocus(a,foes,{route:b=>paths.get(b)??Infinity,threat:damageThreat,
+        preferNearest:a.raidApproaches>=RAID_FOCUS_APPROACHES});
       if(focus)return focus;
     }
     const peers=allies(actors,a),legal=b=>canStrike(a,b,range);
@@ -223,7 +224,9 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   }
   const raid=levels.raid,bonus=levels.playerBonus;
   if(raid){
-    if(![4,5].includes(rules)||raid.version!==RAID_RULES_VERSION||enemies.length!==7)throw new RangeError("Invalid raid rules");
+    if(![4,5].includes(rules)||!validRaidVersion(raid.version)||enemies.length!==7)throw new RangeError("Invalid raid rules");
+    // Both sides use the same pursuit rule. Rebuild counters on replay from the frozen seed.
+    if(raid.version===RAID_PURSUIT_VERSION)for(const a of actors)if(a.teamFocus&&a.role!=="healer")a.raidApproaches=0;
     const d=raidDefinition(raid.level);
     for(const [i,a] of actors.filter(x=>x.side==="enemy").entries()){
       if(!i){a.encounterHealMaxHP=a.maxHP;if(a.teamFocus)a.boss=true;} // Boss health inflation must not inflate percentage healing.
@@ -312,6 +315,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       if(!target)continue;
       a.targetId=target.id;
       const active=activeWeapon(a),bow=bowActive(a);
+      if(a.raidApproaches&&a.recovery===0&&canStrike(a,target,active.range))a.raidApproaches=0;
       const ctx={terrain,roll,speedRoll,record,explainStrikes:levels.explainStrikes===true,intercept:(x,y,range)=>intercept(x,y,actors,round,chance[y.side],decision,range),move:(x,y,retreat)=>move(x,y,actors,height,width,retreat,decision,terrain)};
       if(arenaMap&&!a.tauntBy&&a.role==="tank"&&a.recovery===0&&round>=(a.tauntReady??1)){
         const peers=allies(actors,a),foes=other(actors,a);
@@ -393,6 +397,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
         continue;
       }
       if(!canStrike(a,target,active.range)){
+        if(a.raidApproaches!==undefined&&!a.tauntBy)a.raidApproaches++;
         const pursuit=tacticalActor(a)&&a.role==="melee"?(a.trainingKit?.armour?.torso==="leather"?COUNTERS.lightMeleeApproach:COUNTERS.heavyMeleeApproach):1;
         a.approach+=(mobility(a)>=TACTICS.quickMobility?1:TACTICS.slowApproach)*pursuit*kitApproach(a)*(arenaMap&&arenaTile(arenaMap,a.x,a.y)!=="mud"?1:terrainApproachFactor(terrain,a))*(a.activeTactic==="aggressive"?TACTIC_BALANCE.aggressiveApproach:1);
         if(a.approach>=(terrain.approachSteps??1)){

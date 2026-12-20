@@ -38,7 +38,13 @@ export function raidBoardFrame(board,elapsed){
  if(elapsed<=0)return 0;
  const round=Math.floor(elapsed/RAID_ROUND_MS)+1;
  const frames=board.rounds[round];
- if(!frames)return board.events.length-1;
+ // A quiet round can have no recorded action. Hold the last known state
+ // until a new event happens, including across consecutive quiet rounds.
+ if(!frames?.length){
+  for(let i=Math.min(round-1,board.rounds.length-1);i>=0;i--)
+   if(board.rounds[i]?.length)return board.rounds[i].at(-1);
+  return 0;
+ }
  const within=(elapsed%RAID_ROUND_MS)/RAID_ROUND_MS;
  return frames[Math.floor(within*frames.length)];
 }
@@ -66,10 +72,13 @@ export function createRaidView(onStart,board){
    $("raidHeading").textContent="Raid · "+RAID_CATALOG[run.level].boss.name;
    $("raidTerrain").textContent=r.terrain.name+" · Lv "+run.level;
   }
-  const elapsed=Math.min(run.durationMs,Math.max(0,now-run.startedAtMs-planningMs(run.frozen.teamFocus)));
+  const combatTime=now-run.startedAtMs-planningMs(run.frozen.teamFocus);
+  const elapsed=Math.min(run.durationMs,Math.max(0,combatTime));
   const frame=raidBoardFrame(model,elapsed),{positions}=board.draw(frame),boss=positions["enemy:0"];
-  $("raidBossHealth").textContent=boss.hp.toLocaleString()+" / "+boss.maxHP.toLocaleString()+" boss HP";
-  $("raidTimer").textContent=time(elapsed)+" elapsed · "+time(RAID_ROUND_MS*RAID_MAX_ROUNDS-elapsed)+" until limit";
+  const alive=model.formation.filter(unit=>unit.side==="enemy"&&positions[unit.id].hp>0).length;
+  const phase=combatTime<0?"Planning":"Round "+(Math.floor(elapsed/RAID_ROUND_MS)+1)+" / "+RAID_MAX_ROUNDS;
+  $("raidBossHealth").textContent=boss.hp.toLocaleString()+" / "+boss.maxHP.toLocaleString()+" boss HP · "+alive+(alive===1?" enemy left":" enemies left");
+  $("raidTimer").textContent=phase+" · "+time(elapsed)+" elapsed · "+time(RAID_ROUND_MS*RAID_MAX_ROUNDS-elapsed)+" until limit";
   $("raidProgress").value=Math.min(100,100*elapsed/(RAID_ROUND_MS*RAID_MAX_ROUNDS));
  }};
 }
