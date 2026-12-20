@@ -1,6 +1,6 @@
 # Active project tasks
 
-## Current index — 2026-12-11
+## Current index — 2026-12-20
 
 This is the canonical Idle Game to-do list on GitHub `main`. See the [production game](https://idlegame.paegle.dev/) and [checkpoint](WORK_CHECKPOINT.md). [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not the public account service. PRs hold evidence and implementation details; they are not competing backlogs.
 
@@ -15,6 +15,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 - **Arena readability — HOLD, draft only.** [PR #334](https://github.com/janisp123/idle_game/pull/334) is open and GitHub reports it cannot merge against current `main`. Do not select or merge this stale candidate automatically. If separately resumed, reconcile with current Arena code and recheck the new head before proposing integration.
 
 ### Separate maintenance
+
+- **VIGIL-STATIC-DELIVERY-001 — IN_REVIEW, not deployed (2026-12-20).** [PR #345](https://github.com/janisp123/idle_game/pull/345), `perf/public-static-revalidation`, adds content-based conditional responses only for public game assets. Preserve uncacheable entry/account/save responses, MIME and path boundaries; avoid stale unversioned assets. Twelve focused regressions pass after the conditional-header review correction; the earlier full disposable Django result (33 tests, one existing skip) remains evidence for the original candidate only. Current full CI remains required. **Next:** independent exact-head review and required complete checks; reconcile held backend #271/#289 before any checked merge and separately approved backend release. No current live speed improvement claimed. **Requested by:** Owner. **Added by:** chat. **Implemented by:** chat, candidate only.
 
 - **PAGES-PIN-001 — IN_REVIEW.** [PR #265](https://github.com/janisp123/idle_game/pull/265) fixes the static GitHub Pages alpha publisher without weakening its pinned-action rule. This is separate from VPS deployment. Reconcile the older draft against current main before any merge.
 
