@@ -55,7 +55,7 @@ const tower=startArenaTower(fixtures.fresh,now,rand).state;fixtures.towerPending
 const raidBase={...fixtures.maxed,tower:{...fixtures.maxed.tower,highest:10}};
 const raid=startArenaRaid(raidBase,10,now,rand).state;assert.ok(raid.raidRun);fixtures.raidPending=raid;fixtures.raidFinished=enterArena(raid,now+raid.raidRun.durationMs,rand,now).state;
 const clan=chooseClanRaid(fixtures.maxed,now,now,rand).state;assert.ok(clan.alphaClan.raid.registration);fixtures.clanPending=clan;fixtures.clanFinished=enterArena(clan,now,rand,clanWeekEnd(clan.alphaClan.raid.registration.week)).state;
-const legacy=structuredClone(fixtures.fresh);for(const a of Object.values(legacy.combatSession.players))delete a.recruitLevel;fixtures.legacyFrozen=legacy;
+const legacy=structuredClone(fixtures.fresh);for(const a of Object.values(legacy.combatSession.players)){delete a.recruitLevel;delete a.earlyUnlocks;}fixtures.legacyFrozen=legacy;
 function differences(a,b,p="",out=[]){
  if(isDeepStrictEqual(a,b)||out.length>=30)return out;
  if(a&&b&&typeof a==="object"&&typeof b==="object"&&Array.isArray(a)===Array.isArray(b)){

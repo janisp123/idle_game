@@ -11,7 +11,7 @@ import {newBattleDelta,recordBattleGroup} from "./battle-analytics.mjs?v=npc-par
 import {buildCloneTeam,validCloneEnvelope,cloneRewardGrade} from "./clone-opponents.mjs?v=npc-parity-001";
 import {validTacticSnapshot} from "./manager-tactics.mjs?v=manager-tactics-001";
 
-import {GROUP_TIMELINE_VERSION,GROUP_BOUT_MS} from "./battle-group-timing.mjs";
+import {GROUP_TIMELINE_VERSION,groupBoutMs} from "./battle-group-timing.mjs";
 export const TEAM_TIMELINE_VERSION=2;
 export const FAST_TEAM_TIMELINE_VERSION=3;
 export const CLONE_TEAM_TIMELINE_VERSION=4;
@@ -20,7 +20,7 @@ export const MANAGER_BOUT_MS=20_000;
 export const MANAGER_RESURRECTION_MS=2_000;
 const SPEED_RATIO=BOUT_MS/MANAGER_BOUT_MS;
 export const isFastTeamSession=s=>s?.timelineVersion===FAST_TEAM_TIMELINE_VERSION||isCloneTeamSession(s);
-export const teamBoutMs=(s,manager=false,group=false)=>s?.timelineVersion===GROUP_TIMELINE_VERSION||(!s&&group)?GROUP_BOUT_MS:isFastTeamSession(s)||(!s&&manager)?MANAGER_BOUT_MS:BOUT_MS;
+export const teamBoutMs=(s,manager=false,group=false)=>s?.timelineVersion===GROUP_TIMELINE_VERSION||(!s&&group)?groupBoutMs(s):isFastTeamSession(s)||(!s&&manager)?MANAGER_BOUT_MS:BOUT_MS;
 const teamRecoveryMs=s=>isFastTeamSession(s)?MANAGER_RESURRECTION_MS:RESURRECTION_MS;
 
 export const TEAM_REWARD_PERCENT=140;
@@ -90,7 +90,7 @@ export function teamCombatAtTime(session,elapsedMs=session?.elapsedMs){
     eventElapsedMs:inside-step*eventMs,progress:inside/duration,
     recovering:inside>=duration-recovery};
 }
-function summaryAt(session,index){
+function summaryAt(session,index,collectAnalytics){
   const {result,terrain,enemies}=boutAt(session,index);
   const downtime=result.outcome==="victory"?0:teamRecoveryMs(session);
   // Practice candidate: survivors train for the productive bout; a fallen
@@ -102,9 +102,9 @@ function summaryAt(session,index){
     const death=result.events.find(ev=>ev.vitals[actor].hp===0);
     return [id,death?Math.floor(productive*Math.min(result.rounds,death.round)/Math.max(1,result.rounds)):productive];
   }));
-  return {outcome:result.outcome,downtime,practice,zone:terrain.id,weapons:enemies.map(e=>e.loadout),tactics:enemies.map(e=>e.tactic),armours:enemies.map(e=>e.trainingKit?e.trainingKit.armour.head:e.armour),clone:isCloneTeamSession(session)};
+  return {outcome:result.outcome,downtime,practice,...(collectAnalytics?{zone:terrain.id,weapons:enemies.map(e=>e.loadout),tactics:enemies.map(e=>e.tactic),armours:enemies.map(e=>e.trainingKit?e.trainingKit.armour.head:e.armour),clone:isCloneTeamSession(session)}:{})};
 }
-export function settleTeamSession(session,elapsedMs,cache=new Map()) {
+export function settleTeamSession(session,elapsedMs,cache=new Map(),collectAnalytics=true) {
   if(!validTeamSession(session)||!count(elapsedMs)||!count(session.elapsedMs+elapsedMs))
     throw new RangeError("Invalid team settlement time");
   const duration=teamBoutMs(session),recovery=teamRecoveryMs(session);
@@ -113,11 +113,11 @@ export function settleTeamSession(session,elapsedMs,cache=new Map()) {
   const sampled=new Set(),counts={victory:0,defeat:0,double_death:0};
   const practiceMs=Object.fromEntries(TEAM_IDS.map(id=>[id,0]));
   let downtimeMs=0;
-  const analytics=isFastTeamSession(session)?newBattleDelta(session.players):null;
+  const analytics=collectAnalytics&&isFastTeamSession(session)?newBattleDelta(session.players):null;
   const at=i=>{
     const index=i%ARENA_SCHEDULE_BOUTS;
     sampled.add(index);
-    if(!cache.has(index))cache.set(index,summaryAt(session,index));
+    if(!cache.has(index)||analytics&&cache.get(index).zone===undefined)cache.set(index,summaryAt(session,index,Boolean(analytics)));
     return cache.get(index);
   };
   for(let offset=0;offset<Math.min(bouts,ARENA_SCHEDULE_BOUTS);offset++){

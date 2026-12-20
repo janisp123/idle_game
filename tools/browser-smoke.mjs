@@ -348,165 +348,296 @@ try{
     const script=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(url)}){localStorage.removeItem(${JSON.stringify(managerKey)});localStorage.removeItem("idle-game-manager-clock-v2");localStorage.setItem("idle-game-manager-v1","retired player progress");localStorage.setItem("idle-game-manager-clock-v1","retired clock");localStorage.setItem(${JSON.stringify(saveKey)},"retired prototype progress");localStorage.setItem("idle-game-alpha-clock-v1","retired prototype clock");localStorage.setItem("unrelated-storage-test","keep");Date.now=()=>${fixedNow};}`});
     await send("Page.navigate",{url});
     await until(async()=>{const status=await evaluate(`({ready:document.getElementById("saveStatus")?.getAttribute("data-game-ready"),notice:document.getElementById("migrationNotice")?.textContent,status:document.getElementById("saveStatus")?.textContent})`);if(status?.status==="Progress not saved")throw Error(status.notice);if(runtimeErrors.length)throw Error(runtimeErrors.at(-1));return status?.ready==="true";},"manager loaded "+width);
+    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("details#alphaClanPanel,details#pvpPanel,details#leaderboardPanel,details#endlessTowerPanel,details#raidPanel,details#worldBossesPanel"), panel => panel.id)'),["alphaClanPanel","pvpPanel","leaderboardPanel","endlessTowerPanel","raidPanel","worldBossesPanel"],"game panels follow the requested reading order");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:script.identifier});
-    await evaluate('document.getElementById("battleGroupPanel").open=true');
-    const locked=await evaluate(`(()=>({slots:[...document.querySelectorAll("#fighterButtons button")].map(b=>[b.disabled,b.textContent]),main:[...document.querySelectorAll("#mainClassChoice [data-choice]")].every(b=>b.disabled&&b.dataset.locked==="true"&&b.textContent.includes("Unlock Lv 20")&&b.getAttribute("aria-pressed")==="false"),special:[...document.querySelectorAll("#specialClassChoice [data-choice]")].every(b=>b.disabled&&b.dataset.locked==="true"&&b.getAttribute("aria-pressed")==="false"&&b.textContent.includes("Unlock Lv 30")&&getComputedStyle(b).backgroundColor==="rgb(39, 39, 39)"&&getComputedStyle(b).color==="rgb(181, 181, 181)"&&b.getBoundingClientRect().height>=44),players:document.getElementById("arenaPlayers").children.length,enemies:document.getElementById("arenaEnemies").children.length}))()`);
-    assert.equal(locked.slots.length,7);assert.equal(locked.slots[0][0],false);for(const [i,level] of [5,10,15,20,25,30].entries()){assert.equal(locked.slots[i+1][0],true);assert.ok(locked.slots[i+1][1].includes("Lv "+level));}assert.equal(locked.main,true);assert.equal(locked.special,true);assert.equal(locked.players,7);assert.equal(locked.enemies,7);
-    const rosterLocked=await evaluate(`(()=>["arenaPlayers","arenaEnemies"].map(id=>{const root=document.getElementById(id),cards=[...root.querySelectorAll(".arena-slot-locked")];return {active:root.querySelectorAll(".battle-fighter").length,levels:cards.map(c=>Number(c.dataset.unlockLevel)),labels:cards.every(c=>c.textContent.includes("Fighting Lv "+c.dataset.unlockLevel)&&getComputedStyle(c).backgroundColor==="rgb(39, 39, 39)"&&getComputedStyle(c).color==="rgb(181, 181, 181)"&&c.checkVisibility()&&!c.querySelector("svg,progress")),overflow:document.documentElement.scrollWidth-innerWidth}}))()`);
+    await evaluate('document.querySelector("#arenaPlayers button").click()');
+    assert.equal(await evaluate('document.getElementById("arenaFighterDialog").open && document.getElementById("mainClassChoice").checkVisibility() && document.getElementById("raceChoice").checkVisibility() && !document.querySelector("#battleGroupPanel,#progressPanel,#stanceInfoDialog,#tacticButtons")'),true);
+    const locked=await evaluate(`(()=>({main:[...document.querySelectorAll("#mainClassChoice [data-choice]")].every(b=>b.disabled&&b.dataset.locked==="true"&&b.textContent.includes("Unlock Lv 10")&&b.getAttribute("aria-pressed")==="false"),special:[...document.querySelectorAll("#specialClassChoice [data-choice]")].every(b=>b.disabled&&b.dataset.locked==="true"&&b.getAttribute("aria-pressed")==="false"&&b.textContent.includes("Unlock Lv 30")&&getComputedStyle(b).backgroundColor==="rgb(39, 39, 39)"&&getComputedStyle(b).color==="rgb(181, 181, 181)"&&b.getBoundingClientRect().height>=44),players:document.getElementById("arenaPlayers").children.length,enemies:document.getElementById("arenaEnemies").children.length}))()`);
+    assert.equal(locked.main,true);assert.equal(locked.special,true);assert.equal(locked.players,7);assert.equal(locked.enemies,7);
+    const rosterLocked=await evaluate(`(()=>["arenaPlayers","arenaEnemies"].map(id=>{const grim=document.documentElement.dataset.vigilTheme==="grim",root=document.getElementById(id),cards=[...root.querySelectorAll(".arena-slot-locked")];return {active:root.querySelectorAll(".battle-fighter").length,levels:cards.map(c=>Number(c.dataset.unlockLevel)),labels:cards.every(c=>c.textContent.includes("Fighting Lv "+c.dataset.unlockLevel)&&getComputedStyle(c).backgroundColor===(grim?"rgb(24, 24, 28)":"rgb(39, 39, 39)")&&getComputedStyle(c).color===(grim?"rgb(189, 183, 183)":"rgb(181, 181, 181)")&&getComputedStyle(c).borderTopStyle==="dashed"&&getComputedStyle(c.querySelector("strong"),"::after").backgroundImage!=="none"&&c.checkVisibility()&&!c.querySelector("svg,progress")),overflow:document.documentElement.scrollWidth-innerWidth}}))()`);
     for(const side of rosterLocked){assert.equal(side.active,1);assert.deepEqual(side.levels,[5,10,15,20,25,30]);assert.equal(side.labels,true);assert.ok(side.overflow<=2);}
     assert.equal(await evaluate('["idle-game-manager-v1","idle-game-manager-clock-v1","idle-game-prototype-v1","idle-game-alpha-clock-v1"].every(k=>localStorage.getItem(k)===null)&&localStorage.getItem("unrelated-storage-test")==="keep"'),true,"old game saves retired, unrelated storage retained");
     const lockedInfo=await evaluate(`(()=>{const before=localStorage.getItem(${JSON.stringify(managerKey)}),b=document.querySelector("#specialClassChoice [data-choice]");b.click();const info=document.querySelector("#specialClassChoice [data-class-info]");info.click();const open=document.getElementById("classInfoDialog").open;document.getElementById("classInfoClose").click();return {open,unchanged:before===localStorage.getItem(${JSON.stringify(managerKey)})}})()`);
     assert.deepEqual(lockedInfo,{open:true,unchanged:true},"locked choices cannot commit; their class guides remain readable");
-    const lockedMainInfo=await evaluate(`(()=>{const key=${JSON.stringify(managerKey)},before=localStorage.getItem(key),b=document.querySelector("#mainClassChoice [data-main-info=Warrior]");if(!b||b.disabled)return false;b.click();const d=document.getElementById("mainInfoDialog"),paths=[...d.querySelectorAll("[data-path-info]")];const good=d.open&&document.getElementById("mainInfoSkill").textContent==="Power Strike"&&paths.map(p=>p.dataset.pathInfo).join(",")==="blademaster,linebreaker"&&b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44&&d.scrollWidth<=d.clientWidth+2;paths[0].click();const detail=document.getElementById("classInfoDialog").open&&document.getElementById("classInfoHeading").textContent==="Blademaster";document.getElementById("classInfoClose").click();document.getElementById("mainInfoClose").click();return good&&detail&&before===localStorage.getItem(key);})()`);
+    const lockedMainInfo=await evaluate(`(()=>{const key=${JSON.stringify(managerKey)},before=localStorage.getItem(key),b=document.querySelector("#mainClassChoice [data-main-info=Warrior]");if(!b||b.disabled)return false;b.click();const d=document.getElementById("mainInfoDialog"),paths=[...d.querySelectorAll("[data-path-info]")];const good=d.open&&document.getElementById("mainInfoUnlockLevel")?.textContent==="10"&&document.getElementById("mainInfoSkill").textContent==="Power Strike"&&paths.map(p=>p.dataset.pathInfo).join(",")==="blademaster,linebreaker"&&b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44&&d.scrollWidth<=d.clientWidth+2;paths[0].click();const detail=document.getElementById("classInfoDialog").open&&document.getElementById("classInfoHeading").textContent==="Blademaster";document.getElementById("classInfoClose").click();document.getElementById("mainInfoClose").click();return good&&detail&&before===localStorage.getItem(key);})()`);
     assert.equal(lockedMainInfo,true,"locked main class guide and nested specialization are read-only");
-    const stanceLocked=await evaluate(`(()=>{const key=${JSON.stringify(managerKey)},before=JSON.parse(localStorage.getItem(key)).battleGroup.member1;const buttons=[...document.querySelectorAll("#tacticButtons [data-choice]")];const ok=buttons.length===3&&buttons.every(b=>b.dataset.choice==="balanced"?!b.disabled&&b.getAttribute("aria-pressed")==="true":b.disabled&&b.dataset.locked==="true"&&b.getAttribute("aria-pressed")==="false"&&b.textContent.includes("Unlock Lv 10")&&getComputedStyle(b).backgroundColor==="rgb(39, 39, 39)");buttons.find(b=>b.dataset.choice==="aggressive").click();return ok&&JSON.stringify(before)===JSON.stringify(JSON.parse(localStorage.getItem(key)).battleGroup.member1)})()`);
-    assert.equal(stanceLocked,true,"fresh character has only Balanced available");
+    assert.ok(await evaluate('document.getElementById("arenaFighterProgress").textContent.includes("Main class unlocks at 10")'));
+    assert.equal(await evaluate('(()=>{const icons=[...document.querySelectorAll("#raceChoice [data-race-emblem]")];return icons.length===5&&new Set(icons.map(x=>x.querySelector("path").getAttribute("d"))).size===5&&icons.every(x=>x.getAttribute("aria-hidden")==="true"&&x.getBoundingClientRect().width>=22)})()'),true,"each picker race has a distinct big icon and a visible label");
+    assert.equal(await evaluate('["#arenaPlayers","#arenaEnemies"].every(id=>{const area=document.querySelector(id);return [...area.querySelectorAll(".battle-fighter")].every(card=>{const badge=card.querySelector("[data-race-emblem]");return badge?.getAttribute("aria-label")?.endsWith(" race")&&card.querySelectorAll(".arena-fighter-icons .arena-token").length===1})&&!area.querySelector(".arena-slot-locked [data-race-emblem]")})'),true,"both teams show race alongside role only on unlocked cards");
     await shot("recruitment-"+width);
-    for(const level of [9,10]){
-      const stanceSave=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));s.battleGroup.member1.recruitment={active:true,level:${level},xp:0};return JSON.stringify(s)})()`);
-      const stanceUrl=origin+"/play/?stance-level="+level+"-"+width;
-      const stanceInject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(stanceUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(stanceSave)});Date.now=()=>${fixedNow};}`});
-      await send("Page.navigate",{url:stanceUrl});await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"stance level "+level+" loaded");
-      await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:stanceInject.identifier});
-      await evaluate('document.getElementById("battleGroupPanel").open=true');
-      assert.equal(await evaluate(`[...document.querySelectorAll("#tacticButtons [data-choice]")].every(b=>b.disabled===(${level}===9&&b.dataset.choice!=="balanced"))`),true);
-      if(level===10){
-        await evaluate('document.querySelector("#tacticButtons [data-choice=aggressive]").click()');
-        await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member1.stance==="aggressive"`),"level 10 stance persisted");
-      }
-    }
-    // Exact boundary fixtures: character 1 unlocks main class at 20, specialization at 30.
-    const mainSave=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));s.battleGroup.member1.recruitment={active:true,level:20,xp:0};return JSON.stringify(s)})()`);
+    await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
+    // Exact boundary fixtures: character 1 unlocks main class at 10, specialization at 30.
+    const mainSave=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));s.battleGroup.member1.recruitment={active:true,level:10,xp:0};return JSON.stringify(s)})()`);
     const mainUrl=origin+"/play/?main-unlock="+width;
     const mainInject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(mainUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(mainSave)});Date.now=()=>${fixedNow};}`});
-    await send("Page.navigate",{url:mainUrl});await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"level 20 main class loaded");
+    await send("Page.navigate",{url:mainUrl});await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"level 10 main class loaded");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:mainInject.identifier});
-    await evaluate('document.getElementById("battleGroupPanel").open=true');
+    await evaluate('document.querySelector("#arenaPlayers button").click()');
     assert.equal(await evaluate('(()=>[...document.querySelectorAll("#mainClassChoice [data-choice]")].every(b=>!b.disabled&&b.title.includes("Cooldown: 5 rounds"))&&document.getElementById("classChoiceStatus").textContent.includes("Active class skill:")&&[...document.querySelectorAll("#specialClassChoice [data-choice]")].every(b=>b.disabled&&b.textContent.includes("Unlock Lv 30")))()'),true);
+    assert.ok(await evaluate('document.getElementById("arenaFighterProgress").textContent.includes("Character level 10 · Specialization unlocks at 30")'));
+    assert.equal(await evaluate('Array.from(document.querySelectorAll("#characterClassOptions .class-info-button")).every(button=>button.querySelector(".class-info-mark")?.textContent==="i"&&button.getAttribute("aria-label")&&button.getBoundingClientRect().width>=44)'),true,"class info has a font-safe icon and keeps its accessible name and tap target");
+    await shot("character-class-sheet-"+width);
+    await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
     const unlockSave=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));s.battleGroup.member1.recruitment={active:true,level:30,xp:0};return JSON.stringify(s)})()`);
     const unlockUrl=origin+"/play/?specialization-unlock="+width;
     const unlockInject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(unlockUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(unlockSave)});Date.now=()=>${fixedNow};}`});
     await send("Page.navigate",{url:unlockUrl});await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"level 30 specialization loaded");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:unlockInject.identifier});
-    await evaluate('document.getElementById("battleGroupPanel").open=true');
+    await evaluate('document.querySelector("#arenaPlayers button").click()');
     const unlocked=await evaluate('(()=>{const buttons=[...document.querySelectorAll("#specialClassChoice [data-choice]")];return buttons.length===2&&buttons.every(b=>!b.disabled&&b.dataset.locked==="false"&&!b.textContent.includes("Unlock Lv 30")&&getComputedStyle(b).backgroundColor!=="rgb(39, 39, 39)")&&buttons.some(b=>b.getAttribute("aria-pressed")==="true")})()');
     assert.equal(unlocked,true,"level 30 restores active specialization styling and selection");
     await evaluate('document.querySelector("#specialClassChoice [data-choice=grimwarden]").click()');
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member1.selected==="grimwarden"`),"level 30 specialization choice saved");
+    await evaluate('document.querySelector("#raceChoice [data-choice=orc]").click()');
+    await until(()=>evaluate(`(()=>{const m=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member1;return m.selected==="ragebreaker"&&m.recruitment.level===1&&m.raceProgress.human.level===30})()`),"new Orc race starts at level 1");
+    assert.equal(await evaluate('[...document.querySelectorAll("#mainClassChoice [data-choice],#specialClassChoice [data-choice]")].every(b=>b.disabled)'),true,"untrained Orc cannot pick a main or specialized class");
+    await evaluate('document.querySelector("#raceChoice [data-choice=human]").click()');
+    await until(()=>evaluate(`(()=>{const m=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member1;return m.selected==="grimwarden"&&m.recruitment.level===30&&m.raceProgress.orc.level===1})()`),"returning to Human restores its specialization and level");
     await shot("specialization-unlocked-"+width);
     // Inject a full-roster regression fixture directly into the new test namespace; production never imports retired saves.
-    const legacySave=await evaluate(`(async()=>{const m=await import("/play/arena-manager.mjs");return JSON.stringify(m.enterArena(m.newArenaManager(${fixedNow}),${fixedNow},()=>.5).state)})()`);
+    const legacySave=await evaluate(`(async()=>{const m=await import("/play/arena-manager.mjs");const {startGroupSession}=await import("/play/battle-group-timeline.mjs"),{desiredArenaPlayer}=await import("/play/engine.mjs");const s=m.enterArena(m.newArenaManager(${fixedNow}),${fixedNow},()=>.5).state;s.combatSession=startGroupSession(s.battleGroup,desiredArenaPlayer(s),s.teamwork.level,${fixedNow}>>>0,{rules:10,arenaTactics:1,classInstincts:true});return JSON.stringify(s)})()`);
     const legacyUrl=origin+"/play/?manager-legacy="+width;
-    const legacyInject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(legacyUrl)})localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(legacySave)});`});
+    const legacyInject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(legacyUrl)}){localStorage.removeItem("vigil-visual-style-v1");localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(legacySave)});}`});
     await send("Page.navigate",{url:legacyUrl});await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"legacy full roster loaded");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:legacyInject.identifier});
-    const check=await evaluate(`(()=>({selects:document.querySelectorAll("select").length,counts:["fighterButtons","tacticButtons","raceChoice","mainClassChoice","specialClassChoice"].map(id=>document.getElementById(id).querySelectorAll("button[data-choice]").length),manual:!!document.getElementById("weaponButtons")||!!document.getElementById("armourButtons"),overflow:document.documentElement.scrollWidth-innerWidth,activity:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).activity,arenaOnly:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).arenaOnly,removed:["currentWork","workXP","resourceList","activityLevels"].every(id=>!document.getElementById(id))}))()`);
-    assert.equal(check.selects,0);assert.deepEqual(check.counts,[7,3,5,5,2]);assert.equal(check.manual,false);assert.ok(check.overflow<=2);assert.equal(check.activity,"fighting");assert.equal(check.arenaOnly,true);assert.equal(check.removed,true);
-    const placement=await evaluate(`(()=>{const grid=document.querySelector(".manager-grid"),arena=grid.querySelector(".arena-card"),rect=arena.getBoundingClientRect();return {first:grid.firstElementChild===arena,full:Math.abs(rect.width-grid.getBoundingClientRect().width)<=2,above:rect.bottom<=document.getElementById("battleGroupPanel").getBoundingClientRect().top};})()`);
+    const defaultStyle=await evaluate('(()=>{const b=document.getElementById("vigilStyle");return {name:document.documentElement.dataset.vigilTheme,label:b.textContent,height:b.getBoundingClientRect().height,overflow:document.documentElement.scrollWidth-innerWidth,background:getComputedStyle(document.body).backgroundImage};})()');
+    assert.equal(defaultStyle.name,"blue");assert.equal(defaultStyle.label,"Style: Blue");assert.ok(defaultStyle.height>=44&&defaultStyle.overflow<=2);assert.match(defaultStyle.background,/rgb\(36, 57, 78\)/);
+    assert.deepEqual(await evaluate('(()=>{const b=document.getElementById("vigilStyle");b.click();return [document.documentElement.dataset.vigilTheme,b.getAttribute("aria-pressed"),localStorage.getItem("vigil-visual-style-v1")];})()'),["grim","true","grim"]);
+    const themedUrl=legacyUrl+"&style-reopen=1";
+    await send("Page.navigate",{url:themedUrl});
+    await until(()=>evaluate(`location.href===${JSON.stringify(themedUrl)}&&document.readyState==="complete"&&document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"`),"theme reopened "+width);
+    assert.equal(await evaluate('document.documentElement.dataset.vigilTheme'),"grim","the chosen style persists on a new document");
+    assert.deepEqual(await evaluate('(()=>{const b=document.getElementById("vigilStyle");b.click();return [document.documentElement.dataset.vigilTheme,b.getAttribute("aria-pressed")];})()'),["blue","false"]);
+    const check=await evaluate(`(()=>({selects:document.querySelectorAll("select").length,counts:["raceChoice","mainClassChoice","specialClassChoice"].map(id=>document.getElementById(id).querySelectorAll("button[data-choice]").length),manual:!!document.getElementById("weaponButtons")||!!document.getElementById("armourButtons"),overflow:document.documentElement.scrollWidth-innerWidth,activity:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).activity,arenaOnly:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).arenaOnly,removed:["currentWork","workXP","resourceList","activityLevels"].every(id=>!document.getElementById(id))}))()`);
+    assert.equal(check.selects,0);assert.deepEqual(check.counts,[0,0,0]);assert.equal(check.manual,false);assert.ok(check.overflow<=2);assert.equal(check.activity,"fighting");assert.equal(check.arenaOnly,true);assert.equal(check.removed,true);
+    const placement=await evaluate(`(()=>{const grid=document.querySelector(".manager-grid"),arena=grid.querySelector(".arena-card"),rect=arena.getBoundingClientRect();return {first:grid.firstElementChild===arena,full:Math.abs(rect.width-grid.getBoundingClientRect().width)<=2,above:rect.bottom<=document.getElementById("alphaClanPanel").getBoundingClientRect().top};})()`);
     assert.deepEqual(placement,{first:true,full:true,above:true},"arena first and full-width");
-    const alphaClan=await evaluate(`(()=>{const p=document.getElementById("alphaClanPanel");p.open=true;const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})),u=document.getElementById("clanJoinRaid");return {id:s.alphaClan.id,levels:s.alphaClan.levels,cards:document.querySelectorAll(".clan-building").length,visible:u.checkVisibility(),touch:u.getBoundingClientRect().height>=44,disabled:u.disabled,manual:!!document.getElementById("clanDonate"),status:document.getElementById("clanDonationStatus").textContent,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};})()`);
-    assert.equal(alphaClan.id,"ashen_covenant");assert.deepEqual(alphaClan.levels,{barracks:0,armoury:0,training:0,bank:0,portal:0});assert.equal(alphaClan.cards,5);assert.ok(alphaClan.visible&&alphaClan.touch&&!alphaClan.disabled&&!alphaClan.manual&&alphaClan.overflow===0);assert.match(alphaClan.status,/0\/10 rewards/);
-    await evaluate('document.getElementById("clanJoinRaid").click()');
-    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).alphaClan.raid.joinedWeek!==null&&document.getElementById("clanJoinRaid").disabled`),"clan registration saved");
+    const retiredClan=await evaluate(`(()=>{const p=document.getElementById("alphaClanPanel");p.open=true;const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})),link=document.getElementById("openRealClans");return {active:s.alphaClan??null,retired:s.retiredTestClan?.id,link:link.href,target:link.target,hasOldControls:!!document.getElementById("clanJoinRaid"),oldCopy:p.textContent.includes("Automatically joined on login"),overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};})()`);
+    assert.deepEqual(retiredClan,{active:null,retired:"ashen_covenant",link:"https://idlegame.paegle.dev/clans/",target:"_blank",hasOldControls:false,oldCopy:false,overflow:0},"old test clan retires without auto-enrolling anyone in a real clan");
     const pref=await evaluate(`(()=>{const p=document.getElementById("arenaPreferencePanel");p.open=true;const buttons=[...p.querySelectorAll("[data-zone]")],save=document.getElementById("arenaPreferenceSave");return {count:buttons.length,visible:buttons.every(b=>b.checkVisibility()&&b.getBoundingClientRect().height>=44),disabled:save.disabled};})()`);
     assert.deepEqual(pref,{count:8,visible:true,disabled:true});
     await evaluate('(()=>{const b=[...document.querySelectorAll("#arenaPreferenceChoices button")];b.slice(0,3).forEach(x=>x.click());document.getElementById("arenaPreferenceSave").click();})()');
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).arenaPreferences?.favorites?.length===3`),"arena preference saved");
     await evaluate('document.getElementById("arenaPreferencePanel").open=false');
-    const futurePanels=await evaluate(`(()=>{const ids=["leaderboardPanel","pvpPanel","worldBossesPanel","clanWarsPanel"],panels=ids.map(id=>document.getElementById(id)),before=localStorage.getItem(${JSON.stringify(managerKey)});for(const p of panels)p.querySelector("summary").click();const checks=panels.every(p=>p.open&&p.checkVisibility()&&p.querySelector("summary").getBoundingClientRect().height>=44&&p.querySelector("summary").textContent.includes("Coming soon")&&!p.querySelector("button,input,select,textarea"));const bosses=[...document.querySelectorAll("#worldBossesPanel li")].map(x=>x.textContent);const nested=document.getElementById("alphaClanPanel").contains(document.getElementById("clanWarsPanel"));return {checks,bosses,nested,unchanged:before===localStorage.getItem(${JSON.stringify(managerKey)}),overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};})()`);
-    assert.deepEqual(futurePanels,{checks:true,bosses:["Ant Queen","Spider Queen","Pirate Queen","Dragon Queen","Daemon Queen"],nested:true,unchanged:true,overflow:0},"static coming-soon panels");
+    const futurePanels=await evaluate(`(()=>{const ids=["pvpPanel","clanWarsPanel"],panels=ids.map(id=>document.getElementById(id)),before=localStorage.getItem(${JSON.stringify(managerKey)});for(const p of panels)p.querySelector("summary").click();const checks=panels.every(p=>p.open&&p.checkVisibility()&&p.querySelector("summary").getBoundingClientRect().height>=44&&p.querySelector("summary").textContent.includes("Coming soon")&&!p.querySelector("button,input,select,textarea"));const world=document.getElementById("worldBossesPanel");world.open=true;const boss=world.querySelector("h3").textContent,joinHidden=document.getElementById("worldBossAttack").hidden;const nested=document.getElementById("alphaClanPanel").contains(document.getElementById("clanWarsPanel"));return {checks,boss,joinHidden,nested,unchanged:before===localStorage.getItem(${JSON.stringify(managerKey)}),overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};})()`);
+    assert.deepEqual(futurePanels,{checks:true,boss:"Queen Ant",joinHidden:true,nested:true,unchanged:true,overflow:0},"static coming-soon panels");
     await shot("coming-soon-"+width);
+    assert.equal(await evaluate('document.querySelector("#leaderboardPanel a")?.getAttribute("href")'),"https://idlegame.paegle.dev/leaderboard/","Fighting leaderboard points to the live account service");
     await evaluate('for(const id of ["leaderboardPanel","pvpPanel","worldBossesPanel","clanWarsPanel"])document.getElementById(id).open=false');
     await shot("alpha-clan-"+width);await evaluate('document.getElementById("alphaClanPanel").open=false');
-    assert.equal(await evaluate('!document.getElementById("battleGroupPanel").open && !document.getElementById("specialClassChoice").checkVisibility()'),true);
-    await evaluate('document.querySelector("#battleGroupPanel > summary").click()');
-    assert.equal(await evaluate('document.getElementById("battleGroupPanel").open && document.getElementById("specialClassChoice").checkVisibility()'),true);
-    assert.equal(await evaluate('document.getElementById("characterStatsPanel")===null && document.querySelectorAll("#selectedClassProgress [data-character-attribute]").length===6'),true,"individual six stats only");
-    await evaluate('document.querySelector("#fighterButtons [data-choice=member2]").click();document.querySelector("#raceChoice [data-choice=orc]").click();document.querySelector("#raceChoice [data-choice=human]").click()');
+    const untouchedCharacter=await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member1.selected`);
+    await evaluate('document.querySelectorAll("#arenaPlayers button")[1].click();document.querySelector("#raceChoice [data-choice=orc]").click();document.querySelector("#raceChoice [data-choice=human]").click()');
     assert.equal(await evaluate('document.querySelector("#raceChoice [data-choice=human]").getAttribute("aria-pressed")'),"true","race browsing can return to initial race");
     await evaluate('document.querySelector("#raceChoice [data-choice=orc]").click();document.querySelector("#mainClassChoice [data-choice=Raider]").click()');
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member2.selected`),"blademaster","race and main class browsing must not change the active class");
-    const guide=await evaluate(`(async()=>{const {GROUP_RACES,groupMainClasses,groupSpecializations}=await import("/play/battle-group-classes.mjs");const {CONTROL_CLASS_KITS:CLASS_KITS}=await import("/play/class-kits.mjs");let count=0;const before=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));for(const race of GROUP_RACES){document.querySelector("#raceChoice [data-choice="+race+"]").click();for(const main of groupMainClasses(race)){document.querySelector("#mainClassChoice [data-choice="+main+"]").click();for(const c of groupSpecializations(race,main)){const b=document.querySelector("[data-class-info="+c.id+"]");if(!b)throw Error("missing info "+c.id);const r=b.getBoundingClientRect();if(r.width<44||r.height<44)throw Error("small info target");b.click();const dialog=document.getElementById("classInfoDialog");if(!dialog.open||document.getElementById("classInfoHeading").textContent!==c.name||!document.getElementById("classInfoEquipment").textContent.includes(c.weaponLabel)||!document.getElementById("classInfoEquipment").textContent.includes(c.armour)||["classInfoAction","classInfoAttributes","classInfoGrowth","classInfoPassiveEffect","classInfoPrimaryEffect","classInfoSecondaryEffect","classInfoStrong","classInfoBest","classInfoWeak","classInfoWorst"].some(id=>!document.getElementById(id).textContent)||document.getElementById("classInfoPassiveName").textContent!==CLASS_KITS[c.id].passive||document.getElementById("classInfoPrimaryName").textContent!==CLASS_KITS[c.id].primary.name||document.getElementById("classInfoSecondaryName").textContent!==CLASS_KITS[c.id].secondary.name||document.getElementById("classInfoPrimaryCooldown").textContent!==CLASS_KITS[c.id].primary.cooldown+" combat rounds"||document.getElementById("classInfoSecondaryCooldown").textContent!==CLASS_KITS[c.id].secondary.cooldown+" combat rounds"||dialog.scrollWidth>dialog.clientWidth+2)throw Error("incorrect class guide "+c.id);document.getElementById("classInfoClose").click();count++;}}}const after=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {count,unchanged:JSON.stringify(before.battleGroup)===JSON.stringify(after.battleGroup)&&before.coins===after.coins,overflow:document.documentElement.scrollWidth-innerWidth};})()`);
-    const mainGuide=await evaluate(`(async()=>{const {GROUP_RACES,groupMainClasses,groupSpecializations,RACE_LABELS}=await import("/play/battle-group-classes.mjs"),{MAIN_CLASS_SKILLS}=await import("/play/class-kits.mjs");const key=${JSON.stringify(managerKey)},before=JSON.parse(localStorage.getItem(key));let count=0,paths=0;for(const race of GROUP_RACES){document.querySelector("#raceChoice [data-choice="+race+"]").click();for(const main of groupMainClasses(race)){const b=document.querySelector("#mainClassChoice [data-main-info="+main+"]");if(!b||b.disabled||b.getBoundingClientRect().width<44||b.getBoundingClientRect().height<44)throw Error("missing main info "+race+" "+main);b.click();const d=document.getElementById("mainInfoDialog"),a=MAIN_CLASS_SKILLS[main],items=[...d.querySelectorAll("[data-path-info]")];if(!d.open||document.getElementById("mainInfoHeading").textContent!==RACE_LABELS[race]+" "+main||document.getElementById("mainInfoSkill").textContent!==a.name||document.getElementById("mainInfoCooldown").textContent!==a.cooldown+" combat rounds"||document.getElementById("mainInfoSkillEffect").textContent!==a.description||items.map(x=>x.dataset.pathInfo).join(",")!==groupSpecializations(race,main).map(x=>x.id).join(",")||d.scrollWidth>d.clientWidth+2)throw Error("invalid main guide "+race+" "+main);for(const item of items){item.click();if(!document.getElementById("classInfoDialog").open||!d.open)throw Error("missing nested guide");document.getElementById("classInfoClose").click();paths++;}document.getElementById("mainInfoClose").click();count++;}}const after=JSON.parse(localStorage.getItem(key));return {count,paths,unchanged:JSON.stringify(before.battleGroup)===JSON.stringify(after.battleGroup)&&before.coins===after.coins};})()`);
+    assert.equal(await evaluate('document.getElementById("characterStatsPanel")===null && document.querySelectorAll("#arenaFighterProgress [data-character-attribute]").length===6'),true,"individual six stats only");
+    const guide=await evaluate(`(async()=>{const {GROUP_RACES,groupMainClasses,groupSpecializations}=await import("/play/battle-group-classes.mjs");const {CONTROL_CLASS_KITS:CLASS_KITS}=await import("/play/class-kits.mjs");const {classTacticalInfo}=await import("/play/class-tactical-info.mjs");const {NEW_TEAM_INSTINCTS}=await import("/play/arena-tactics.mjs");const timing=a=>a.opening?"Battle opening":a.cooldown+" combat rounds";let count=0;const before=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));for(const race of GROUP_RACES){document.querySelector("#raceChoice [data-choice="+race+"]").click();for(const main of groupMainClasses(race)){document.querySelector("#mainClassChoice [data-choice="+main+"]").click();for(const c of groupSpecializations(race,main)){const b=document.querySelector("[data-class-info="+c.id+"]");if(!b)throw Error("missing info "+c.id);const r=b.getBoundingClientRect();if(r.width<44||r.height<44)throw Error("small info target");b.click();const dialog=document.getElementById("classInfoDialog");if(!dialog.open||document.getElementById("classInfoHeading").textContent!==c.name||!document.getElementById("classInfoEquipment").textContent.includes(c.weaponLabel)||!document.getElementById("classInfoEquipment").textContent.includes(c.armour)||["classInfoAction","classInfoAttributes","classInfoGrowth","classInfoPassiveEffect","classInfoPrimaryEffect","classInfoSecondaryEffect","classInfoStrong","classInfoBest","classInfoWeak","classInfoWorst"].some(id=>!document.getElementById(id).textContent)||document.getElementById("classInfoPassiveName").textContent!==CLASS_KITS[c.id].passive||document.getElementById("classInfoPrimaryName").textContent!==CLASS_KITS[c.id].primary.name||document.getElementById("classInfoSecondaryName").textContent!==CLASS_KITS[c.id].secondary.name||document.getElementById("classInfoPrimaryCooldown").textContent!==timing(classTacticalInfo(c.id,8,Boolean(NEW_TEAM_INSTINCTS)).abilities[0])||document.getElementById("classInfoSecondaryCooldown").textContent!==timing(classTacticalInfo(c.id,8,Boolean(NEW_TEAM_INSTINCTS)).abilities[1])||dialog.scrollWidth>dialog.clientWidth+2)throw Error("incorrect class guide "+c.id);document.getElementById("classInfoClose").click();count++;}}}const after=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {count,unchanged:JSON.stringify(before.battleGroup)===JSON.stringify(after.battleGroup)&&before.coins===after.coins,overflow:document.documentElement.scrollWidth-innerWidth};})()`);
+    const mainGuide=await evaluate(`(async()=>{const {GROUP_RACES,groupMainClasses,groupSpecializations,RACE_LABELS}=await import("/play/battle-group-classes.mjs"),{MAIN_CLASS_SKILLS}=await import("/play/class-kits.mjs");const {NEW_TEAM_INSTINCTS}=await import("/play/arena-tactics.mjs");const key=${JSON.stringify(managerKey)},before=JSON.parse(localStorage.getItem(key));let count=0,paths=0;for(const race of GROUP_RACES){document.querySelector("#raceChoice [data-choice="+race+"]").click();for(const main of groupMainClasses(race)){const b=document.querySelector("#mainClassChoice [data-main-info="+main+"]");if(!b||b.disabled||b.getBoundingClientRect().width<44||b.getBoundingClientRect().height<44)throw Error("missing main info "+race+" "+main);b.click();const d=document.getElementById("mainInfoDialog"),a=MAIN_CLASS_SKILLS[main],items=[...d.querySelectorAll("[data-path-info]")];if(!d.open||document.getElementById("mainInfoHeading").textContent!==RACE_LABELS[race]+" "+main||document.getElementById("mainInfoSkill").textContent!==a.name||document.getElementById("mainInfoCooldown").textContent!==(NEW_TEAM_INSTINCTS&&a.type==="support_buff"?"Battle opening":a.cooldown+" combat rounds")||document.getElementById("mainInfoSkillEffect").textContent!==(NEW_TEAM_INSTINCTS&&a.type==="support_buff"?"Boosts the entire party at battle start. Buffs stack and last the whole fight, even if the caster falls.":a.description)||items.map(x=>x.dataset.pathInfo).join(",")!==groupSpecializations(race,main).map(x=>x.id).join(",")||d.scrollWidth>d.clientWidth+2)throw Error("invalid main guide "+race+" "+main);for(const item of items){item.click();if(!document.getElementById("classInfoDialog").open||!d.open)throw Error("missing nested guide");document.getElementById("classInfoClose").click();paths++;}document.getElementById("mainInfoClose").click();count++;}}const after=JSON.parse(localStorage.getItem(key));return {count,paths,unchanged:JSON.stringify(before.battleGroup)===JSON.stringify(after.battleGroup)&&before.coins===after.coins};})()`);
     assert.deepEqual(mainGuide,{count:18,paths:31,unchanged:true},"all race-specific main class guides and paths");
     assert.equal(guide.count,31);assert.equal(guide.unchanged,true);assert.ok(guide.overflow<=2);
     await evaluate('document.querySelector("#raceChoice [data-choice=orc]").click();document.querySelector("#mainClassChoice [data-choice=Raider]").click();document.querySelector("#specialClassChoice [data-choice=ragebreaker]").click()');
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member2.selected==="ragebreaker"`),"manager class");
-    await evaluate('document.querySelector("#tacticButtons [data-choice=defensive]").click()');
-    await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.battleGroup.member2.selected==="ragebreaker"&&s.battleGroup.member2.stance==="defensive"&&s.battleGroup.member1.stance==="balanced";})()`),"manager independent choices");
-    await evaluate('document.querySelector("#battleGroupPanel > summary").click()');
-    assert.equal(await evaluate('!document.getElementById("battleGroupPanel").open && !document.getElementById("specialClassChoice").checkVisibility()'),true);
-    await evaluate(`Date.now=()=>${fixedNow+10000}`);
-    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0)===1`),"first ten-second bout committed");
-    await evaluate(`Date.now=()=>${fixedNow+20000}`);
-    await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));if(document.getElementById("saveStatus").textContent==="Progress not saved")throw Error(document.getElementById("migrationNotice").textContent);return s.groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0)===2&&s.arenaOnly&&s.managerWork===undefined&&s.skills.hunting.xp===0&&Object.values(s.items).every(v=>v===0)&&s.skills.fighting.xp>0&&document.querySelectorAll(".battle-fighter").length===14;})()`),"manager combat only");
+    await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
+    await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.battleGroup.member2.selected==="ragebreaker"&&s.battleGroup.member1.selected===${JSON.stringify(untouchedCharacter)}&&s.combatSession.classInstincts===true;})()`),"class change affects only the selected character, with stance-free combat");
+    const planningDelay=await evaluate('(async()=>((await import("/play/team-focus.mjs")).NEW_TEAM_FOCUS===1?5000:0))()');
+    const liveBoutMs=10000+planningDelay;
+    // A large clock jump is an offline return, not a foreground fight.
+    const advanceLive=async(start,end)=>{
+      for(let clock=start;clock<end;){
+        clock=Math.min(end,clock+5000);
+        await evaluate(`Date.now=()=>${clock}`);
+        await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).settledAtMs===${clock}`),"live save reached clock "+clock);
+      }
+    };
+    await advanceLive(fixedNow,fixedNow+liveBoutMs);
+    await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"first live bout committed");
+    await advanceLive(fixedNow+liveBoutMs,fixedNow+2*liveBoutMs);
+    await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));if(document.getElementById("saveStatus").textContent==="Progress not saved")throw Error(document.getElementById("migrationNotice").textContent);return s.combatSession.prizeCursor===2&&s.arenaOnly&&s.managerWork===undefined&&s.skills.hunting.xp===0&&Object.values(s.items).every(v=>v===0)&&s.skills.fighting.xp>0&&document.querySelectorAll(".battle-fighter").length===14;})()`),"manager combat only");
     const arena=await evaluate(`(()=>({phase:document.getElementById("battleFighters").dataset.phase,percent:document.getElementById("battleCalculation").value,environment:document.getElementById("arenaEnvironment").textContent,bars:document.querySelectorAll(".battle-fighter progress").length,players:document.getElementById("arenaPlayers").children.length,enemies:document.getElementById("arenaEnemies").children.length,icons:document.querySelectorAll(".arena-match svg").length,overflow:document.documentElement.scrollWidth-innerWidth}))()`);
-    assert.ok(["calculating","resolved"].includes(arena.phase));assert.ok(arena.percent>=0&&arena.percent<=100);assert.notEqual(arena.environment,"—");assert.equal(arena.bars,0);assert.equal(arena.players,7);assert.equal(arena.enemies,7);assert.equal(await evaluate('document.querySelectorAll(".arena-slot-locked").length'),0);assert.ok(arena.icons>=29);assert.ok(arena.overflow<=2);
+    assert.ok([planningDelay?"planning":"calculating","resolved"].includes(arena.phase));assert.ok(arena.percent>=0&&arena.percent<=100);assert.notEqual(arena.environment,"—");assert.equal(arena.bars,0);assert.equal(arena.players,7);assert.equal(arena.enemies,7);assert.equal(await evaluate('document.querySelectorAll(".arena-slot-locked").length'),0);assert.ok(arena.icons>=15);assert.ok(arena.overflow<=2);
+    assert.ok(await evaluate(`(()=>{
+      const board=document.getElementById("arenaLiveBoard"),teams=document.getElementById("arenaRosters");
+      return document.querySelectorAll("#arenaLiveBoard").length===1 && board.checkVisibility() &&
+        teams.checkVisibility() && board.getBoundingClientRect().bottom<=teams.getBoundingClientRect().top;
+    })()`),"the single live board is above the Arena rosters");
     await shot("manager-"+width);
     await evaluate('document.getElementById("alphaTools").open=true;document.getElementById("alphaCoins").click()');
     await until(()=>evaluate('document.getElementById("alphaStatus").textContent==="Test credit added."'),"manager test coins");
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return Object.keys(s.battleGroup.member2.classes.ragebreaker.equipment).length===5;})()`),"manager automatic class armour acquisition");
-    await evaluate('document.querySelector("#battleGroupPanel > summary").click()');
-    const retained=await evaluate('document.querySelector("#specialClassChoice [data-choice=ragebreaker]").getAttribute("aria-pressed")==="true" && document.querySelector("#raceChoice [data-choice=orc]").getAttribute("aria-pressed")==="true" && document.querySelector("#tacticButtons [data-choice=defensive]").getAttribute("aria-pressed")==="true"');
+    await evaluate('document.querySelectorAll("#arenaPlayers button")[1].click()');
+    const retained=await evaluate('document.querySelector("#specialClassChoice [data-choice=ragebreaker]").getAttribute("aria-pressed")==="true" && document.querySelector("#raceChoice [data-choice=orc]").getAttribute("aria-pressed")==="true"');
     assert.equal(retained,true,"selected loadout survives collapse and automation");
-    await evaluate('document.querySelector("#battleGroupPanel > summary").click()');
-    // Progress remains available and updates while its native disclosure is closed.
-    const folded=await evaluate(`(()=>{const p=document.getElementById("progressPanel"),feed=document.getElementById("progressFeed");return {open:p.open,displayed:feed.checkVisibility(),entries:feed.children.length};})()`);
-    assert.equal(folded.open,false);assert.equal(folded.displayed,false);assert.ok(folded.entries>0);
-    await evaluate('document.querySelector("#progressPanel > summary").click()');
-    assert.equal(await evaluate('document.getElementById("progressPanel").open && document.getElementById("progressFeed").checkVisibility()'),true);
-    await evaluate('document.getElementById("loginReportReopen").click()');
-    assert.equal(await evaluate('document.getElementById("loginReport").open'),true);
-    await evaluate('document.getElementById("loginReportDismiss").click()');
-    await evaluate('document.querySelector("#progressPanel > summary").click()');
-    assert.equal(await evaluate('!document.getElementById("progressPanel").open && !document.getElementById("progressFeed").checkVisibility()'),true);
+    await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
     assert.ok(await evaluate("document.documentElement.scrollWidth-innerWidth<=2"));
-    // Use a valid frozen real bout at 99%, then cross its prize boundary.
-    const resultUrl=origin+"/play/?arena-result="+width;
+    // Follow an actual frozen bout from formation to the prize boundary.
+    const resultUrl=origin+"/play/?arena-result="+width, resultStart=fixedNow+2*liveBoutMs;
     const setup=await evaluate(`(async()=>{const key=${JSON.stringify(managerKey)},s=JSON.parse(localStorage.getItem(key));
       const m=await import("/play/manager-lanes.mjs"),e=await import("/play/engine.mjs"),t=await import("/play/battle-group-timeline.mjs");
-      s.groupAnalytics=(await import("/play/battle-group-analytics.mjs")).blankGroupAnalytics();s.skills.fighting.level=52;s.skills.fighting.xp=0;s.progressMs=0;s.settledAtMs=${fixedNow+20000};
-      s.combatSession={...t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73),elapsedMs:t.GROUP_BOUT_MS-100};
+      s.groupAnalytics=(await import("/play/battle-group-analytics.mjs")).blankGroupAnalytics();s.skills.fighting.level=52;s.skills.fighting.xp=0;s.progressMs=0;s.settledAtMs=${resultStart};
+      s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73,${planningDelay?"{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]}":"{}"});
       if(!m.readManagerGame(s))throw Error("Invalid fixture");
-      const r=t.settleGroupSession(s.combatSession,100);return {save:JSON.stringify(s),outcome:r.victories?"victory":r.defeats?"defeat":"double_death",coins:r.coins};})()`);
-    const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(resultUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(setup.save)});Date.now=()=>${fixedNow+20000};}`});
+      const r=t.settleGroupSession(s.combatSession,${liveBoutMs}),outcome=r.victories?"victory":r.defeats?"defeat":"double_death";
+      const {advanceGroupRank}=await import("/play/battle-group-rank.mjs");
+      return {save:JSON.stringify(s),outcome,coins:r.coins,nextRank:advanceGroupRank(s.combatSession.rank,outcome)};})()`);
+    const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(resultUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(setup.save)});Date.now=()=>${resultStart};}`});
     await send("Page.navigate",{url:resultUrl});
-    await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("battleCalculation").value===99'),"arena 99% frozen fixture");
+    await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("arenaLiveBoard").dataset.frame==="0"'),"live Arena starting formation");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
-    await evaluate(`Date.now=()=>${fixedNow+20100}`);
-    await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="resolved"'),"arena committed verdict");
-    const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
-    assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);if(setup.coins)assert.match(verdict.reward,new RegExp("\\+"+setup.coins));
+    const starting=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard");return {
+      frame:Number(b.dataset.frame),bout:b.dataset.bout,
+      tokens:b.querySelectorAll("[data-role-glyph]").length,visible:b.checkVisibility(),
+      positions:[...b.querySelectorAll("[data-fighter]")].map(f=>f.style.transform).join("|"),
+      noDuplicate:!document.querySelector("#battleResult,#arenaFightLatest")
+    };})()`);
+    assert.equal(starting.frame,0);assert.equal(starting.tokens,14);assert.ok(starting.visible&&starting.noDuplicate);
+    const fighterProgress=await evaluate(`(()=>{const $=id=>document.getElementById(id),
+      cards=[...$("arenaPlayers").querySelectorAll('button[aria-controls="arenaFighterDialog"]')],
+      dialog=$("arenaFighterDialog"),body=$("arenaFighterProgress"),close=dialog.querySelector("form button"),
+      old=localStorage.getItem(${JSON.stringify(managerKey)});
+      const read=(button)=>{button.focus();button.querySelector(".arena-fighter-icons").click();
+       const data={open:dialog.open,back:close.textContent,dialogHeading:$("arenaFighterHeading").textContent,heading:body.querySelector(".vigil-class-identity strong")?.textContent,
+        classXP:!!body.querySelector('progress[aria-label$=" class experience"]'),hasGear:!!body.querySelector("[data-gear-grade]"),
+        single:body.querySelectorAll(".stat-section").length===1,overflow:dialog.scrollWidth-dialog.clientWidth};
+       close.click();return {...data,closed:!dialog.open,returnsFocus:document.activeElement===button};};
+      return {cards:cards.length,cardsFit:cards.every(c=>c.getBoundingClientRect().height>=44),first:read(cards[0]),second:read(cards[1]),
+        opponentCards:$("arenaEnemies").querySelectorAll("button").length,unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
+    assert.equal(fighterProgress.cards,7);assert.equal(fighterProgress.opponentCards,7);assert.ok(fighterProgress.cardsFit&&fighterProgress.unchanged);
+    for(const [i,d] of [fighterProgress.first,fighterProgress.second].entries()){
+      assert.match(d.heading,new RegExp(" "+(i+1)+" · "));assert.equal(d.back,"Back");assert.equal(d.dialogHeading,"Character progress");assert.ok(d.open&&d.closed&&d.returnsFocus&&d.single&&d.classXP&&d.hasGear&&d.overflow<=2);
+    }
+    const enemyProgress=await evaluate(`(()=>{const $=id=>document.getElementById(id),
+      button=$("arenaEnemies").querySelector("button"),dialog=$("arenaFighterDialog"),body=$("arenaFighterProgress"),
+      old=localStorage.getItem(${JSON.stringify(managerKey)});
+      button.focus();button.querySelector(".arena-fighter-icons").click();
+      const rank=button.querySelector(".group-class-label").textContent.split(" · ").at(-1);
+      const data={open:dialog.open,enemy:body.querySelector("[data-arena-opponent]")?.dataset.arenaOpponent,
+       level:body.textContent.includes("Class Lv "+rank),gear:!!body.querySelector("[data-gear-grade]"),
+       noInventedXP:!body.querySelector("progress"),fit:dialog.scrollWidth<=dialog.clientWidth+2};
+      dialog.querySelector("form button").click();
+      return {...data,back:document.activeElement===button,unchanged:old===localStorage.getItem(${JSON.stringify(managerKey)})};})()`);
+    assert.deepEqual(enemyProgress,{open:true,enemy:"1",level:true,gear:true,noInventedXP:true,fit:true,back:true,unchanged:true});
+    await advanceLive(resultStart,resultStart+planningDelay+5000);
+    await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"live Arena advances before settlement");
+    const midway=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard"),s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {
+      bout:b.dataset.bout,positions:[...b.querySelectorAll("[data-fighter]")].map(f=>f.style.transform).join("|"),
+      cursor:s.combatSession.prizeCursor,outcome:document.getElementById("battleFighters").dataset.outcome
+    };})()`);
+    assert.equal(midway.bout,starting.bout);assert.notEqual(midway.positions,starting.positions);
+    assert.equal(midway.cursor,0);assert.equal(midway.outcome,"");
+    await shot("arena-live-"+width);
+    await evaluate(`Date.now=()=>${resultStart+liveBoutMs-100}`);
+    await until(()=>evaluate('document.getElementById("battleCalculation").value===99'),"arena 99% before the prize boundary");
+    await evaluate('window.__arenaOpener=document.querySelector("#arenaPlayers [data-arena-character]");window.__arenaOpener.focus();window.__arenaOpener.click()');
+    assert.equal(await evaluate('document.getElementById("arenaFighterDialog").open'),true);
+    await evaluate(`Date.now=()=>${resultStart+liveBoutMs}`);
+    if(planningDelay){
+      await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor===1`),"arena prize committed once");
+      const duringNextPlan=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {rank:s.combatSession.rank,phase:document.getElementById("battleFighters").dataset.phase,outcome:document.getElementById("battleFighters").dataset.outcome};})()`);
+      assert.deepEqual(duringNextPlan,{rank:setup.nextRank,phase:"planning",outcome:""},"next planning phase hides the previous overlay without suppressing its result");
+    }else{
+      await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="resolved"'),"arena committed verdict");
+      const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
+      assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);if(setup.coins)assert.match(verdict.reward,new RegExp("\\+"+setup.coins));
+    }
     await shot("arena-result-"+width);
-    // Analytics must count the committed result even while collapsed.
-    const analytics=await evaluate(`(()=>{const p=document.getElementById("battleAnalyticsPanel"),a=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).groupAnalytics;return {open:p.open,visible:document.getElementById("battleAnalyticsBody").checkVisibility(),outcomes:a.all.outcomes,coins:a.all.coins};})()`);
-    assert.equal(analytics.open,false);assert.equal(analytics.visible,false);assert.equal(analytics.outcomes.reduce((a,b)=>a+b,0),1);assert.equal(analytics.coins,setup.coins);
-    await evaluate('document.querySelector("#battleAnalyticsPanel > summary").click()');
-    await until(()=>evaluate('document.querySelectorAll("#battleAnalyticsBody .analytics-kpi").length===6'),"analytics metrics");
-    assert.ok(await evaluate('document.getElementById("battleAnalyticsBody").textContent.includes("Against enemy classes") && document.documentElement.scrollWidth-innerWidth<=2'));
-    await evaluate('document.querySelector("#battleAnalyticsScope [data-choice=latest]").click()');
-    assert.ok(await evaluate('document.getElementById("battleAnalyticsBody").textContent.includes("Last fought setup")'));
-    await shot("battle-analytics-"+width);
-    await evaluate('document.querySelector("#battleAnalyticsPanel > summary").click()');
-    assert.equal(await evaluate('!document.getElementById("battleAnalyticsPanel").open'),true);
-    await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="calculating"'),"arena next bout");
+    const reportsOff=await evaluate(`(()=>({
+      panel:!!document.querySelector("#progressPanel,#loginReport,#arenaFightDialog,#arenaFightList"),
+      loaded:performance.getEntriesByType("resource").some(r=>/arena-(fight-history|replay)[.]mjs/.test(r.name)),
+      liveBoard:!!document.querySelector("#arenaLiveBoard [data-role-glyph]")
+    }))()`);
+    assert.deepEqual(reportsOff,{panel:false,loaded:false,liveBoard:true});
+    const analyticsOff=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {
+      panel:!!document.getElementById("battleAnalyticsPanel"),
+      rendererLoaded:performance.getEntriesByType("resource").some(r=>/analytics-view[.]mjs/.test(r.name)),
+      total:s.groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0),coins:s.groupAnalytics.all.coins
+    };})()`);
+    assert.deepEqual(analyticsOff,{panel:false,rendererLoaded:false,total:0,coins:0});
+    await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==='+JSON.stringify(planningDelay?"planning":"calculating")),"arena next bout");
     assert.equal(await evaluate('document.getElementById("battleCalculation").value'),0);
+    assert.equal(await evaluate('document.getElementById("arenaLiveBoard").dataset.frame'),"0");
+    assert.equal(await evaluate('!window.__arenaOpener.isConnected'),true,"the next bout replaced the original card");
+    await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
+    await until(()=>evaluate('!document.getElementById("arenaFighterDialog").open && document.activeElement===document.querySelector("#arenaPlayers [data-arena-character]")'),"Back restores focus to the current card");
+
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor`),1);
     await evaluate('document.querySelector("#raidPanel > summary").click()');
     assert.equal(await evaluate('document.querySelectorAll("#raidChoices button[data-raid-level]").length'),5);
     assert.equal(await evaluate('Array.from(document.querySelectorAll("#raidChoices button")).every(b=>b.disabled)'),true);
     await evaluate('document.getElementById("endlessTowerPanel").open=true;document.getElementById("towerAttempt").click()');
     await until(()=>evaluate('!document.getElementById("towerFight").hidden && document.getElementById("towerAttempt").disabled'),"tower attempt rendered");
+    assert.ok(await evaluate('document.getElementById("arenaLiveBoard").checkVisibility() && document.getElementById("arenaLiveGrid").dataset.mode==="tower" && document.getElementById("arenaRosters").hidden && document.querySelectorAll("#arenaLiveBoard [data-role-glyph]").length===14 && document.getElementById("arenaLiveBoard").dataset.floor==="1"'));
+    assert.ok(await evaluate(`(()=>{
+      const tower=document.querySelector("#arenaLiveBoard"),room=tower.closest('[data-mode="tower"]'),
+        arena=document.getElementById("arenaLiveBoard");
+      if(!room || !room.checkVisibility() || arena!==tower || document.querySelectorAll(".arena-card svg.arena-board").length!==1) return false;
+      const style=getComputedStyle(room);
+      const towerTile=tower.querySelector(".arena-replay-tile:not([style]),.arena-replay-tile[style='']");
+      return style.backgroundImage!=="none" && Number.parseFloat(style.paddingLeft)>0
+        && room.getBoundingClientRect().right<=innerWidth+1
+        && (!towerTile || getComputedStyle(towerTile).fill==="rgb(67, 63, 54)" ||
+            getComputedStyle(towerTile).fill==="rgb(52, 48, 41)");
+    })()`),"Tower has a visible masonry room frame on desktop and phone; Arena is unchanged");
+    const expectedTower=await evaluate(`(async()=>{const {resolveTower}=await import("/play/endless-tower.mjs");return resolveTower(JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).tower.run).outcome;})()`);
+    await advanceLive(resultStart+liveBoutMs,resultStart+liveBoutMs+planningDelay+5000);
+    await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"Tower board advances on the saved floor clock");
     await shot("tower-"+width);
-    await evaluate(`Date.now=()=>${fixedNow+30100}`);
-    await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.tower?.last?.floor===1&&!s.tower.run;})()`),"tower offline-safe settlement");
+    await evaluate(`Date.now=()=>${resultStart+2*liveBoutMs}`);
+    await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.tower?.last?.floor===1&&s.tower.last.outcome===${JSON.stringify(expectedTower)};})()`),"tower floor settles exactly once");
+    if(expectedTower==="victory"){
+      await until(()=>evaluate('document.getElementById("arenaLiveBoard").dataset.floor==="2"'),"a win opens floor two automatically");
+      await evaluate('document.getElementById("towerStop").click()');
+      await until(()=>evaluate('document.getElementById("towerStop").disabled'),"stop after floor recorded");
+      await advanceLive(resultStart+2*liveBoutMs,resultStart+3*liveBoutMs);
+      await until(()=>evaluate('document.getElementById("towerFight").hidden'),"Tower returns to the Arena after the requested stop");
+    }else{
+      assert.ok(await evaluate('document.getElementById("towerFight").hidden'),"a loss or draw ends the climb");
+    }
     await evaluate(`(()=>{const key=${JSON.stringify(managerKey)},s=JSON.parse(localStorage.getItem(key));s.tower={version:1,highest:10,legacyAccess:0,run:null,last:null};const value=JSON.stringify(s);localStorage.setItem(key,value);dispatchEvent(new StorageEvent("storage",{key,newValue:value}));})()`);
     await until(()=>evaluate('!document.querySelector("#raidChoices button").disabled'),"floor 10 raid unlock");
     assert.equal(await evaluate('Array.from(document.querySelectorAll("#raidChoices button")).filter(b=>!b.disabled).length'),1);
     await evaluate('document.getElementById("raidChoices").querySelector("button").click()');
-    await until(()=>evaluate('!document.getElementById("raidBattle").hidden && document.querySelectorAll("#raidMinions .raid-fighter").length===6'),"raid encounter rendered");
-    assert.ok(await evaluate('document.querySelectorAll("#raidPlayers .raid-fighter").length===7 && document.querySelector("#raidBoss .raid-boss").textContent.includes("Ironjaw") && document.getElementById("battleFighters").hidden && document.documentElement.scrollWidth-innerWidth<=2'));
+    await until(()=>evaluate(`document.getElementById("arenaLiveBoard").checkVisibility() && document.querySelectorAll("#arenaLiveBoard [data-team=enemy][data-size='1']").length===6`),"live raid board rendered");
+    assert.ok(await evaluate(`(()=>{
+      const board=document.getElementById("arenaLiveBoard"),room=board.closest('[data-mode="raid"]');
+      const boss=board.querySelector("[data-boss=raid][data-size='3']");
+      const size=boss?.querySelector(".raid-board-boss").getBBox();
+      const tile=board.querySelector(".arena-replay-tile");
+      return board.querySelectorAll("[data-team=player][data-size='1']").length===7
+        && boss.querySelector("title").textContent.includes("Ironjaw")
+        && size.width>2*tile.getBBox().width && size.height>2*tile.getBBox().height
+        && getComputedStyle(room).backgroundImage!=="none"
+        && getComputedStyle(tile).fill==="rgb(74, 49, 56)"
+        && document.getElementById("raidBossHealth").textContent.includes("boss HP")
+        && document.getElementById("battleFighters").hidden && document.getElementById("arenaRosters").hidden && !document.querySelector(".raid-match")
+        && room.getBoundingClientRect().right<=innerWidth+1 && document.documentElement.scrollWidth-innerWidth<=2;
+    })()`),"raid room, 3×3 boss and 1×1 minions replace old cards without overflow");
+    const raidSave=await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}))`);
+    const raid=raidSave.raidRun;
+    const raidRules=await evaluate('(async()=>Boolean((await import("/play/arena-tactics.mjs")).NEW_TEAM_INSTINCTS))()');
+    assert.equal(raid.frozen.teamInstincts,raidRules?1:undefined);
+    assert.equal(raid.frozen.teamFocus,planningDelay?1:undefined);
+    assert.equal(raid.frozen.arenaTactics,planningDelay?3:raidRules?2:undefined);
+    await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+2600}`);
+    await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"raid board advances on recorded combat clock");
     await shot("raid-"+width);
+    await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+raid.durationMs+500}`);
+    await until(()=>evaluate('document.getElementById("raidBattle").hidden && !document.getElementById("battleFighters").hidden && document.getElementById("arenaLiveGrid").dataset.mode==="arena" && !document.querySelector("#arenaLiveBoard [data-boss=raid]")'),"raid settles and releases the board");
+    // Reload with the same shape as the production report: an otherwise
+    // valid raid save whose duration no longer matches deterministic replay.
+    const broken=structuredClone(raidSave);
+    broken.raidRun.durationMs+=broken.raidRun.durationMs>5000?-5000:5000;
+    const recoveryUrl=origin+"/play/?raid-resume="+width;
+    const recovery=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(recoveryUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(JSON.stringify(broken))});Date.now=()=>${raid.startedAtMs};}`});
+    await send("Page.navigate",{url:recoveryUrl});
+    await until(()=>evaluate(`(()=>{
+      const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));
+      const note=document.getElementById("raidResumeNotice");
+      return document.getElementById("saveStatus")?.dataset.gameReady==="true"&&s.raidRun===null
+       && !note.hidden && note.textContent.includes("You can try the raid again")
+       && document.getElementById("migrationNotice").hidden && !document.getElementById("battleFighters").hidden
+       && s.skills.fighting.level===${broken.skills.fighting.level};
+    })()`),"reload recovers a mismatched raid without blocking the Arena");
+    await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:recovery.identifier});
     console.log("Manager public route, arena and raid screen passed "+width+"px");
 
   }

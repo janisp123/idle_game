@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, linkSync, symlinkSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BOUT_MS, combatAtTime, startCombatSession } from '../site/play/combat.mjs';
@@ -94,9 +94,72 @@ test('CLI outputs JSON and remains outside the static website package',()=>{
   assert.equal(output.difficulty,'F');
   assert.equal(output.samples.length,1);
   const workflow=readFileSync('.github/workflows/pages.yml','utf8');
-  assert.match(workflow,/path:\s*["']?\.\/site["']?/);
-  assert.match(workflow,/test_combat_simulator\.mjs/);
+  const upload=workflow.match(/^      - name: Upload static website\n((?:        .*\n)*)/m)?.[1];
+  assert.ok(upload,'the Pages upload step is present');
+  assert.match(upload,/^\s*uses:\s*actions\/upload-artifact@[0-9a-f]{40}(?:\s+#.*)?$/m);
+  assert.match(upload,/name:\s*github-pages\s*$/m);
+  assert.match(upload,/path:\s*\$\{\{\s*runner\.temp\s*\}\}\/artifact\.tar\s*$/m);
+  assert.match(upload,/retention-days:\s*1\s*$/m);
+  assert.match(upload,/if-no-files-found:\s*error\s*$/m);
+  assert.match(workflow,/^  workflow_dispatch:/m);
+  assert.doesNotMatch(workflow,/^  push:/m);
+  assert.match(workflow,/uses:\s*\.\/\.github\/workflows\/website-validation\.yml/);
+  const validation=readFileSync('.github/workflows/website-validation.yml','utf8');
+  assert.match(validation,/run:\s*node --test[^\n]*\btools\/test_combat_simulator\.mjs\b/);
   assert.ok(!readFileSync('site/play/index.html','utf8').includes('combat-simulator.mjs'));
+});
+
+test('Pages archive preserves the site root and rejects linked or special files',()=>{
+  const workflow=readFileSync('.github/workflows/pages.yml','utf8');
+  const archiveStep=workflow.match(/^      - name: Archive static website for Pages\n((?:        .*\n)*)/m)?.[1];
+  assert.ok(archiveStep,'the Pages archive step is present');
+  assert.match(archiveStep,/shell:\s*bash\s*$/m);
+  const script=archiveStep.match(/^        run: \|\n((?:          .*\n)*)/m)?.[1]
+    .replace(/^          /gm,'');
+  assert.ok(script,'exercise the actual archive command from the workflow');
+  const folder=mkdtempSync(join(tmpdir(),'idle-pages-archive-'));
+  try {
+    const site=join(folder,'site'),output=join(folder,'output');
+    mkdirSync(join(site,'play'),{recursive:true});
+    mkdirSync(join(site,'.git'));mkdirSync(join(site,'.github'));
+    mkdirSync(join(folder,'tools'));mkdirSync(output);
+    writeFileSync(join(site,'index.html'),'public root');
+    writeFileSync(join(site,'play','index.html'),'public game');
+    writeFileSync(join(site,'play','two words.mjs'),'public module');
+    writeFileSync(join(site,'.git','private-config'),'excluded metadata');
+    writeFileSync(join(site,'.github','private-workflow'),'excluded metadata');
+    writeFileSync(join(folder,'tools','combat-simulator.mjs'),'developer-only simulator');
+    const archive=join(output,'artifact.tar');
+    const run=()=>execFileSync('bash',['-c',script],{
+      cwd:folder,env:{PATH:process.env.PATH,RUNNER_TEMP:output,LC_ALL:'C'},stdio:'pipe',
+    });
+    run();
+    const entries=execFileSync('tar',['-tf',archive],{encoding:'utf8'}).trim().split('\n').sort();
+    assert.deepEqual(entries,['./','./index.html','./play/','./play/index.html','./play/two words.mjs']);
+    assert.equal(execFileSync('tar',['-xOf',archive,'./index.html'],{encoding:'utf8'}),'public root');
+    const listing=execFileSync('tar',['-tvf',archive],{encoding:'utf8'}).trim().split('\n');
+    assert.ok(listing.every(line=>/^[d-]/.test(line)),'archive entries are only directories or regular files');
+    for (const [kind,create] of [
+      ['file symlink',path=>symlinkSync(join(site,'index.html'),path)],
+      ['directory symlink',path=>symlinkSync(join(site,'play'),path)],
+      ['hardlink',path=>linkSync(join(site,'index.html'),path)],
+      ['FIFO',path=>execFileSync('mkfifo',[path])],
+    ]) {
+      rmSync(archive);
+      const invalid=join(site,'rejected-entry');
+      create(invalid);
+      try {
+        assert.throws(run,error=>error.status!==0&&String(error.stdout).includes('only regular files and directories'),kind);
+        assert.equal(existsSync(archive),false,`${kind} must fail before creating an upload archive`);
+      } finally {
+        rmSync(invalid);
+      }
+      // Re-create the valid fixture artifact for the next rejection case.
+      run();
+    }
+  } finally {
+    rmSync(folder,{recursive:true,force:true});
+  }
 });
 
 import {newGame,desiredArenaPlayer,chooseActivity,settle,readSave} from "../site/play/engine.mjs";

@@ -1,4 +1,7 @@
 from allauth.account.views import LoginView, LogoutView
+import re
+from pathlib import Path
+
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from django.urls import path, re_path
@@ -21,15 +24,34 @@ def closed(request, *args, **kwargs):
 @never_cache
 @require_GET
 def health(request):
+    from django.conf import settings
     from django.db import DatabaseError, connection
 
     try:
         # A listening process alone does not demonstrate database readiness.
         with connection.cursor() as cursor:
             cursor.execute("SELECT id FROM vigil_lab_playersave LIMIT 0")
+            if getattr(settings, "VIGIL_PUBLIC_CLANS", False):
+                cursor.execute("SELECT recruitment, minimum_fighting, auto_remove_inactive FROM vigil_clans_clan LIMIT 0")
+                cursor.execute("SELECT player_name, last_seen_at FROM vigil_clans_clanmember LIMIT 0")
+                cursor.execute("SELECT player_name, state FROM vigil_clans_clanapplication LIMIT 0")
     except DatabaseError:
         return JsonResponse({"status": "unavailable"}, status=503)
     return JsonResponse({"status": "ok"})
+
+
+@never_cache
+@require_GET
+def build_identity(request):
+    # This file is written into the checked image, outside the mutable game mount.
+    try:
+        with (Path(__file__).resolve().parents[1] / "vigil-build-tree").open("rb") as stamp:
+            value = stamp.read(42)
+    except OSError:
+        raise Http404
+    if not re.fullmatch(rb"[0-9a-f]{40}\n", value):
+        raise Http404
+    return JsonResponse({"app_build": value.decode("ascii").strip()})
 
 
 urlpatterns = [
@@ -43,5 +65,6 @@ urlpatterns = [
     path("account-lab/client.mjs", views.lab_client),
     path("api/save/", views.save),
     path("health/", health),
+    path("health/build/", build_identity),
     re_path(r"^lab-game/(?P<path>.+)$", views.game_file),
 ]

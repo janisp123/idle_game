@@ -1,12 +1,14 @@
+import {NEW_TEAM_FOCUS,freezeTeamFocus} from "./team-focus.mjs";
+import {ARENA_TACTICS_VERSION,NEW_TEAM_INSTINCTS,freezeTeamInstincts} from "./arena-tactics.mjs";
 import {tacticSnapshots,awardTacticPractice,activateTactics} from "./manager-tactics.mjs?v=manager-tactics-001";
 import { APPRENTICE_BALANCE, apprenticeProgress, MASTER_CONSENT_VERSION, normalizeMasterConsent } from "./apprentice.mjs?v=auto-master-001";
 import { previewAutoEquipment, AUTO_EQUIPMENT_AT, MAX_AUTO_EQUIPMENT_PURCHASES } from "./auto-equipment.mjs?v=auto-master-001";
 import { blankExpertise,validExpertise,awardExpertise } from "./expertise.mjs?v=alpha-gear-a3";
 import { initialTeam,validGladiator,teamSnapshots,awardTeamPractice,activateTeamPractice,previewTeamUpgrade,upgradeTeam,chooseTeamWeapon,chooseTeamArmour } from "./team.mjs?v=team-001";
-import { initialTeamwork,validTeamwork,awardTeamwork,activateTeamworkOnLogin } from "./teamwork.mjs?v=team-002";
+import { initialTeamwork,validTeamwork,awardTeamwork,activateTeamworkOnLogin,teamworkRequiredXP } from "./teamwork.mjs?v=team-002";
 import { validTeamSession,startTeamSession,settleTeamSession,teamBoutMs,isCloneTeamSession,CLONE_TEAM_TIMELINE_VERSION } from "./team-timeline.mjs?v=group-004";
 import {captureCloneEnvelope} from "./clone-opponents.mjs?v=npc-parity-001";
-import {GROUP_IDS,recruitmentEnabled,normalizeRecruitChoices,validBattleGroup,groupSnapshots,awardGroupPractice,activateGroupPractice} from "./battle-group.mjs?v=group-001";
+import {GROUP_IDS,RECRUIT_ARENA_TEAMWORK_RATE,recruitmentEnabled,normalizeRecruitChoices,validBattleGroup,groupSnapshots,awardGroupPractice,activateGroupPractice} from "./battle-group.mjs?v=group-001";
 import {advanceGroupRank} from "./battle-group-rank.mjs?v=group-005";
 import {GROUP_TIMELINE_VERSION,GROUP_BOUT_MS,validGroupSession,startGroupSession,settleGroupSession,groupCoinRatio} from "./battle-group-timeline.mjs?v=raid-001";
 import {GROUP_COMBAT_RULES_VERSION} from "./group-counter-rules.mjs";
@@ -445,7 +447,7 @@ function settleTeamArenaBuild(state,elapsedMs,outcomeCaches,online){
   const run=duration=>{
     const cacheKey=JSON.stringify(["team",session.timelineVersion,session.seed,session.players,session.teamworkLevel,session.cloneEnvelope??null]);
     if(outcomeCaches&&!outcomeCaches.has(cacheKey))outcomeCaches.set(cacheKey,new Map());
-    const prize=settleTeamSession(session,duration,outcomeCaches?.get(cacheKey));
+    const prize=settleTeamSession(session,duration,outcomeCaches?.get(cacheKey),!state.arenaOnly);
     team=awardTeamPractice(team,session.players,prize.practiceMs);
     teamwork=awardTeamwork(teamwork,prize.teamworkXP);
     if(managerTactics)managerTactics=awardTacticPractice(managerTactics,session.players,prize.practiceMs);
@@ -482,7 +484,7 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
  const shared=desiredArenaPlayer(state),rules=state.arenaOnly?10:GROUP_COMBAT_RULES_VERSION;
  const arenaFavorites=state.arenaOnly?(state.arenaPreferences?.favorites??[]):undefined;
  const clanBuild=state.arenaOnly?clanSnapshot(state.alphaClan):null;
- const desired=groupSnapshots(group,shared,rules),bonus=state.arenaOnly?raidCombatBonus(state.raidBuff,state.settledAtMs):null;
+ const desired=groupSnapshots(group,shared,rules,true,state.arenaOnly===true),bonus=state.arenaOnly?raidCombatBonus(state.raidBuff,state.settledAtMs):null;
  if(session&&session.timelineVersion!==GROUP_TIMELINE_VERSION){
   const duration=teamBoutMs(session),remaining=(duration-session.elapsedMs%duration)%duration;
   if(elapsedMs<remaining){const r=settleTeamArenaBuild(state,elapsedMs,outcomeCaches,online);legacyContribution(r);return {...r,battleGroup:group,...(clan?{alphaClan:clan,clanDonation}:{})};}
@@ -491,30 +493,42 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
    for(const k of arenaFields)totals[k]+=old[k];
   }
   const factor=teamBoutMs(session)/GROUP_BOUT_MS;
-  session=startGroupSession(group,shared,teamwork.level,(state.settledAtMs+remaining)>>>0,{coinRemainder:(session.coinRemainder??0)*factor,teamworkRemainder:(session.teamworkRemainder??0)*factor,rules:online?rules:GROUP_COMBAT_RULES_VERSION,bonus:online?bonus:null,...(online&&arenaFavorites!==undefined?{arenaFavorites}:{})});
+  session=startGroupSession(group,shared,teamwork.level,(state.settledAtMs+remaining)>>>0,{coinRemainder:(session.coinRemainder??0)*factor,teamworkRemainder:(session.teamworkRemainder??0)*factor,rules:online?rules:GROUP_COMBAT_RULES_VERSION,classInstincts:state.arenaOnly===true,partyWideBuffs:online&&state.arenaOnly===true,teamInstincts:online&&state.arenaOnly?NEW_TEAM_INSTINCTS:undefined,teamFocus:online&&state.arenaOnly&&NEW_TEAM_INSTINCTS?NEW_TEAM_FOCUS:undefined,arenaTactics:online&&state.arenaOnly?ARENA_TACTICS_VERSION:undefined,bonus:online?bonus:null,...(online&&arenaFavorites!==undefined?{arenaFavorites}:{})});
   elapsedMs-=remaining;
  }
- if(!session)session=startGroupSession(group,shared,teamwork.level,state.settledAtMs>>>0,{rules,bonus,...(arenaFavorites!==undefined?{arenaFavorites}:{}),...(clanBuild?{clanSnapshot:clanBuild}:{})});
+ if(!session)session=startGroupSession(group,shared,teamwork.level,state.settledAtMs>>>0,{rules,bonus,classInstincts:state.arenaOnly===true,partyWideBuffs:state.arenaOnly===true,teamInstincts:state.arenaOnly?NEW_TEAM_INSTINCTS:undefined,teamFocus:state.arenaOnly&&NEW_TEAM_INSTINCTS?NEW_TEAM_FOCUS:undefined,arenaTactics:state.arenaOnly?ARENA_TACTICS_VERSION:undefined,...(arenaFavorites!==undefined?{arenaFavorites}:{}),...(clanBuild?{clanSnapshot:clanBuild}:{})});
  const run=ms=>{
-  const key=JSON.stringify(["group",session.seed,session.players,session.recruitment??null,session.stanceGate??null,session.staffEquipment??null,session.teamworkLevel,session.rank.grade,session.groupCombatRules??1,session.raidBonus??null,session.arenaFavorites??null,session.clanSnapshot??null]);
+  const key=JSON.stringify(["group",session.seed,session.players,session.recruitment??null,session.stanceGate??null,session.staffEquipment??null,session.teamworkLevel,session.rank.grade,session.groupCombatRules??1,session.raidBonus??null,session.arenaFavorites??null,session.clanSnapshot??null,session.partyWideBuffs??null,session.arenaTactics??null,session.teamInstincts??null,session.teamFocus??null,session.classInstincts??null]);
   if(outcomeCaches&&!outcomeCaches.has(key))outcomeCaches.set(key,new Map());
-  const r=settleGroupSession(session,ms,outcomeCaches?.get(key));
+  const r=settleGroupSession(session,ms,outcomeCaches?.get(key),!state.arenaOnly);
   contribute(r.victories,r.rewardUnits,r.rewardRatio,session.coinRemainder);
-  group=awardGroupPractice(group,session.players,r.practiceMs);teamwork=awardTeamwork(teamwork,r.teamworkXP);session=r.session;
+  group=awardGroupPractice(group,session.players,r.practiceMs,session.classInstincts===true);teamwork=awardTeamwork(teamwork,recruitmentEnabled(group)?Math.min(r.teamworkXP,teamworkRequiredXP(teamwork.level))*RECRUIT_ARENA_TEAMWORK_RATE:r.teamworkXP);session=r.session;
   for(const k of arenaFields)totals[k]+=r[k];
   for(const id of GROUP_IDS)practiceMs[id]+=r.practiceMs[id];
-  if(r.bouts){groupAnalytics.push(r.analytics);if(online){if(r.bouts!==1)throw new Error("Rank advances only at a completed live bout");session={...session,rank:advanceGroupRank(session.rank,r.victories?"victory":r.defeats?"defeat":"double_death")};}}
+  if(r.bouts){if(r.analytics)groupAnalytics.push(r.analytics);if(online){if(r.bouts!==1)throw new Error("Rank advances only at a completed live bout");session={...session,rank:advanceGroupRank(session.rank,r.victories?"victory":r.defeats?"defeat":"double_death")};}}
  };
  const result=()=>({...totals,session,battleGroup:group,teamwork,practiceMs,...(clan?{alphaClan:clan,clanDonation}:{}),expertise:old?.expertise??state.expertise,autoFight:state.autoFight,
   ...(old?.team?{team:old.team,managerTactics:old.managerTactics}:{}),...(old?.analytics?{analytics:old.analytics}:{}),...(groupAnalytics.length?{groupAnalytics}:{})});
  const bonusChanged=[4,5,6,7,8,9,10].includes(session.groupCombatRules)&&JSON.stringify(session.raidBonus??null)!==JSON.stringify(bonus);
+ // An offline return settles the saved timeline as-is. The first live boundary
+ // adopts the new aligned rules and snapshots together.
+ const switchInstincts=online&&state.arenaOnly===true&&session.classInstincts!==true;
  if(online||bonusChanged||!state.arenaOnly&&(JSON.stringify(session.players)!==JSON.stringify(desired)||session.teamworkLevel!==teamwork.level)){
-  const remaining=(GROUP_BOUT_MS-session.elapsedMs%GROUP_BOUT_MS)%GROUP_BOUT_MS;
+  const duration=teamBoutMs(session);
+  // A saved marked session at frame zero has already entered planning.
+  // A rollback may stop new freezes, not shorten that committed first bout.
+  const remaining=session.teamFocus&&session.elapsedMs===0?duration:(duration-session.elapsedMs%duration)%duration;
   if(elapsedMs<remaining){run(elapsedMs);return result();}
   if(remaining)run(remaining);
-  const {raidBonus:oldBonus,...rest}=session;
+  const {raidBonus:oldBonus,stanceGate,teamInstincts,teamFocus,arenaTactics,...rest}=session;
+  const nextFocus=online&&state.arenaOnly?(NEW_TEAM_INSTINCTS?NEW_TEAM_FOCUS:undefined):teamFocus;
+  // A cadence change happens only between fights. Reset the per-session clock,
+  // not carried rewards or practice, and reseed from the exact boundary.
+  const epoch=nextFocus===teamFocus?{}:{elapsedMs:0,prizeCursor:0,seed:(state.settledAtMs+remaining)>>>0};
   const oldRatio=groupCoinRatio(session);
-  session={...rest,...(online||!state.arenaOnly?{players:desired,staffEquipment:true,teamworkLevel:teamwork.level,...(recruitmentEnabled(group)?{recruitment:true,stanceGate:1}:{})}:{}),...(online?{groupCombatRules:rules,...(arenaFavorites!==undefined?{arenaFavorites:[...arenaFavorites]}:{})}:{}),...([4,5,6,7,8,9,10].includes(online?rules:session.groupCombatRules)&&bonus?{raidBonus:bonus}:{})};
+  const refreshPlayers=online||!state.arenaOnly;
+  const frozenPlayers=refreshPlayers?{players:desired,staffEquipment:true,teamworkLevel:teamwork.level,...(recruitmentEnabled(group)?{recruitment:true}:{})}:stanceGate===undefined?{}:{stanceGate};
+  session={...rest,...epoch,...frozenPlayers,...(switchInstincts?{classInstincts:true}:{}),...(online?{groupCombatRules:rules,...(state.arenaOnly?{partyWideBuffs:true,arenaTactics:ARENA_TACTICS_VERSION,...freezeTeamInstincts(NEW_TEAM_INSTINCTS),...freezeTeamFocus(nextFocus)}:{}),...(arenaFavorites!==undefined?{arenaFavorites:[...arenaFavorites]}:{})}:{...(teamInstincts===undefined?{}:{teamInstincts}),...(arenaTactics===undefined?{}:{arenaTactics}),...(teamFocus===undefined?{}:{teamFocus})}),...([4,5,6,7,8,9,10].includes(online?rules:session.groupCombatRules)&&bonus?{raidBonus:bonus}:{})};
   if(online&&clanBuild){session={...session,clanSnapshot:clanBuild};session.coinRemainder=Math.floor(session.coinRemainder*groupCoinRatio(session)/oldRatio);}
   elapsedMs-=remaining;
  }
@@ -725,6 +739,14 @@ export function settleManagerLane(state,now,random=Math.random,online=false){
     state.wagons[0].plannedMs!==null)throw new RangeError("Invalid manager lane projection");
   if(online&&(now-state.settledAtMs>LIVE_FIGHT_MAX_MS||now<state.settledAtMs))
     throw new RangeError("Invalid live lane interval");
+  // The public recruited arena keeps fighting while away. A full Fighting
+  // bar stops only Fighting XP, not battles or another track's XP.
+  // All levels/gear still activate at the existing login/live boundary.
+  if(!online&&state.arenaOnly&&state.activity==="fighting"&&state.battleGroup&&recruitmentEnabled(state.battleGroup)){
+    const outcome=settleUncappedWork(state,now,random,state.attributeEffortActive);
+    if(activityRewardCapped(outcome.state))outcome.state.progressMs=0;
+    return outcome;
+  }
   return settleWork(state,now,random,state.attributeEffortActive,true,online);
 }
 /** Exact productive prefix of the same frozen combat schedule, used only
@@ -1131,7 +1153,7 @@ export function automateSettledProgress(outcome, reserve = {}, equipmentPolicy =
     const teamwork=activateTeamworkOnLogin(result.state.teamwork);
     result={...result,state:{...result.state,teamwork},teamworkLevelGained:teamwork.level-result.state.teamwork.level};
   }
-  if(result.state.battleGroup){result={...result,state:{...result.state,battleGroup:activateGroupPractice(result.state.battleGroup)}};}
+  if(result.state.battleGroup){result={...result,state:{...result.state,battleGroup:activateGroupPractice(result.state.battleGroup,result.state.arenaOnly===true)}};}
   if(result.state.managerTactics&&!result.state.battleGroup){
     const a=activateTactics(result.state.managerTactics);
     result={...result,state:{...result.state,managerTactics:a.tactics},tacticAdvances:a.advances};

@@ -1,6 +1,6 @@
 # The Long Vigil · Idle Game
 
-*An independent fantasy idle RPG and open browser-game engineering project.*
+*A browser fantasy idle RPG in alpha.*
 
 The Long Vigil is an evolving fantasy world built around automatic combat, character development and tactical choices. Build your group, discover your strengths and progress at your own pace.
 
@@ -10,10 +10,10 @@ The Long Vigil is an evolving fantasy world built around automatic combat, chara
 
 ## Play the current alpha
 
-- **[Play in your browser](https://janisp123.github.io/idle_game/play/)**
-- **[Visit the project website](https://janisp123.github.io/idle_game/)**
+- **[Play The Long Vigil](https://idlegame.paegle.dev/)**: try the game as a guest or use the sign-in option to save progress.
+- **[Try the static browser alpha](https://janisp123.github.io/idle_game/play/)** · [Project website](https://janisp123.github.io/idle_game/)
 
-The playable alpha is an experimental test build. Expect changes, rough edges and ongoing balancing. Progress is stored **locally in your browser** and alpha saves may be reset; there are no online accounts, multiplayer or cross-device save synchronization. This is not a production-ready game.
+The static Pages alpha stores progress **locally in your browser** and does not provide online accounts or cross-device save synchronization. Both versions are experimental and may change; alpha progress may be reset.
 
 ## The game
 

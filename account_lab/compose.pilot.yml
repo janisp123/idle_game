@@ -24,6 +24,8 @@ services:
     build:
       context: ..
       dockerfile: account_lab/Dockerfile.pilot
+      args:
+        VIGIL_BUILD_TREE: ${VIGIL_BUILD_TREE:-}
     env_file: ${VIGIL_PILOT_CONFIG_DIR:?Use a private configuration directory}/app.env
     environment:
       VIGIL_OWNER_PILOT: "1"

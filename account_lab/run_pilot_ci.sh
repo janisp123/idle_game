@@ -18,6 +18,8 @@ cleanup() {
   rmdir -- "$VIGIL_PILOT_CONFIG_DIR"
 }
 trap cleanup EXIT
+VIGIL_BUILD_TREE=$(git rev-parse --verify HEAD:account_lab)
+export VIGIL_BUILD_TREE
 compose config --quiet
 compose up --build -d
 migrated=0

@@ -1,18 +1,45 @@
 # Active project tasks
 
-## Current index — 2026-11-30
+## Current index — 2026-12-11
 
-- Source: `janisp123/idle_game`, canonical `main`; The Long Vigil Pages: https://janisp123.github.io/idle_game/ and /play/. Verify actual deployed bytes separately.
-- STAFF-001 #256, landing alignment #257 and ACCOUNT-ENTRY-001 #258 are merged; do not redo source work based on older pending descriptions. Historical account persistence drafts #259 and #260 are closed unmerged. ACCOUNT-PERSISTENCE-001 now starts from current main with a disposable cross-device test; real account enrollment and VPS deployment remain gated.
-- MEMORY-001 (Owner approved, added by chat; documentation merged; cross-client acceptance pending): compact current checkpoint, exact identity and revisions; [memory protocol](MEMORY_PROTOCOL.md). Read [current checkpoint](WORK_CHECKPOINT.md) before selecting any task. Preserve approved mechanics and release gates.
+This is the canonical Idle Game to-do list on GitHub `main`. See the [production game](https://idlegame.paegle.dev/) and [checkpoint](WORK_CHECKPOINT.md). [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not the public account service. PRs hold evidence and implementation details; they are not competing backlogs.
 
-## ACCOUNT-GUEST-001 — STARTED (dot, 2026-12-05)
+### Active, in priority order
 
-Open directly in guest play with a profile-corner login/register affordance. Preserve current-tab progress during sign-in, offer to save it only to an empty verified account, and preserve existing account saves, public Pages saves and the closed VPS pilot. First implementation and tests are disposable; production registration and email delivery are separate release steps.
+- **FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) implements stance at fighter level 5 and main class at fighter level 10. Specialization stays at 30; Fighting still unlocks roster slots, not these choices. Verify the public VPS separately from the static alpha. **Requested by:** Owner. **Implemented by:** Dot in #291.
 
-## PAGES-PIN-001 — STARTED (dot, 2026-12-05)
+1. **VIGIL-PRESENCE-001 — IN_REVIEW.** [PR #271](https://github.com/janisp123/idle_game/pull/271) is open and not live. Show one aggregate online count under Account, deduplicated across devices; do not show names or emails. **Next:** resolve the guest-to-account save handoff found during browser testing and verify before release. **Added by:** Owner. **Implemented by:** Candidate only.
+2. **VIGIL-PVP-001 / VIGIL-LEADERBOARD-001 — IN_REVIEW / TODO.** [PR #272](https://github.com/janisp123/idle_game/pull/272) has a disposable real-player PvP candidate; no bots or forced pairing if nobody is waiting. PvP and separate PvP-wins and highest-character-level leaderboards are not verified live. **Next:** review live rollout dependencies and verify rankings use public player names, never emails. **Added by:** Owner. **Implemented by:** Candidate only; no verified live rollout.
+3. **VIGIL-CLAN-INACTIVITY-001 — TODO, not enabled.** The clan setting exists; automated seven-day inactivity cleanup has not been enabled on the VPS. The current clan directory, member lists, and applications do not depend on it. Do not treat the setting as an active cleanup job. **Added by:** Owner. **Implemented by:** Timer not deployed.
 
-Restore the GitHub Pages alpha publisher without changing the full-SHA action policy. Run 47517178546 passed site validation, but the pinned Pages composite internally invoked an unpinned upload action. Repair in a separate branch; hold merge so the exact currently reviewed VPS release tree stays unchanged until its cutover is verified.
+- **Arena readability — HOLD, draft only.** [PR #334](https://github.com/janisp123/idle_game/pull/334) is open and GitHub reports it cannot merge against current `main`. Do not select or merge this stale candidate automatically. If separately resumed, reconcile with current Arena code and recheck the new head before proposing integration.
+
+### Separate maintenance
+
+- **PAGES-PIN-001 — IN_REVIEW.** [PR #265](https://github.com/janisp123/idle_game/pull/265) fixes the static GitHub Pages alpha publisher without weakening its pinned-action rule. This is separate from VPS deployment. Reconcile the older draft against current main before any merge.
+
+### Deferred by decision
+
+- **VIGIL-ROSTER-PACING-002:** [Saved XP-curve proposal](https://github.com/janisp123/idle_game/pull/275#issuecomment-7464311153). Keep faster alpha progression for now. No artificial timers or arena-win gates. Do not run further calibration or make game changes until reopened.
+- **Large-file VPS inbox:** optional. Keep GitHub as release source of truth; defer the separate Drive-to-VPS inbox until a transfer needs it. This is separate from encrypted off-server backup and migration verification.
+- **Level-up notifications:** not requested for implementation; leave off.
+
+### Merged; standalone release evidence not rechecked here
+
+- **FIGHTER-RACE-XP-001 — MERGED.** [PR #293](https://github.com/janisp123/idle_game/pull/293) merged at `f15f91523dbb383ce8b7d0877b201c7f3674e6c6`. Preserve existing level/XP on the active race, keep class mastery and gear, and use independent progression when switching races. Fighting unlocks roster slots. Do not select the old implementation again. **Requested by:** Owner. **Implemented by:** Dot in #293.
+- **VIGIL-PUBLIC-NAME-001 — MERGED.** [PR #281](https://github.com/janisp123/idle_game/pull/281) merged at `64dbc1987576bc0c7f59d259e978e08822d6c77b`. One case-insensitive unique public name per account, with a basic profanity check; reuse the claim for clan activity. The candidate passed disposable checks. No new production database or feature-verification check was performed for this documentation reconciliation. Do not select the old draft or repeat migration setup from its historical instructions. **Added by:** Owner. **Implemented by:** Dot in #281.
+
+### Verified shipped
+
+- **VIGIL-STARTUP-LOADING-001 — DONE (2026-12-11).** [PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Signed-in loading and Retry, online combat waits for readiness, offline settlement unchanged. Synthetic browser checks and exact public app/assets verified; no live performance benchmark. **Requested by:** Owner. **Implemented by:** Dot.
+
+- Public guest play and optional accounts ([#263](https://github.com/janisp123/idle_game/pull/263), [#264](https://github.com/janisp123/idle_game/pull/264)); verification email and sign-in confirmed by the owner. The earlier pilot save was verified PC-to-phone. Password recovery passed in a controlled test; do not label it a fresh public-account live recovery test.
+- Account controls and branded sharing ([#266](https://github.com/janisp123/idle_game/pull/266)–[#268](https://github.com/janisp123/idle_game/pull/268)); [immediate sync](https://github.com/janisp123/idle_game/pull/277), [panel order](https://github.com/janisp123/idle_game/pull/278), and [24-hour login reminder dismissal](https://github.com/janisp123/idle_game/pull/279).
+- **VIGIL-CASUAL-PACING-001:** [#275](https://github.com/janisp123/idle_game/pull/275) merged and shipped. This is the current alpha rebalance, not the deferred follow-up curve.
+- **Real clans:** [#276](https://github.com/janisp123/idle_game/pull/276) live; the obsolete local default clan was retired in [#280](https://github.com/janisp123/idle_game/pull/280), which also restored Blue and kept the theme toggle.
+- [Gear and class color tiers](https://github.com/janisp123/idle_game/pull/283) and [Discord icon-only click area](https://github.com/janisp123/idle_game/pull/284) are live.
+
+Historical records below preserve prior decisions, not current work or release authority. If they conflict with the current index, use the index and verify the referenced PR.
 
 ## Existing backlog and historical context
 
@@ -24,19 +51,19 @@ Only explicitly owner-approved tasks are included below. Discussion and brainsto
 
 For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PARTIAL/BLOCKED/IN_REVIEW/DONE), dependencies, **Added by: chat/cw/codex/Owner**, and **Implemented by: Not yet** until verified. Preserve task attribution when another agent edits it. Completed work belongs in `docs/CHANGELOG.md`, not indefinitely here.
 
-## ACCOUNT-ENTRY-001 — Landing and persistent-account preparation
+## ACCOUNT-ENTRY-001 — Landing and persistent-account preparation (historical)
 
 - **Goal / acceptance:** Reuse existing The Long Vigil landing page; Play leads to account entry, clear local-alpha option until real authentication is available. Mobile and desktop navigation, no credential collection in preview, preserve gameplay and existing saves.
-- **Status:** PARTIAL / MERGED — [PR #258](https://github.com/janisp123/idle_game/pull/258); static page integrated; verify Pages release separately; no VPS deployment. Infrastructure acceptance and secure database/recovery prerequisites remain.
-- **Follow-up (not implemented):** Isolated app backend and database, authenticated account creation/login/logout and recovery, versioned saves with ownership checks, conflict-safe autosave, cross-device retrieval, tested encrypted backups/restore, and private alpha testing before real user enrollment. Client-side gameplay may remain for initial private alpha; do not trust client saves for competitive/shared systems. No continuous simulation required. Existing offline rules unchanged.
+- **Status:** PARTIAL / MERGED — [PR #258](https://github.com/janisp123/idle_game/pull/258); static page integrated. This entry describes #258, not current production; see the current index.
+- **Follow-up at #258 (historical):** Isolated app backend and database, authenticated account creation/login/logout and recovery, versioned saves with ownership checks, conflict-safe autosave, cross-device retrieval, tested encrypted backups/restore, and private alpha testing before real user enrollment. Client-side gameplay may remain for initial private alpha; do not trust client saves for competitive/shared systems. No continuous simulation required. Existing offline rules unchanged.
 - **Added by:** chat.
 - **Requested by:** Owner.
 - **Implemented by:** Not yet verified.
 
-## ACCOUNT-PERSISTENCE-001 — Accounts and cross-device save lab
+## ACCOUNT-PERSISTENCE-001 — Accounts and cross-device save lab (historical)
 
 - **Goal / acceptance:** One synthetic The Long Vigil account can sign up, verify, log in, play, sync and log out, then resume the same save in a separate phone-sized browser. A second account sees only its own save. Preserve existing Pages saves and game behavior.
-- **Status:** IN_REVIEW — disposable loopback draft on `feature/account-cross-device-lab`. PostgreSQL concurrency, real email and backup/restore gates remain open before any live enrollment.
+- **Status:** The disposable lab was followed by the shipped baseline in [#263](https://github.com/janisp123/idle_game/pull/263) and public guest/account flow in [#264](https://github.com/janisp123/idle_game/pull/264). See the current index for what was verified in each environment.
 - **Added by:** chat.
 - **Requested by:** Owner.
 - **Implemented by:** Not yet verified.
@@ -75,7 +102,7 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 
 ## STAGED-RECRUITMENT-001 — Race, class and specialization stages
 
-- **Goal / acceptance:** Race only before individual level 20; main class at 20; specialization at 30. Grey locked controls, symmetric arena/tower stages, no new save wipe, preserve frozen legacy sessions, max-only 7v7 calibration unchanged.
+- **Goal / acceptance:** Race only before individual level 10; main class at 10; specialization at 30. Grey locked controls, symmetric arena/tower stages, no new save wipe, preserve frozen legacy sessions, max-only 7v7 calibration unchanged.
 - **Status:** PARTIAL — merged #231 (9624c14), all seven workflows and 223 tests passed; Pages verified; natural progression calibration pending.
 - **Added by:** chat.
 - **Requested by:** Owner.
@@ -84,7 +111,7 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 
 ## RECRUITMENT-001 — Gradual character and specialization unlocks
 
-- **Goal / acceptance:** Seven visible slots at Fighting 1/5/10/15/20/25/30; individual character level 20 unlocks main class, 30 unlocks specialization (STAGED-RECRUITMENT-001). Locked slots neither fight, train nor buy gear; matched enemy count and novice restriction. Max-only 7v7 balance unchanged. Reset all pre-recruitment player saves at the new public save epoch; preserve frozen sessions within the new epoch.
+- **Goal / acceptance:** Seven visible slots at Fighting 1/5/10/15/20/25/30; individual character level 10 unlocks main class, 30 unlocks specialization (STAGED-RECRUITMENT-001). Locked slots neither fight, train nor buy gear; matched enemy count and novice restriction. Max-only 7v7 balance unchanged. Reset all pre-recruitment player saves at the new public save epoch; preserve frozen sessions within the new epoch.
 - **Status:** PARTIAL — PR #229 merged 09a38a4; all seven workflows passed, deployed initial 1v1 and visible locked slots verified on 2026-11-28. Full balance calibration pending. Specialization presentation follow-up #230.
 - **Added by:** chat.
 - **Requested by:** Owner.
@@ -232,8 +259,8 @@ For each task, use a stable ID, clear goal, acceptance criteria, status (TODO/PA
 
 ## TACTIC-INFO-001 — Read-only stance information
 
-- **Goal / acceptance:** Reassess #215 with level-10 stance lock; independent accessible info, current mastery and actual effects, no mutation.
-- **Status:** TODO — archived unfinished; S08 UI audit.
+- **Goal / acceptance:** Reassess #215 with the individual level-5 stance lock; independent accessible info, current mastery and actual effects, no mutation.
+- **Status:** [PR #292](https://github.com/janisp123/idle_game/pull/292) restores the archived guide as one comparison dialog, with each fighter’s mastery and unlock state. No combat or save changes; track live status in the PR.
 - **Added by:** chat.
 - **Requested by:** Owner.
 - **Implemented by:** Not yet.
