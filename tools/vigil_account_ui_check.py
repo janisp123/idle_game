@@ -457,8 +457,8 @@ class RaidAutosaveMobileCheck(LiveServerTestCase):
                 self.assertEqual(server_save(second)["raidRun"]["startedAtMs"], raid["startedAtMs"])
                 second.close()
 
-                # durationMs measures combat only; marked saves first plan for five seconds.
-                planning_ms = 5_000 if raid["frozen"].get("teamFocus") == 1 else 0
+                self.assertEqual(raid["frozen"]["teamFocus"], 1)
+                planning_ms = 0 if raid["frozen"].get("fightTiming") == 1 else 5_000
                 end = raid["startedAtMs"] + planning_ms + raid["durationMs"]
                 third, game = open_game(end + 30_000)
                 expect(game.locator("#raidBattle")).to_be_hidden()
@@ -472,7 +472,7 @@ class RaidAutosaveMobileCheck(LiveServerTestCase):
 
 
 class FightPlanningMobileCheck(LiveServerTestCase):
-    def test_planning_precedes_combat_on_the_same_board_in_arena_raid_and_tower(self):
+    def test_frozen_clock_on_the_same_board_in_arena_raid_and_tower(self):
         now = 1_800_000_000_000
         snapshots = json.loads(subprocess.check_output(
             ["node", "--input-type=module", "-e", """
@@ -483,7 +483,18 @@ class FightPlanningMobileCheck(LiveServerTestCase):
                 const now=1800000000000, s={...newArenaManager(now), managerClock:null};
                 const combatSession=startGroupSession(s.battleGroup,{difficulty:0,str:1,dex:1,end:1,skill:1},
                   s.teamwork.level,42,{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]});
-                console.log(JSON.stringify({arena:{...s,combatSession},raid:beginRaid(s,10,42,1),tower:beginTower(s,false,1)}));
+                const saves={arena:{...s,combatSession},raid:beginRaid(s,10,42,1),tower:beginTower(s,false,1)};
+                const cases={};
+                for(const [mode,save] of Object.entries(saves)){
+                  for(const clock of ["legacy","instant"]){
+                    const copy=structuredClone(save);
+                    const frozen=copy.raidRun?.frozen??copy.tower?.run?.frozen??copy.combatSession;
+                    if(clock==="legacy"){delete frozen.fightTiming;frozen.arenaTactics=3;}
+                    else Object.assign(frozen,{fightTiming:1,arenaTactics:4});
+                    cases[mode+"-"+clock]=copy;
+                  }
+                }
+                console.log(JSON.stringify(cases));
             """], text=True,
         ))
         sessions = {}
@@ -499,8 +510,9 @@ class FightPlanningMobileCheck(LiveServerTestCase):
             if os.environ.get("CHROMIUM_PATH"):
                 kwargs["executable_path"] = os.environ["CHROMIUM_PATH"]
             browser = runtime.chromium.launch(**kwargs)
-            for mode, session in sessions.items():
-                with self.subTest(mode=mode), browser.new_context(**runtime.devices["Pixel 7"]) as context:
+            for case, session in sessions.items():
+                mode, clock = case.split("-")
+                with self.subTest(case=case), browser.new_context(**runtime.devices["Pixel 7"]) as context:
                     context.add_cookies([session])
                     page = context.new_page()
                     page.clock.set_fixed_time(datetime.fromtimestamp(now / 1000, tz=timezone.utc))
@@ -509,8 +521,13 @@ class FightPlanningMobileCheck(LiveServerTestCase):
                     game = page.frame_locator("#game")
                     expect(game.locator("[data-game-ready=true]")).to_be_attached()
                     expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", mode)
-                    expect(game.locator("#fightPlanning")).to_be_visible()
                     expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")
+                    if clock == "instant":
+                        expect(game.locator("#fightPlanning, #fightPlanningProgress")).to_have_count(0)
+                        page.clock.set_fixed_time(datetime.fromtimestamp((now + 2800) / 1000, tz=timezone.utc))
+                        expect(game.locator("#arenaLiveBoard")).not_to_have_attribute("data-frame", "0")
+                        continue
+                    expect(game.locator("#fightPlanning")).to_be_visible()
                     page.clock.set_fixed_time(datetime.fromtimestamp((now + 4999) / 1000, tz=timezone.utc))
                     expect(game.locator("#fightPlanningProgress")).to_have_js_property("value", .9998)
                     expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")

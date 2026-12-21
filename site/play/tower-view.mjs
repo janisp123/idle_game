@@ -23,7 +23,7 @@ export function createTowerView(board){
    const model=towerBoardModel(run);board.open(model);current=run;last=model.events.length-1;
    board.set("floor",run.floor);
   }
-  const elapsed=Math.max(0,now-run.startedAtMs-planningMs(run.frozen.teamFocus));
+  const elapsed=Math.max(0,now-run.startedAtMs-planningMs(run.frozen));
   const frame=Math.min(Math.max(0,last-1),Math.floor(elapsed/TOWER_ATTEMPT_MS*last));
   board.draw(frame);
  }};

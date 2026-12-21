@@ -1,5 +1,5 @@
 import {groupBoutMs} from "../site/play/battle-group-timing.mjs";
-import {NEW_TEAM_FOCUS} from "../site/play/team-focus.mjs";
+import {freezeTeamFocus,NEW_TEAM_FOCUS} from "../site/play/team-focus.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newArenaManager,newBattleGroupManager,enableArenaOnly,readManagerGame,settleManagerLive,settleManagerOffline,enterManagerGame,assignManagerWork,chooseManagerGroupClass} from "../site/play/manager-lanes.mjs";
@@ -12,7 +12,7 @@ const noWork=s=>{assert.equal(s.arenaOnly,true);assert.equal(s.managerWork,undef
 test("new arena-only game earns only fighting effort, experience and actual prizes",()=>{
  let s=newArenaManager(now);noWork(s);
  let n=s;
- for(let t=now+5000;t<=now+2*groupBoutMs({teamFocus:NEW_TEAM_FOCUS});t+=5000)n=settleManagerLive(n,t,rand).state;
+ for(let t=now+5000;t<=now+2*groupBoutMs(freezeTeamFocus(NEW_TEAM_FOCUS));t+=5000)n=settleManagerLive(n,t,rand).state;
  noWork(n);
  assert.equal(n.combatSession.prizeCursor,2);
  assert.ok(n.skills.fighting.xp>0);assert.equal(n.skills.hunting.xp,0);
@@ -56,7 +56,7 @@ test("offline cap freezes earned rewards, no noncombat catch-up and automatic fi
  const c=chooseManagerGroupClass(b,"member1","human","Rogue","trickblade",b.settledAtMs,rand).state;noWork(c);assert.ok(readManagerGame(JSON.stringify(c)));
 });
 
-test("public arena adapter migrates old saves and refuses legacy work settlement",()=>{const old=newBattleGroupManager(now);assert.throws(()=>settleArenaLive(old,now+10000,rand),/arena-only/);const s=readArenaManager(JSON.stringify(old));noWork(s);const n=enterArena(s,now+2*groupBoutMs({teamFocus:NEW_TEAM_FOCUS}),rand).state;noWork(n);assert.equal(n.skills.hunting.xp,0);assert.equal(n.combatSession.prizeCursor,2);});
+test("public arena adapter migrates old saves and refuses legacy work settlement",()=>{const old=newBattleGroupManager(now);assert.throws(()=>settleArenaLive(old,now+10000,rand),/arena-only/);const s=readArenaManager(JSON.stringify(old));noWork(s);const n=enterArena(s,now+2*groupBoutMs(freezeTeamFocus(NEW_TEAM_FOCUS)),rand).state;noWork(n);assert.equal(n.skills.hunting.xp,0);assert.equal(n.combatSession.prizeCursor,2);});
 
 import {RAID_BUFF_MS,raidBonus,raidVictoryBuff} from "../site/play/raid-rules.mjs";
 import {raidResult,raidAttemptMs} from "../site/play/raid-session.mjs";
@@ -116,6 +116,7 @@ import "./test_alpha_clan.mjs";
 import "./test_clan_progression.mjs";
 
 import "./test_endless_tower.mjs";
+import "./test_fight_timing.mjs";
 
 import "./test_recruitment.mjs";
 
@@ -170,7 +171,7 @@ test("staff-era saves use a new manager version even if the roster has no magica
  previous.managerVersion=4;
  delete previous.combatSession.staffEquipment;
  if(previous.combatSession.teamFocus){
-  delete previous.combatSession.teamFocus;
+  delete previous.combatSession.teamFocus;delete previous.combatSession.fightTiming;
   previous.combatSession.arenaTactics=2;
  }
  const loaded=readArenaManager(previous);
@@ -251,7 +252,7 @@ test("frozen legacy stance finishes unchanged; new bouts do not train stances",(
  const start=settleArenaLive(newArenaManager(now,true),now+3000,rand).state;
  const old=structuredClone(start);
  delete old.combatSession.classInstincts;
- delete old.combatSession.teamInstincts;delete old.combatSession.teamFocus;old.combatSession.arenaTactics=1;
+ delete old.combatSession.teamInstincts;delete old.combatSession.teamFocus;delete old.combatSession.fightTiming;old.combatSession.arenaTactics=1;
  const halfway=settleArenaLive(old,now+5000,rand).state;
  assert.equal(halfway.combatSession.classInstincts,undefined);
  assert.deepEqual(halfway.combatSession.players,old.combatSession.players);

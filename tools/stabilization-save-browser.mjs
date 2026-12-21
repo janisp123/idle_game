@@ -56,10 +56,11 @@ async function evaluate(expression){
   if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description??result.exceptionDetails.text);
   return result.result.value;
 }
+import {groupBoutMs} from "../site/play/battle-group-timing.mjs";
 import {newArenaManager,enterArena,readArenaManager} from "../site/play/arena-manager.mjs";
 const now=1800000000000,day=86400000,key="idle-game-manager-v2",clockKey="idle-game-manager-clock-v2",rand=()=>.5;
 const fresh=enterArena(newArenaManager(now,true),now,rand,now).state;
-const firstBoutEnd=now+10000+(fresh.combatSession?.teamFocus===1?5000:0);
+const firstBoutEnd=now+groupBoutMs(fresh.combatSession);
 const results=[],sockets=[];
 let port;
 async function connect(target){

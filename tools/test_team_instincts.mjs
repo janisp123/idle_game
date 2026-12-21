@@ -74,7 +74,7 @@ test("new Raid Boss attempts freeze team instincts while old attempts still repl
  const old=resolveRaid(Object.values(groupSnapshots(team(p),shared,5,true,true)),10,42,state.teamwork.level,null,now,5,null,true,true);
  const digest=x=>createHash("sha256").update(JSON.stringify(x.events)).digest("hex");
  const legacy={...active,version:1,frozen:{...active.frozen},durationMs:old.durationMs};
- delete legacy.frozen.teamFocus;delete legacy.frozen.teamInstincts;delete legacy.frozen.arenaTactics;
+ delete legacy.frozen.fightTiming;delete legacy.frozen.teamFocus;delete legacy.frozen.teamInstincts;delete legacy.frozen.arenaTactics;
  const pristine="d090bc0a2cf9d9a037d8f368a52af0a2331cb60b1e3dde4065dcb76685bfe988";
  assert.equal(digest(old),pristine);
  assert.equal(digest(raidResult(JSON.parse(JSON.stringify(legacy)))),pristine);

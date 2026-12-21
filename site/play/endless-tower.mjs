@@ -14,7 +14,7 @@ import {clanBonuses,validClanCombat} from "./alpha-clan.mjs";
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 export const TOWER_VERSION=1;
 export const TOWER_ATTEMPT_MS=GROUP_BOUT_MS;
-export const towerAttemptMs=run=>TOWER_ATTEMPT_MS+planningMs(run?.frozen?.teamFocus);
+export const towerAttemptMs=run=>TOWER_ATTEMPT_MS+planningMs(run?.frozen);
 export const towerReward=floor=>5*floor;
 const validFloor=n=>Number.isSafeInteger(n)&&n>=1&&n<=Math.floor(Number.MAX_SAFE_INTEGER/5);
 export function towerDifficulty(floor){
