@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-21 — VIGIL-UPDATES-001 release notes STARTED (codex)
+
+Owner requested dated notes for the shipped lantern, raid movement and effects, and planning countdown removal. Branch `docs/signed-in-update-notes` from `0a5163906ab2301b972f477e414b727264c946ee`. Verified the release ancestry and two prior entries. Next add the three notes to the existing dialog, record the release rule and verify the signed-in flow with a disposable account.
+
 ## 2026-12-21 — VIGIL-STARTUP-LANTERN-001 STARTED (codex)
 
 Owner requested a decorative lantern while signed-in offline progress is applied. [Draft #355](https://github.com/janisp123/idle_game/pull/355) on `ui/signed-in-lantern` from `ba54eb8d5e36e55a3e4252adfcf0ffef4492d738`. STARTED at `e677baf`. Added inline artwork to the signed-in template and a CSS glow in the account shell. The existing startup client and game remain unchanged.
