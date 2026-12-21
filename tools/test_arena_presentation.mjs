@@ -1,3 +1,4 @@
+import "./test_raid_board.mjs";
 import {groupBoutMs} from "../site/play/battle-group-timing.mjs";
 import test from "node:test";
 import {readFileSync} from "node:fs";
