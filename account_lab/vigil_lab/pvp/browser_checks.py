@@ -66,7 +66,12 @@ class PvpBrowserTest(LiveServerTestCase):
                 self.assertEqual(refused.value.headers.get("retry-after"), "1")
                 expect(b.get_by_role("status")).to_have_text("PvP is busy. Try again shortly.")
                 expect(resume).to_be_visible()
-                self.assertIsNone(Match.objects.get().started_at)
+                match_state = b.evaluate("""async () => {
+                  const {match} = await (await fetch('/api/pvp/queue/')).json();
+                  const response = await fetch('/api/pvp/match/' + match + '/');
+                  return (await response.json()).state;
+                }""")
+                self.assertEqual(match_state, "ready")
             observed_busy_at = b.evaluate("performance.now()")
             b.wait_for_function("previous => performance.now() >= previous + 1050", arg=observed_busy_at)
             resume.click()
