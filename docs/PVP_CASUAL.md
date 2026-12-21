@@ -2,6 +2,14 @@
 
 Owner request, 2026-12-06. Join PvP queues the signed-in player. If there are no other willing players, show Waiting and let the player leave the queue. With one eligible opponent, pair them; with more than one, choose uniformly among eligible accounts. Never add an NPC, match the same account, or match someone just because they are online.
 
+## Paired release candidate, 21 December 2026
+
+[The integrated draft](https://github.com/janisp123/idle_game/pull/272) includes [clan XP and Barracks](https://github.com/janisp123/idle_game/pull/363). The initial design and earlier lab notes below describe their original milestones. The image now packages the pinned Node runtime and the game resolver. One shared worker slot assumes a single app container. Public casual PvP, clan XP and Barracks start off.
+
+Before serving the combined app, verify the approved forward migrations together on a restored copy and retain a tested backup. The clan reader needs the XP column even while the awards switch is off. Keep the queue gate singleton and preserve existing saves. Verify the actual packaged app, waiting and cancellation, reciprocal results, private match access, once-only daily XP and both admission paths. Use a capacity-aware rollback with Barracks still enabled after the first activation. Disabling clan management alone does not stop admissions. Never reverse migrations for an app rollback.
+
+Use `python -m django pvp_cleanup --settings=vigil_lab.pvp.maintenance_settings` only after migration. It has no web routes, works with the public queue off and processes at most 100 records per category per call. Before activation verify periodic cleanup, including expired tickets, stale workers, match history and expired admission records. Check for accumulating full batches and alert if the cleanup stops. Never rely on a player joining to trigger deletion. Keep cleanup running during a pause.
+
 ## First playable target
 
 - Reuse the current Battle Group engine; one automatic battle after pairing, not another player input loop. Keep it casual: no changes to saves, offline upgrades, rank, XP, gear or rewards. No names or emails are needed for the first version.

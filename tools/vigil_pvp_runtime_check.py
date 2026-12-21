@@ -108,6 +108,9 @@ def seed_http():
     User = get_user_model()
     EmailAddress = apps.get_model("account", "EmailAddress")
     PlayerSave = apps.get_model("vigil_lab", "PlayerSave")
+    Clan = apps.get_model("vigil_clans", "Clan")
+    ClanMember = apps.get_model("vigil_clans", "ClanMember")
+    Spawn = apps.get_model("vigil_lab", "WorldBossSpawn")
     with transaction.atomic():
         if list(User.objects.values_list("email", flat=True)) != ["owner-pilot@example.test"]:
             raise RuntimeError("Expected only the disposable pilot owner.")
@@ -116,6 +119,10 @@ def seed_http():
             EmailAddress.objects.create(user=user, email=email, primary=True, verified=True)
             if email != "pvp-outsider@example.test":
                 PlayerSave.objects.create(owner=user, revision=1, snapshot=fixture)
+            if email == "pvp-one@example.test":
+                clan = Clan.objects.create(name="Pilot", owner=user, world_boss_xp=9)
+                ClanMember.objects.create(clan=clan, account=user)
+                Spawn.objects.create(slug="queen-ant-alpha-1", max_hp=80025, remaining_hp=80025)
 
 
 if __name__ == "__main__":

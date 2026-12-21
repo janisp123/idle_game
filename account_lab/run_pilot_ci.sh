@@ -57,6 +57,10 @@ services:
     environment:
       VIGIL_PUBLIC_SIGNUP: "1"
       VIGIL_PUBLIC_PVP: "1"
+      VIGIL_PUBLIC_CLANS: "1"
+      VIGIL_WORLD_BOSS: "1"
+      VIGIL_WORLD_BOSS_CLAN_XP: "1"
+      VIGIL_CLAN_BARRACKS: "1"
       VIGIL_TURNSTILE_SITE_KEY: "synthetic-no-signup"
       VIGIL_TURNSTILE_SECRET: "synthetic-no-signup"
       VIGIL_SMTP_HOST: "127.0.0.1"
@@ -71,7 +75,8 @@ default_image=$(docker inspect -f '{{.Image}}' "$default_container")
 [[ -n "$default_image" ]]
 pvp_compose up --no-deps --force-recreate --no-build -d app
 [[ "$(docker inspect -f '{{.Image}}' "$(pvp_compose ps -q app)")" == "$default_image" ]]
-pvp_compose exec -T app python -m django migrate vigil_pvp --noinput
+pvp_compose exec -T app python -m django migrate vigil_clans 0005 --noinput
+pvp_compose exec -T app python -m django migrate vigil_pvp 0003 --noinput
 printf '%s\n' "$owner_password" | pvp_compose exec -T app python -c "$(cat tools/vigil_pvp_runtime_check.py)" --seed-http
 # Fresh cgroup: excludes DB migration and synthetic fixture generation from peak.
 pvp_compose up --no-deps --force-recreate --no-build -d app
@@ -103,5 +108,9 @@ peak=$(pvp_compose exec -T app cat /sys/fs/cgroup/memory.peak)
 [[ "$peak" =~ ^[0-9]+$ && "$peak" -le 241172480 && "$(oom)" == "$before" ]]
 [[ "$(pvp_compose ps -q app)" == "$measured_container" && "$(identity "$measured_container")" == "$start" ]]
 pvp_compose exec -T app python -m django shell -c 'from vigil_lab.pvp.models import Match; assert Match.objects.count() == 1'
+# A pause must leave capacity enforcement and private expiration available.
+pvp_compose exec -T -e VIGIL_WORLD_BOSS_CLAN_XP=0 -e VIGIL_WORLD_BOSS=0 -e VIGIL_PUBLIC_PVP=0 app \
+  python -m django shell -c 'from django.conf import settings; from vigil_clans.models import Clan; from vigil_clans.views import barracks_progress; assert not settings.VIGIL_WORLD_BOSS_CLAN_XP and not settings.VIGIL_PUBLIC_PVP and barracks_progress(Clan.objects.get(name="Pilot"))["memberCapacity"] == 15'
+pvp_compose exec -T -e VIGIL_PUBLIC_PVP=0 app python -m django pvp_cleanup --settings=vigil_lab.pvp.maintenance_settings
 printf 'PILOT_PVP_RESOURCE_PASS peak_bytes=%s checked_tree=%s image=%s\n' "$peak" "$(git rev-parse HEAD^{tree})" "$default_image"
 compose up --no-deps --force-recreate --no-build -d app

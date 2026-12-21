@@ -2,7 +2,7 @@
 
 ## 2026-12-21 — VIGIL-PVP-XP STARTED (cw)
 
-Continue [casual PvP](https://github.com/janisp123/idle_game/pull/272) on `feat/pvp-casual-offline-core` with the [World Boss clan XP and Barracks draft](https://github.com/janisp123/idle_game/pull/363). The integration uses main `6fb20d67` and both existing candidates. Rebuilt the game bundle. Local checks passed for PvP, the clan panel and XP including concurrent requests on a disposable database. Ranked-only coverage was skipped. Next verify the combined package, its disabled state, and capacity while paused. Keep activation separate from the additive schema release.
+Continue [casual PvP](https://github.com/janisp123/idle_game/pull/272) on `feat/pvp-casual-offline-core` with the [World Boss clan XP and Barracks draft](https://github.com/janisp123/idle_game/pull/363). The integration uses main `6fb20d67` and both existing candidates. Rebuilt the game bundle. Local checks passed for PvP, the clan panel and XP including concurrent requests on a disposable database. Ranked-only coverage was skipped. In a local Chromium session at 390 and 1100 pixels, two synthetic players opened the queue from the signed-in game and received opposite results in 46 rounds. A daily Queen Ant receipt raised XP from 9 to 10 only once. The limit went from 10 to 15 and held with awards paused. Next verify the final packaged app and private cleanup before activation. Keep activation separate from the additive schema release.
 
 ## 2026-12-21 — VIGIL-WORLD-END-001 activation candidate (cw)
 

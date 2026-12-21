@@ -119,6 +119,8 @@ def play(request):
                                      algorithm="sha256").hexdigest(),
         "rules_preference": salted_hmac("vigil.sign-in.rules.preference", str(request.user.pk),
                                         algorithm="sha256").hexdigest(),
+        "clan_xp_enabled": getattr(settings, "VIGIL_WORLD_BOSS_CLAN_XP", False),
+        "barracks_enabled": getattr(settings, "VIGIL_CLAN_BARRACKS", False),
         "owner_pilot": settings.ROOT_URLCONF == "vigil_lab.pilot_urls",
         "public_signup": settings.ROOT_URLCONF == "vigil_lab.public_urls",
     })

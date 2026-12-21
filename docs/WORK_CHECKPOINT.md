@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **VIGIL-PVP-XP — IN REVIEW.** [#272](https://github.com/janisp123/idle_game/pull/272) integrates [#363](https://github.com/janisp123/idle_game/pull/363) on the current Arena build. Publish only through the approved paired migration path. Keep activation off until schema, package, recovery and [retention checks](PVP_CASUAL.md) pass. A rollback after activation must still enforce earned member capacity.
+
 - **VIGIL-PERSONAL-RAID-CLOCK — ACTIVATE NEW ATTEMPTS.** The personal Ironjaw raid still used fixed five-second rounds despite Arena-style effects. Freeze paced attempt version 3 separately from resolver v1; old v1/v2 attempts keep their saved clocks. New pacing removes empty round padding, retains Arena impact groups and one-tile movement with an independent 750 ms spacing, and makes the persisted finish independent of browser frame delays. Enable new writes only after the [compatible reader #365](https://github.com/janisp123/idle_game/pull/365) is verified live, and keep that exact build as the rollback floor. Outcomes, rewards, 120-round cap and World Boss stay unchanged.
 
 - **VIGIL-BASE-CLASS-KITS — LIVE.** [Signed #364 receipt](https://github.com/janisp123/server-infrastructure/actions/runs/50800458039/job/156773302184) verifies assets `b5c357244b1ec5652c615b4a7600afe6ddadb0ec` and app `9ecf6b72a9b653780cc56b8dad18aaf56ff98dcc`. Fire Ring, Long Sweep and Blood Pact apply to new Arena fights only. Keep the compatible #362 reader as the oldest class rollback; do not roll back past a newer applicable save-format floor.

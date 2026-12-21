@@ -21,7 +21,7 @@ class Browser:
     def __init__(self):
         self.cookies = {}
 
-    def request(self, path, *, method="GET", form=None, snapshot=None, tls=True, csrf=False, timeout=5):
+    def request(self, path, *, method="GET", form=None, snapshot=None, tls=True, csrf=False, timeout=5, boss=False):
         headers = {"Host": HOST}
         if tls:
             headers["X-Forwarded-Proto"] = "https"
@@ -35,6 +35,8 @@ class Browser:
             data = json.dumps(snapshot)
             headers.update({"Content-Type": "application/json", "Origin": "https://" + HOST,
                             "X-CSRFToken": self.cookies["__Host-vigil-pilot-csrf"]})
+        if boss:
+            headers["X-Vigil-World-Replay"] = "vitals-delta-1"
         if csrf:
             headers.update({"Origin": "https://" + HOST,
                             "X-CSRFToken": self.cookies["__Host-vigil-pilot-csrf"]})
@@ -86,6 +88,7 @@ def default_off():
     status, play = a.request("/account-lab/")
     check(status == 200 and b"Private test" in play, "owner game shell absent")
     check(b'id="accountCasualPvp"' not in play, "casual PvP link exposed by default")
+    check(b"Join casual PvP" not in play and b"1 clan XP" not in play, "inactive update exposed")
     check(a.request("/pvp/")[0] == 404, "casual PvP page exposed by default")
     check(a.request("/api/pvp/queue/")[0] == 404, "casual PvP queue exposed by default")
     check(a.request("/lab-game/index.html")[0] == 200, "actual game entry absent")
@@ -110,6 +113,8 @@ def default_off():
 
 def integrated_pvp():
     # This route exists only during the explicit private disposable override.
+    from concurrent.futures import ThreadPoolExecutor
+    from time import monotonic, sleep
     import select
     import subprocess
     from pathlib import Path
@@ -137,6 +142,8 @@ with worker_slot():
         browser.login(identity)
     status, page = a.request("/account-lab/")
     check(status == 200 and b'id="accountCasualPvp"' in page, "public PvP link absent")
+    check(b"Join casual PvP" in page and b"1 clan XP" in page and page.count(b"<time ") == 10,
+          "combined player update missing or oversized")
     check(a.request("/pvp/")[0] == 200, "public PvP page absent")
 
     def get(client, url, expected=200, **options):
@@ -166,7 +173,24 @@ with worker_slot():
                 process.wait(timeout=3)
                 raise
     check(process.returncode == 0, "worker slot helper failed")
-    pair = get(b, queue, method="POST", csrf=True, timeout=20)
+    # Exercise a separate reader while the real packaged worker resolves.
+    # A "paired" receipt brackets claim and terminal publication. A missed
+    # window is explicitly inconclusive, never evidence of a responsive read.
+    observed_ms = None
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        joining = pool.submit(get, b, queue, method="POST", csrf=True, timeout=20)
+        deadline = monotonic() + 10
+        while not joining.done() and monotonic() < deadline:
+            current = get(a, queue, timeout=2)
+            if current.get("state") == "matched":
+                started = monotonic()
+                view = get(a, "/api/pvp/match/" + current["match"] + "/", timeout=2)
+                if view.get("state") == "paired":
+                    observed_ms = round(1000 * (monotonic() - started), 1)
+                    break
+            sleep(0.025)
+        pair = joining.result()
+    print("PILOT_PVP_ACTIVE_READ_MS", observed_ms if observed_ms is not None else "unobserved")
     check(pair.get("state") == "matched", "second join did not create a match")
     check(get(a, queue) == pair, "participants disagree on the match")
     check(str(UUID(pair["match"])) == pair["match"], "invalid match identifier")
@@ -184,6 +208,20 @@ with worker_slot():
     check(get(b, queue, method="POST", csrf=True, timeout=20) == pair and get(b, match) == second,
           "retry changed a settled match")
     check([get(browser, "/api/save/") for browser in (a, b)] == saves, "PvP changed a game save")
+    mine = "/clans/mine/"
+    before = get(a, mine)["clan"]
+    check((before["worldBossXP"], before["memberCapacity"]) == (9, 10), "wrong initial capacity")
+    boss = "/api/world-boss/"
+    context = get(a, boss)
+    party = {"context": context["context"], "spawn": context["spawn"], "party": ["tank", "melee", "ranged"]}
+    attack = get(a, boss, method="POST", snapshot=party, boss=True)
+    check(attack["damage"] > 0 and get(a, boss, method="POST", snapshot=party, boss=True) == attack,
+          "replaying a daily fight changed the receipt")
+    after = get(a, mine)["clan"]
+    check((after["worldBossXP"], after["memberCapacity"], after["barracksLevel"]) == (10, 15, 1),
+          "combined image lost or duplicated clan XP")
+    check(get(b, mine) == {"clan": None}, "opponent got clan data")
+    print("PILOT_CLAN_XP_PASS one daily award, replay and Barracks threshold")
     print("PILOT_PVP_HTTP_PASS signed match, contention, isolation and unchanged saves")
 
 

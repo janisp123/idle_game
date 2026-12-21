@@ -53,6 +53,12 @@
     <h2 id="updatesTitle">What’s new</h2>
     {# Verified live releases only. Keep the ten most recent, newest first. #}
     <ol>
+      {% if casual_pvp or clan_xp_enabled %}
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        {% if casual_pvp %}Join casual PvP to fight another player with your saved team. Wins and losses don’t affect your progress.{% endif %}
+        {% if clan_xp_enabled %}Deal damage to the Queen Ant to earn 1 clan XP once a day.{% if barracks_enabled %} Barracks start with 10 member slots and add 5 every 10 XP.{% endif %}{% endif %}
+      </li>
+      {% endif %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         Arena zones now favor different teams. The bridge is longer, the marsh is muddy throughout, and the Gatehouse and forest are tighter. In favored zones, matching fighters deal 15% more damage.</li>
       <li><time datetime="2026-12-21">21 December 2026</time>
@@ -71,8 +77,10 @@
         A lantern now glows while the game applies your offline progress.</li>
       <li><time datetime="2026-12-21">21 December 2026</time>
         In personal raids, teammates move together in one-second steps, with red arrows for damage and green arrows for healing.</li>
+      {% if not casual_pvp and not clan_xp_enabled %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         New Arena, Tower and personal raid fights start without the planning countdown.</li>
+      {% endif %}
     </ol>
     <form method="dialog"><button autofocus>Close</button></form>
   </dialog>
