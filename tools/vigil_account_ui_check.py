@@ -105,6 +105,8 @@ class AccountBrowserCheck(LiveServerTestCase):
                 expect(rules).not_to_be_visible()
                 frame = page.frame_locator("#game")
                 if keep_guest:
+                    expect(page.locator("#guestSaveChoice")).to_be_visible()
+                    expect(page.locator(".vigil-lantern")).to_be_hidden()
                     page.get_by_role("button", name="Keep this run").click()
                 else:
                     expect(page.get_by_role("button", name="Keep this run")).not_to_be_visible()
@@ -267,7 +269,12 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(arena).to_be_visible()
 
             # Hold the GET on the next visit while Playwright continues to process the page.
-            held = []
+            held, game_loads, requests = [], [], []
+            lantern = page.locator(".vigil-lantern")
+            glow = lantern.locator(".vigil-lantern-light")
+            game_url = "**/lab-game/index.html?startup=ready-v1"
+            page.on("request", lambda r: requests.append(urlsplit(r.url).path))
+            page.route(game_url, lambda route: game_loads.append(route), times=1)
             page.route("**/api/save/", lambda route: held.append(route)
                        if route.request.method == "GET" else route.continue_())
             page.add_init_script("""(() => {
@@ -288,13 +295,30 @@ class AccountBrowserCheck(LiveServerTestCase):
                 page.wait_for_timeout(25)
             self.assertEqual(len(held), 1)
             page.wait_for_timeout(400)
+            expect(lantern).to_be_hidden()
             held[0].continue_()
+
+            # Delay the real iframe, independently of the save and reveal gates.
+            expect(page.locator("#gameStartup [role=status]")).to_have_text("Applying your offline progress…")
+            expect(lantern).to_be_visible()
+            expect(lantern).to_have_attribute("aria-hidden", "true")
+            expect(glow).to_have_css("animation-name", "vigil-lantern-glow")
+            self.assertEqual(len(game_loads), 1)
+            before = list(requests)
+            page.emulate_media(reduced_motion="reduce")
+            expect(lantern).to_be_visible()
+            expect(glow).to_have_css("animation-name", "none")
+            page.emulate_media(reduced_motion="no-preference")
+            expect(glow).to_have_css("animation-name", "vigil-lantern-glow")
+            self.assertEqual(requests, before)
+            game_loads[0].continue_()
 
             frame = page.frame_locator("#game")
             expect(page.locator("#gameStartup")).not_to_be_visible(timeout=20000)
             expect(page.locator("#game")).to_be_visible()
             expect(page.locator("#game")).not_to_have_attribute("inert", "")
             expect(frame.locator("#saveStatus")).to_have_attribute("data-game-ready", "true")
+            expect(lantern).to_be_hidden()
             # Wait across a scheduled tick with the reveal signal withheld.
             # Offline settlement is already saved; online ticks/playback must not change it.
             startup_save = page.evaluate("sessionStorage.getItem('idle-game-manager-v2')")
@@ -320,13 +344,24 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(frame.locator("#arenaFighterDialog")).to_be_visible()
             expect(page.locator("#accountStatus")).to_contain_text("Saved to account", timeout=20000)
 
-            # A failed restore shows a real retry without exposing the iframe.
+            # A failed frame retains its src. Retry must still remove the glow.
             page.unroute("**/api/save/")
+            page.route(game_url, lambda route: route.fulfill(
+                content_type="text/html",
+                body="<script>parent.postMessage('vigil:account-game-load-failed', location.origin)</script>",
+            ), times=1)
+            page.reload(wait_until="domcontentloaded")
+            expect(page.locator("#gameStartupRetry")).to_be_visible()
+            expect(lantern).to_be_hidden()
+            expect(page.locator("#gameStartupStatus")).to_contain_text("Try again")
+
+            # A failed restore shows a real retry without exposing the iframe.
             page.route("**/api/save/", lambda route: route.fulfill(status=503, body="Unavailable"))
             page.reload(wait_until="domcontentloaded")
             expect(page.locator("#gameStartup")).to_be_visible()
             expect(page.get_by_role("link", name="Retry")).to_be_visible(timeout=5000)
             expect(page.locator("#game")).not_to_be_visible()
+            expect(lantern).to_be_hidden()
             page.unroute("**/api/save/")
             page.get_by_role("link", name="Retry").click()
             expect(page.locator("#gameStartup")).not_to_be_visible(timeout=20000)
