@@ -348,6 +348,54 @@ try{
     const script=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(url)}){localStorage.removeItem(${JSON.stringify(managerKey)});localStorage.removeItem("idle-game-manager-clock-v2");localStorage.setItem("idle-game-manager-v1","retired player progress");localStorage.setItem("idle-game-manager-clock-v1","retired clock");localStorage.setItem(${JSON.stringify(saveKey)},"retired prototype progress");localStorage.setItem("idle-game-alpha-clock-v1","retired prototype clock");localStorage.setItem("unrelated-storage-test","keep");Date.now=()=>${fixedNow};}`});
     await send("Page.navigate",{url});
     await until(async()=>{const status=await evaluate(`({ready:document.getElementById("saveStatus")?.getAttribute("data-game-ready"),notice:document.getElementById("migrationNotice")?.textContent,status:document.getElementById("saveStatus")?.textContent})`);if(status?.status==="Progress not saved")throw Error(status.notice);if(runtimeErrors.length)throw Error(runtimeErrors.at(-1));return status?.ready==="true";},"manager loaded "+width);
+    await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
+    assert.ok(await evaluate(`!new URL(location.href).searchParams.has("legacy") &&
+      [...document.styleSheets].some(sheet=>sheet.href&&new URL(sheet.href).pathname==="/play/manager-ui.css")`),
+      "defeat and raid-cue smoke must run with the actual game stylesheet");
+    const defeat=await evaluate(`(async()=>{
+      const {createBattleScreen}=await import("./shared-battle-screen.mjs");
+      const ns="http://www.w3.org/2000/svg";
+      const names={"player:0":"Ally","enemy:0":"Boss"};
+      const frame=(hp,ally=7)=>({"player:0":{x:0,y:0,hp:ally,maxHP:10,size:1},"enemy:0":{x:1,y:0,hp,maxHP:10,size:1}});
+      const fight={names,boardWidth:3,boardHeight:1,formation:[{id:"player:0",side:"player"},{id:"enemy:0",side:"enemy"}],
+        events:[{vitals:frame(10)},{actor:"player:0",target:"enemy:0",damage:10,vitals:frame(0)},{actor:"player:0",target:"player:0",healing:3,vitals:frame(0,10)}]};
+      const run=mode=>{
+        const holder=document.createElement("section"),board=document.createElementNS(ns,"svg");
+        holder.dataset.vigilTheme="grim";board.style.width="120px";holder.append(board);document.body.append(holder);
+        const screen=createBattleScreen(holder,board);screen.activate(mode);
+        const port=screen.port(mode);port.open(fight);port.draw(0);
+        if(mode==="arena"){port.draw(2);port.draw(2);}else{port.draw(2,1);port.draw(2,1);}
+        const effect=board.querySelector("[data-death-event]");
+        return {holder,board,before:{count:board.querySelectorAll("[data-death-event]").length,
+          hidden:getComputedStyle(board.querySelector('[data-fighter="enemy:0"]')).visibility==="hidden",
+          animation:effect&&getComputedStyle(effect.querySelector(".arena-death-fall")).animationName,
+          cues:[...board.querySelectorAll("[data-event]")].map(cue=>({
+            kind:cue.dataset.action,text:cue.textContent,source:cue.dataset.source,target:cue.dataset.target,
+            stroke:parseFloat(getComputedStyle(cue.querySelector("path,circle")).strokeWidth),
+            size:parseFloat(getComputedStyle(cue.querySelector("text")).fontSize)
+          }))}};
+      };
+      const cases=["arena","raid","world"].map(run);
+      await new Promise(resolve=>setTimeout(resolve,450));
+      const lingering=cases.map(({board})=>{
+        const corpse=board.querySelector('[data-death-event]');
+        return {count:board.querySelectorAll('[data-death-event]').length,
+          corpse:!!corpse&&Number(getComputedStyle(corpse.querySelector(".arena-death-fall")).opacity)>.5,
+          blood:!!corpse&&Number(getComputedStyle(corpse.querySelector(".arena-death-trace")).opacity)>.5,
+          label:corpse?.querySelector("[data-death-label]").textContent,
+          below:!!corpse&&!!(corpse.compareDocumentPosition(board.querySelector('[data-fighter]'))&Node.DOCUMENT_POSITION_FOLLOWING)};
+      });
+      await new Promise(resolve=>setTimeout(resolve,4800));
+      return cases.map(({holder,board,before},i)=>{const left=board.querySelectorAll("[data-death-event]").length;
+        holder.remove();return {...before,lingering:lingering[i],left};});
+    })()`);
+    for(const cue of defeat)assert.deepEqual({count:cue.count,hidden:cue.hidden,animation:cue.animation,lingering:cue.lingering,left:cue.left},
+      {count:1,hidden:true,animation:"arena-death-fall",lingering:{count:1,corpse:true,blood:true,label:"E1",below:true},left:0});
+    assert.deepEqual(defeat[0].cues,[]);
+    const cueSize=width<=500?24:21;
+    for(const view of defeat.slice(1))assert.deepEqual(view.cues,[
+      {kind:"damage",text:"−10",source:"player:0",target:"enemy:0",stroke:2.25,size:cueSize},
+      {kind:"heal",text:"+3",source:"player:0",target:"player:0",stroke:2.25,size:cueSize}]);
     assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("details#alphaClanPanel,details#pvpPanel,details#leaderboardPanel,details#endlessTowerPanel,details#raidPanel,details#worldBossesPanel"), panel => panel.id)'),["alphaClanPanel","pvpPanel","leaderboardPanel","endlessTowerPanel","raidPanel","worldBossesPanel"],"game panels follow the requested reading order");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:script.identifier});
     await evaluate('document.querySelector("#arenaPlayers button").click()');
@@ -431,7 +479,7 @@ try{
     await evaluate('document.querySelector("#raceChoice [data-choice=orc]").click();document.querySelector("#mainClassChoice [data-choice=Raider]").click()');
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member2.selected`),"blademaster","race and main class browsing must not change the active class");
     assert.equal(await evaluate('document.getElementById("characterStatsPanel")===null && document.querySelectorAll("#arenaFighterProgress [data-character-attribute]").length===6'),true,"individual six stats only");
-    const guide=await evaluate(`(async()=>{const {GROUP_RACES,groupMainClasses,groupSpecializations}=await import("/play/battle-group-classes.mjs");const {CONTROL_CLASS_KITS:CLASS_KITS}=await import("/play/class-kits.mjs");const {classTacticalInfo}=await import("/play/class-tactical-info.mjs");const {NEW_TEAM_INSTINCTS}=await import("/play/arena-tactics.mjs");const timing=a=>a.opening?"Battle opening":a.cooldown+" combat rounds";let count=0;const before=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));for(const race of GROUP_RACES){document.querySelector("#raceChoice [data-choice="+race+"]").click();for(const main of groupMainClasses(race)){document.querySelector("#mainClassChoice [data-choice="+main+"]").click();for(const c of groupSpecializations(race,main)){const b=document.querySelector("[data-class-info="+c.id+"]");if(!b)throw Error("missing info "+c.id);const r=b.getBoundingClientRect();if(r.width<44||r.height<44)throw Error("small info target");b.click();const dialog=document.getElementById("classInfoDialog");if(!dialog.open||document.getElementById("classInfoHeading").textContent!==c.name||!document.getElementById("classInfoEquipment").textContent.includes(c.weaponLabel)||!document.getElementById("classInfoEquipment").textContent.includes(c.armour)||["classInfoAction","classInfoAttributes","classInfoGrowth","classInfoPassiveEffect","classInfoPrimaryEffect","classInfoSecondaryEffect","classInfoStrong","classInfoBest","classInfoWeak","classInfoWorst"].some(id=>!document.getElementById(id).textContent)||document.getElementById("classInfoPassiveName").textContent!==CLASS_KITS[c.id].passive||document.getElementById("classInfoPrimaryName").textContent!==CLASS_KITS[c.id].primary.name||document.getElementById("classInfoSecondaryName").textContent!==CLASS_KITS[c.id].secondary.name||document.getElementById("classInfoPrimaryCooldown").textContent!==timing(classTacticalInfo(c.id,8,Boolean(NEW_TEAM_INSTINCTS)).abilities[0])||document.getElementById("classInfoSecondaryCooldown").textContent!==timing(classTacticalInfo(c.id,8,Boolean(NEW_TEAM_INSTINCTS)).abilities[1])||dialog.scrollWidth>dialog.clientWidth+2)throw Error("incorrect class guide "+c.id);document.getElementById("classInfoClose").click();count++;}}}const after=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {count,unchanged:JSON.stringify(before.battleGroup)===JSON.stringify(after.battleGroup)&&before.coins===after.coins,overflow:document.documentElement.scrollWidth-innerWidth};})()`);
+    const guide=await evaluate(`(async()=>{const {GROUP_RACES,groupMainClasses,groupSpecializations}=await import("/play/battle-group-classes.mjs");const {NEW_BASE_CLASS_KIT}=await import("/play/class-kits.mjs");const {classTacticalInfo}=await import("/play/class-tactical-info.mjs");const {NEW_TEAM_INSTINCTS}=await import("/play/arena-tactics.mjs");const timing=a=>a.opening?"Battle opening":a.cooldown+" combat rounds";let count=0;const before=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));for(const race of GROUP_RACES){document.querySelector("#raceChoice [data-choice="+race+"]").click();for(const main of groupMainClasses(race)){document.querySelector("#mainClassChoice [data-choice="+main+"]").click();for(const c of groupSpecializations(race,main)){const b=document.querySelector("[data-class-info="+c.id+"]");if(!b)throw Error("missing info "+c.id);const r=b.getBoundingClientRect();if(r.width<44||r.height<44)throw Error("small info target");b.click();const info=classTacticalInfo(c.id,8,Boolean(NEW_TEAM_INSTINCTS),NEW_BASE_CLASS_KIT),changed={flameweaver:"Fire Ring",linebreaker:"Long Sweep",bloodsage:"Blood Pact"};const dialog=document.getElementById("classInfoDialog");if(!dialog.open||document.getElementById("classInfoHeading").textContent!==c.name||!document.getElementById("classInfoEquipment").textContent.includes(c.weaponLabel)||!document.getElementById("classInfoEquipment").textContent.includes(c.armour)||["classInfoAction","classInfoAttributes","classInfoGrowth","classInfoPassiveEffect","classInfoPrimaryEffect","classInfoSecondaryEffect","classInfoStrong","classInfoBest","classInfoWeak","classInfoWorst"].some(id=>!document.getElementById(id).textContent)||document.getElementById("classInfoPassiveName").textContent!==info.passive.name||document.getElementById("classInfoPrimaryName").textContent!==info.abilities[0].name||document.getElementById("classInfoSecondaryName").textContent!==(NEW_BASE_CLASS_KIT&&changed[c.id]||info.abilities[1].name)||document.getElementById("classInfoPrimaryCooldown").textContent!==timing(info.abilities[0])||document.getElementById("classInfoSecondaryCooldown").textContent!==timing(info.abilities[1])||dialog.scrollWidth>dialog.clientWidth+2)throw Error("incorrect class guide "+c.id);document.getElementById("classInfoClose").click();count++;}}}const after=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return {count,unchanged:JSON.stringify(before.battleGroup)===JSON.stringify(after.battleGroup)&&before.coins===after.coins,overflow:document.documentElement.scrollWidth-innerWidth};})()`);
     const mainGuide=await evaluate(`(async()=>{const {GROUP_RACES,groupMainClasses,groupSpecializations,RACE_LABELS}=await import("/play/battle-group-classes.mjs"),{MAIN_CLASS_SKILLS}=await import("/play/class-kits.mjs");const {NEW_TEAM_INSTINCTS}=await import("/play/arena-tactics.mjs");const key=${JSON.stringify(managerKey)},before=JSON.parse(localStorage.getItem(key));let count=0,paths=0;for(const race of GROUP_RACES){document.querySelector("#raceChoice [data-choice="+race+"]").click();for(const main of groupMainClasses(race)){const b=document.querySelector("#mainClassChoice [data-main-info="+main+"]");if(!b||b.disabled||b.getBoundingClientRect().width<44||b.getBoundingClientRect().height<44)throw Error("missing main info "+race+" "+main);b.click();const d=document.getElementById("mainInfoDialog"),a=MAIN_CLASS_SKILLS[main],items=[...d.querySelectorAll("[data-path-info]")];if(!d.open||document.getElementById("mainInfoHeading").textContent!==RACE_LABELS[race]+" "+main||document.getElementById("mainInfoSkill").textContent!==a.name||document.getElementById("mainInfoCooldown").textContent!==(NEW_TEAM_INSTINCTS&&a.type==="support_buff"?"Battle opening":a.cooldown+" combat rounds")||document.getElementById("mainInfoSkillEffect").textContent!==(NEW_TEAM_INSTINCTS&&a.type==="support_buff"?"Boosts the entire party at battle start. Buffs stack and last the whole fight, even if the caster falls.":a.description)||items.map(x=>x.dataset.pathInfo).join(",")!==groupSpecializations(race,main).map(x=>x.id).join(",")||d.scrollWidth>d.clientWidth+2)throw Error("invalid main guide "+race+" "+main);for(const item of items){item.click();if(!document.getElementById("classInfoDialog").open||!d.open)throw Error("missing nested guide");document.getElementById("classInfoClose").click();paths++;}document.getElementById("mainInfoClose").click();count++;}}const after=JSON.parse(localStorage.getItem(key));return {count,paths,unchanged:JSON.stringify(before.battleGroup)===JSON.stringify(after.battleGroup)&&before.coins===after.coins};})()`);
     assert.deepEqual(mainGuide,{count:18,paths:31,unchanged:true},"all race-specific main class guides and paths");
     assert.equal(guide.count,31);assert.equal(guide.unchanged,true);assert.ok(guide.overflow<=2);
@@ -439,7 +487,7 @@ try{
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member2.selected==="ragebreaker"`),"manager class");
     await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.battleGroup.member2.selected==="ragebreaker"&&s.battleGroup.member1.selected===${JSON.stringify(untouchedCharacter)}&&s.combatSession.classInstincts===true;})()`),"class change affects only the selected character, with stance-free combat");
-    const planningDelay=await evaluate('(async()=>((await import("/play/team-focus.mjs")).NEW_TEAM_FOCUS===1?5000:0))()');
+    const planningDelay=await evaluate('(async()=>((await import("/play/team-focus.mjs")).INSTANT_FIGHTS_ENABLED?0:5000))()');
     const liveBoutMs=10000+planningDelay;
     // A large clock jump is an offline return, not a foreground fight.
     const advanceLive=async(start,end)=>{
@@ -474,7 +522,7 @@ try{
     const setup=await evaluate(`(async()=>{const key=${JSON.stringify(managerKey)},s=JSON.parse(localStorage.getItem(key));
       const m=await import("/play/manager-lanes.mjs"),e=await import("/play/engine.mjs"),t=await import("/play/battle-group-timeline.mjs");
       s.groupAnalytics=(await import("/play/battle-group-analytics.mjs")).blankGroupAnalytics();s.skills.fighting.level=52;s.skills.fighting.xp=0;s.progressMs=0;s.settledAtMs=${resultStart};
-      s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73,${planningDelay?"{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]}":"{}"});
+      s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73,{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]});
       if(!m.readManagerGame(s))throw Error("Invalid fixture");
       const r=t.settleGroupSession(s.combatSession,${liveBoutMs}),outcome=r.victories?"victory":r.defeats?"defeat":"double_death";
       const {advanceGroupRank}=await import("/play/battle-group-rank.mjs");
@@ -483,6 +531,7 @@ try{
     await send("Page.navigate",{url:resultUrl});
     await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("arenaLiveBoard").dataset.frame==="0"'),"live Arena starting formation");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
+    assert.equal(await evaluate('document.querySelector("#fightPlanning")?.checkVisibility()??null'),planningDelay?true:null);
     const starting=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard");return {
       frame:Number(b.dataset.frame),bout:b.dataset.bout,
       tokens:b.querySelectorAll("[data-role-glyph]").length,visible:b.checkVisibility(),
@@ -537,6 +586,7 @@ try{
     }else{
       await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="resolved"'),"arena committed verdict");
       const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
+      assert.deepEqual(await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.rank`),setup.nextRank);
       assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);if(setup.coins)assert.match(verdict.reward,new RegExp("\\+"+setup.coins));
     }
     await shot("arena-result-"+width);
@@ -604,28 +654,38 @@ try{
       const tile=board.querySelector(".arena-replay-tile");
       return board.querySelectorAll("[data-team=player][data-size='1']").length===7
         && boss.querySelector("title").textContent.includes("Ironjaw")
-        && size.width>2*tile.getBBox().width && size.height>2*tile.getBBox().height
+        && size.width===118 && size.height===118 && tile.getBBox().width===80 && tile.getBBox().height===80
         && getComputedStyle(room).backgroundImage!=="none"
         && getComputedStyle(tile).fill==="rgb(74, 49, 56)"
+        && getComputedStyle(tile.nextElementSibling).fill==="rgb(55, 40, 49)"
+        && tile.nextElementSibling.getBBox().x-tile.getBBox().x===80
         && document.getElementById("raidBossHealth").textContent.includes("boss HP")
         && document.getElementById("battleFighters").hidden && document.getElementById("arenaRosters").hidden && !document.querySelector(".raid-match")
         && room.getBoundingClientRect().right<=innerWidth+1 && document.documentElement.scrollWidth-innerWidth<=2;
-    })()`),"raid room, 3×3 boss and 1×1 minions replace old cards without overflow");
+    })()`),"raid room, original boss footprint and logical grid replace old cards without overflow");
     const raidSave=await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}))`);
     const raid=raidSave.raidRun;
     const raidRules=await evaluate('(async()=>Boolean((await import("/play/arena-tactics.mjs")).NEW_TEAM_INSTINCTS))()');
     assert.equal(raid.frozen.teamInstincts,raidRules?1:undefined);
-    assert.equal(raid.frozen.teamFocus,planningDelay?1:undefined);
-    assert.equal(raid.frozen.arenaTactics,planningDelay?3:raidRules?2:undefined);
-    await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+2600}`);
+    assert.equal(raid.version,3);
+    const legacyRaidDuration=await evaluate(`(async()=>{const {raidResult}=await import("/play/raid-session.mjs");
+      const run=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).raidRun;
+      return raidResult(run).rounds*5000;})()`);
+    assert.ok(raid.durationMs<legacyRaidDuration,"new personal raid uses a shorter authoritative clock");
+    assert.ok(await evaluate('document.getElementById("raidTimer").textContent.includes("remaining") && !document.getElementById("raidTimer").textContent.includes("until limit")'));
+    assert.equal(raid.frozen.teamFocus,1);
+    assert.equal(raid.frozen.fightTiming,planningDelay?undefined:1);
+    assert.equal(raid.frozen.arenaTactics,planningDelay?3:4);
+    await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+Math.min(2600,Math.floor(raid.durationMs/2))}`);
     await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"raid board advances on recorded combat clock");
+    assert.ok(await evaluate(`Array.from(document.querySelectorAll("#arenaLiveBoard [data-action]")).every(el=>["damage","heal"].includes(el.dataset.action))`),"raid effects never show movement arrows");
     await shot("raid-"+width);
     await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+raid.durationMs+500}`);
     await until(()=>evaluate('document.getElementById("raidBattle").hidden && !document.getElementById("battleFighters").hidden && document.getElementById("arenaLiveGrid").dataset.mode==="arena" && !document.querySelector("#arenaLiveBoard [data-boss=raid]")'),"raid settles and releases the board");
     // Reload with the same shape as the production report: an otherwise
     // valid raid save whose duration no longer matches deterministic replay.
     const broken=structuredClone(raidSave);
-    broken.raidRun.durationMs+=broken.raidRun.durationMs>5000?-5000:5000;
+    broken.raidRun.durationMs+=500;
     const recoveryUrl=origin+"/play/?raid-resume="+width;
     const recovery=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(recoveryUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(JSON.stringify(broken))});Date.now=()=>${raid.startedAtMs};}`});
     await send("Page.navigate",{url:recoveryUrl});

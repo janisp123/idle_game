@@ -4,4 +4,4 @@ export const GROUP_TIMELINE_VERSION=5;
 export const GROUP_BOUT_MS=10_000;
 export const GROUP_RECOVERY_MS=1_000;
 
-export const groupBoutMs=s=>GROUP_BOUT_MS+planningMs(s?.teamFocus);
+export const groupBoutMs=s=>GROUP_BOUT_MS+planningMs(s);

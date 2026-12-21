@@ -83,10 +83,10 @@ export function createArenaView(inspectFighter,inspectOpponent,renderer){
   render(state){
    const s=state.combatSession,key=battlePreviewKey(s);
    if(key!==(preview?.key??""))preview=buildBattlePreview(s);
-   const inPrep=s&&planningMs(s.teamFocus)>s.elapsedMs%teamBoutMs(s);
+   const inPrep=s&&planningMs(s)>s.elapsedMs%teamBoutMs(s);
    const finished=!inPrep&&reveal&&performance.now()<reveal.until?reveal.r:null;
    const p=finished?.preview??preview;show(p);
-   const boutMs=s?teamBoutMs(s):0, prep=planningMs(s?.teamFocus), planning=prep>0&&s.elapsedMs%boutMs<prep;
+   const boutMs=s?teamBoutMs(s):0, prep=planningMs(s), planning=prep>0&&s.elapsedMs%boutMs<prep;
    const index=liveArenaEventIndex(p,s?.elapsedMs??0,boutMs,Boolean(finished),prep);
    if(index!==null)renderer.draw(index);
    for(const [id,side] of [["arenaBuffs","player"],["arenaEnemyBuffs","enemy"]]){

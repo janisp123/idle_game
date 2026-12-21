@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newArenaManager,enterArenaWithoutTestClan,readArenaManager,settleArenaLive} from "../site/play/arena-manager.mjs";
-import {beginRaid,advanceRaid,raidResult} from "../site/play/raid-session.mjs";
+import {beginRaid,advanceRaid,raidResult,raidAttemptMs} from "../site/play/raid-session.mjs";
 import {RAID_ROUND_MS,RAID_MAX_ROUNDS} from "../site/play/raid-rules.mjs";
 const now=1800000000000,rand=()=>.5;
 const state=enterArenaWithoutTestClan(newArenaManager(now),now,rand).state;
 const start={...state,coins:4321};
-const {raidRun}=beginRaid(start,10,42);
+const {raidRun}=beginRaid(start,10,42,undefined,1);
 const altered=structuredClone(raidRun);
 altered.durationMs+= (altered.durationMs===RAID_MAX_ROUNDS*RAID_ROUND_MS?-1:1)*RAID_ROUND_MS;
 const reload=()=>readArenaManager(JSON.stringify({...start,raidRun:altered}));
@@ -31,7 +31,9 @@ test("matching saved raids still resume and settle normally",()=>{
  const result=raidResult(saved.raidRun);
  const mid=advanceRaid(saved,now+1000);
  assert.equal(mid.state.raidRun, saved.raidRun);
- const end=advanceRaid(mid.state,now+raidRun.durationMs);
+ const deadline=now+raidAttemptMs(raidRun);
+ assert.equal(advanceRaid(mid.state,deadline-1).finished,null);
+ const end=advanceRaid(mid.state,deadline);
  assert.equal(end.state.raidRun,null);
  assert.equal(end.finished.outcome,result.outcome);
 });

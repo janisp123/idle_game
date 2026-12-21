@@ -4,6 +4,10 @@
 
 ![Queen Ant design: a purple spider-shaped raid icon on a 3×3 board](queen-ant-preview.svg)
 
+## Reading a finished attack
+
+An attack finishes when the Queen falls, the team falls, or the 24-round limit expires. The server applies damage once. The [fight display](../../site/play/world-boss-view.mjs) plays the recorded board and shows the reason for the stop and damage credited. Replay uses that board without sending another attack. On refresh, a change of account, spawn, reset boundary or daily result invalidates the displayed fight.
+
 ## Owner requirements
 
 - One shared Queen Ant, drawn as a spider in a distinct purple raid color. The boss occupies a 3×3 tile footprint in the graphical fight, not nine separately targetable units. She moves and attacks at melee distance from the edge of that footprint.

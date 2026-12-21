@@ -6,9 +6,17 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
-- **ARENA-TERRAIN-001 — STARTED 2026-12-20.** Version new Arena geometry only. Verify contact across party sizes, full mud, preference weights and paired map outcomes while preserving frozen sessions. **Requested by:** Owner. **Added by:** Codex.
+- **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. [PR #347](https://github.com/janisp123/idle_game/pull/347) tracks the single game download, raid pursuit and boss playback fixes. Check its release receipt before selecting work. [PR #345](https://github.com/janisp123/idle_game/pull/345) tracks public file revalidation. Long offline returns must still preserve exact progress. The owner revised the target to 5 seconds or less to usable controls on 2026-12-21 (the task ID remains for continuity); do not delay independent gameplay releases for this target. The last comparable one-day, seven-character result (6.56 seconds) does not meet it.
 
-- **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) covers the initial request chain, offline simulation cost and a 2500 ms signed-in reload budget. Use the PR release receipt before selecting work. The outstanding case is a large party returning after extended offline play. Preserve exact settlement and verify the time to usable controls on mobile.
+- **VIGIL-PERSONAL-RAID-CLOCK — ACTIVATION CANDIDATE.** New personal raids should use paced action waves rather than a fixed five-second wait per round. Keep legacy resumes exact and only activate after the compatible reader is live. [Checkpoint](WORK_CHECKPOINT.md).
+
+- **VIGIL-DEFEAT-VISUAL-001 — LIVE.** [#361 signed release](https://github.com/janisp123/server-infrastructure/actions/runs/50789147585/job/156735023631) verified five-second labelled bodies and blood in Arena, personal raids and World Boss. Combat is unchanged.
+
+- **VIGIL-WORLD-END-001 — LIVE, no follow-up.** [#360 signed release](https://github.com/janisp123/server-infrastructure/actions/runs/50784495382/job/156719351122) removed the World Boss round limit for new fights. Keep the [verified #359 rollback floor](WORK_CHECKPOINT.md).
+
+- **VIGIL-RAID-MOTION-750 — IN REVIEW · 2026-12-21.** [Draft #357](https://github.com/janisp123/idle_game/pull/357) groups personal raid and World Boss actions on the Arena display clock, with a 750 ms step minimum per fighter. Next verify the reviewed head, required checks and matching signed account-app release including the Updates note. [Evidence](CHANGELOG.md). **Requested by** Owner. **Added by** cw.
+
+- **VIGIL-UPDATES-001 — PENDING PR · 2026-12-21.** [#348](https://github.com/janisp123/idle_game/pull/348) added the signed-in Updates dialog. [#356](https://github.com/janisp123/idle_game/pull/356) adds the 21 December notes. Next verify review, required checks and signed release readback. See the [release checklist](WORK_CHECKPOINT.md). **Requested by:** Owner. **Added and implemented by:** Codex.
 
 - **FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) implements stance at fighter level 5 and main class at fighter level 10. Specialization stays at 30; Fighting still unlocks roster slots, not these choices. Verify the public VPS separately from the static alpha. **Requested by:** Owner. **Implemented by:** Dot in #291.
 
@@ -17,6 +25,10 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 3. **VIGIL-CLAN-INACTIVITY-001 — TODO, not enabled.** The clan setting exists; automated seven-day inactivity cleanup has not been enabled on the VPS. The current clan directory, member lists, and applications do not depend on it. Do not treat the setting as an active cleanup job. **Added by:** Owner. **Implemented by:** Timer not deployed.
 
 - **Arena readability — HOLD, draft only.** [PR #334](https://github.com/janisp123/idle_game/pull/334) is open and GitHub reports it cannot merge against current `main`. Do not select or merge this stale candidate automatically. If separately resumed, reconcile with current Arena code and recheck the new head before proposing integration.
+
+### Recently delivered
+
+- **VIGIL-BASE-CLASS-KITS:** [#364 verified live](https://github.com/janisp123/server-infrastructure/actions/runs/50800458039/job/156773302184), with unchanged saved encounters and no added debuffs.
 
 ### Separate maintenance
 
@@ -34,6 +46,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 - **VIGIL-PUBLIC-NAME-001 — MERGED.** [PR #281](https://github.com/janisp123/idle_game/pull/281) merged at `64dbc1987576bc0c7f59d259e978e08822d6c77b`. One case-insensitive unique public name per account, with a basic profanity check; reuse the claim for clan activity. The candidate passed disposable checks. No new production database or feature-verification check was performed for this documentation reconciliation. Do not select the old draft or repeat migration setup from its historical instructions. **Added by:** Owner. **Implemented by:** Dot in #281.
 
 ### Verified shipped
+
+- **VIGIL-STARTUP-LANTERN-001 — DONE (2026-12-21).** [#355](https://github.com/janisp123/idle_game/pull/355) shipped the signed-in offline-progress lantern. Release run `50749852143` reported `live_verified`. Requested by Owner, added by codex.
 
 - **VIGIL-STARTUP-LOADING-001 — DONE (2026-12-11).** [PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Signed-in loading and Retry, online combat waits for readiness, offline settlement unchanged. Synthetic browser checks and exact public app/assets verified; no live performance benchmark. **Requested by:** Owner. **Implemented by:** Dot.
 

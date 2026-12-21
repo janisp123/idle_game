@@ -14,7 +14,7 @@ import {clanBonuses,validClanCombat} from "./alpha-clan.mjs";
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 export const TOWER_VERSION=1;
 export const TOWER_ATTEMPT_MS=GROUP_BOUT_MS;
-export const towerAttemptMs=run=>TOWER_ATTEMPT_MS+planningMs(run?.frozen?.teamFocus);
+export const towerAttemptMs=run=>TOWER_ATTEMPT_MS+planningMs(run?.frozen);
 export const towerReward=floor=>5*floor;
 const validFloor=n=>Number.isSafeInteger(n)&&n>=1&&n<=Math.floor(Number.MAX_SAFE_INTEGER/5);
 export function towerDifficulty(floor){
@@ -30,7 +30,7 @@ export function validTower(t,now){
  if(!t||t.version!==TOWER_VERSION||!count(t.highest)||t.highest>Math.floor(Number.MAX_SAFE_INTEGER/5)||![0,...RAID_LEVELS].includes(t.legacyAccess))return false;
  if(t.last!==null&&!(t.last&&validFloor(t.last.floor)&&count(t.last.finishedAtMs)&&t.last.finishedAtMs<=now&&["victory","defeat","double_death"].includes(t.last.outcome)&&t.last.floor===(t.last.outcome==="victory"?t.highest:t.highest+1)&&t.last.coins===(t.last.outcome==="victory"?towerReward(t.last.floor):0)))return false;
  const r=t.run;if(r===null)return true;
- return Boolean(r&&r.version===TOWER_VERSION&&(r.autoClimb===undefined||typeof r.autoClimb==="boolean")&&validFloor(r.floor)&&r.floor===t.highest+1&&count(r.startedAtMs)&&r.startedAtMs<=now&&now<r.startedAtMs+towerAttemptMs(r)&&r.seed===seedFor(r.floor)&&validGroupSession(r.frozen)&&r.frozen.seed===r.seed&&r.frozen.elapsedMs===0&&r.frozen.groupCombatRules===10&&Array.isArray(r.enemies)&&r.enemies.length===Object.keys(r.frozen.players).length&&r.enemies.every(e=>validGroupSnapshot(e,r.frozen.staffEquipment===true)&&validGroupCombatFighter(e))&&Number.isInteger(r.enemyTeamwork)&&r.enemyTeamwork>=1&&r.enemyTeamwork<=50&&GROUP_ARENAS.some(a=>a.id===r.arenaId)&&(r.clanBonus===null||validClanCombat(r.clanBonus)));
+ return Boolean(r&&r.version===TOWER_VERSION&&(r.autoClimb===undefined||typeof r.autoClimb==="boolean")&&validFloor(r.floor)&&r.floor===t.highest+1&&count(r.startedAtMs)&&r.startedAtMs<=now&&now<r.startedAtMs+towerAttemptMs(r)&&r.seed===seedFor(r.floor)&&validGroupSession(r.frozen)&&r.frozen.classKitRevision===undefined&&r.frozen.seed===r.seed&&r.frozen.elapsedMs===0&&r.frozen.groupCombatRules===10&&Array.isArray(r.enemies)&&r.enemies.length===Object.keys(r.frozen.players).length&&r.enemies.every(e=>validGroupSnapshot(e,r.frozen.staffEquipment===true)&&validGroupCombatFighter(e))&&Number.isInteger(r.enemyTeamwork)&&r.enemyTeamwork>=1&&r.enemyTeamwork<=50&&GROUP_ARENAS.some(a=>a.id===r.arenaId)&&(r.clanBonus===null||validClanCombat(r.clanBonus)));
 }
 export function beginTower(s,autoClimb=false,teamFocus=NEW_TEAM_FOCUS){
  const t=towerProgress(s);if(s.raidRun||t.run)return s;

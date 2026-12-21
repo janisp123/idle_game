@@ -1,3 +1,4 @@
+import "./test_raid_board.mjs";
 import {groupBoutMs} from "../site/play/battle-group-timing.mjs";
 import test from "node:test";
 import {readFileSync} from "node:fs";
@@ -142,7 +143,7 @@ test("new frozen Arena bouts use the two edges; old snapshots still replay under
  const now=1800000000000,s=newArenaManager(now,true),session=s.combatSession;
  const current=groupCombatAtTime(session,0);
  assert.ok(current.arenaMap);
- const {arenaTactics,teamInstincts,teamFocus,...old}=session;
+ const {arenaTactics,teamInstincts,teamFocus,fightTiming,classKitRevision,...old}=session;
  const prior=groupCombatAtTime(old,0);
  assert.equal(prior.arenaMap,undefined);
  const tiles=Object.entries(current.events[0].vitals);

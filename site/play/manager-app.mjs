@@ -1,3 +1,4 @@
+import {ARENA_SAMPLE_MS} from "./arena-display.mjs";
 import {planningWindow,planningMs} from "./team-focus.mjs";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raidAttemptMs} from "./raid-session.mjs";
@@ -58,7 +59,7 @@ const arenaView=createArenaView(showFighterProgress,showOpponentProgress,battleS
 import {towerProgress,towerAttemptMs} from "./endless-tower.mjs";
 import {createTowerView} from "./tower-view.mjs?v=shared-battle-001";
 const towerView=createTowerView(battleScreen.port("tower"));
-const raidView=createRaidView(level=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:startArenaRaid(s,level,t)),battleScreen.port("raid"));
+const raidView=createRaidView(level=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:startArenaRaid(s,level,t)),battleScreen.port("raid"),now);
 const worldView=setupWorldBoss($("worldBossesPanel"),{
  signedIn:accountLab&&!guestPlay,board:battleScreen.port("world"),back:$("worldBossBack"),heading:$("worldBossFightHeading"),
  canEnter:()=>Boolean(state&&!state.raidRun&&!towerProgress(state).run),onChange:render,getParty:()=>{
@@ -89,18 +90,22 @@ function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; 
  $("towerStop").disabled=run?.autoClimb!==true;
  $("towerStop").textContent=run?.autoClimb===false?"Stopping after this floor":"Stop after this floor";
  if(liveReady)towerView.render(run,state.settledAtMs);}
+// A rollback can alternate between instant and legacy fights on the same board.
+const planningBar=$("fightPlanning");
 function renderPlanning(mode){
  const run=mode==="raid"?state.raidRun:mode==="tower"?towerProgress(state).run:null;
  const session=mode==="arena"?state.combatSession:run?.frozen;
  let window=null;
- const time=planningMs(session?.teamFocus);
+ const time=planningMs(session);
  if(time){
   const total=mode==="arena"?teamBoutMs(session):mode==="raid"?raidAttemptMs(run):towerAttemptMs(run);
   const elapsed=mode==="arena"?session.elapsedMs%total:state.settledAtMs-run.startedAtMs;
   window=planningWindow(elapsed,total-time,true);
  }
  const planning=Boolean(window?.planning);
- $("fightPlanning").hidden=!planning;
+ if(!time)planningBar.remove();
+ else if(!planningBar.isConnected)$("arenaLiveGrid").before(planningBar);
+ planningBar.hidden=!planning;
  if(planning)$("fightPlanningProgress").value=window.planningProgress;
  $("battleCalculation").hidden=mode==="arena"&&planning;
  $("battlePercent").hidden=mode==="arena"&&planning;
@@ -198,4 +203,4 @@ enqueue(()=>{
  lastVisible=!raidInterrupted&&document.visibilityState!=="hidden";$("saveStatus").setAttribute("data-game-ready","true");text("saveStatus",savedLabel);
  if(accountLab)window.parent.postMessage("vigil:account-game-ready",window.location.origin);
 });
-setInterval(tick,500);
+setInterval(tick,ARENA_SAMPLE_MS);

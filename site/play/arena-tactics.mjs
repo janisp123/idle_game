@@ -1,8 +1,19 @@
 // Shared geometry and team-first scoring for versioned Arena bouts.
 export const ARENA_TACTICS_VERSION=1;
+export const ARENA_LAYOUT_REVISION=1;
+export const ARENA_LAYOUT_FENCE=13;
+// Reader only: do not mark new fights until this build is the verified rollback floor.
+export const NEW_ARENA_LAYOUT=undefined;
+
 export const arenaGap=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
-export const arenaAttackRange=weapon=>weapon.ranged?3:1;
-export function arenaTile({id,width,height},x,y){
+export const arenaAttackRange=weapon=>weapon.arenaReach??(weapon.ranged?3:1);
+const forestCover=new Set(["4,1","6,1","3,2","5,2","7,2","3,4","5,4","7,4","4,5","6,5"]);
+export function arenaTile({id,width,height,layoutRevision},x,y){
+ if(layoutRevision===1){
+  if(id==="marshland")return "mud";
+  if(id==="narrow_bridge")return x>=2&&x<12&&(y!==2&&y!==3)?"wall":"floor";
+  if(id==="dense_forest")return forestCover.has(x+","+y)?"tree":"floor";
+ }
  const middle=Math.floor(height/2),centre=Math.floor(width/2);
  if(id==="marshland"&&Math.abs(x-centre)<=1)return "mud";
  if(id==="narrow_bridge"&&Math.abs(x-centre)<=1&&Math.abs(y-middle)>1)return "wall";

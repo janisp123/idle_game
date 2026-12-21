@@ -105,6 +105,8 @@ class AccountBrowserCheck(LiveServerTestCase):
                 expect(rules).not_to_be_visible()
                 frame = page.frame_locator("#game")
                 if keep_guest:
+                    expect(page.locator("#guestSaveChoice")).to_be_visible()
+                    expect(page.locator(".vigil-lantern")).to_be_hidden()
                     page.get_by_role("button", name="Keep this run").click()
                 else:
                     expect(page.get_by_role("button", name="Keep this run")).not_to_be_visible()
@@ -228,8 +230,51 @@ class AccountBrowserCheck(LiveServerTestCase):
             existing = page.evaluate("fetch('/api/save/').then(r=>r.json())")
             self.assertGreater(existing["revision"], 0)
 
+            # Start on the signed-in Arena, with the save restored.
+            arena = page.frame_locator("#game").locator("#arenaHeading")
+            expect(arena).to_be_visible()
+            trigger = page.get_by_role("button", name="Updates", exact=True)
+            dialog = page.get_by_role("dialog", name="What’s new")
+            discord = page.locator(".vigil-discord-icon")
+            expect(discord).to_have_attribute("target", "_blank")
+            expect(page.locator(".vigil-discord-icon + button")).to_have_text("Updates")
+            phone_size = page.viewport_size
+            for width in (320, phone_size["width"], 1024):
+                page.set_viewport_size({"width": width, "height": 700})
+                expect(trigger).to_be_visible()
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                self.assertTrue(trigger.evaluate("""el => {
+                    const d = el.previousElementSibling.getBoundingClientRect();
+                    const b = el.getBoundingClientRect();
+                    return b.left >= d.right && b.right <= innerWidth && b.top < d.bottom;
+                }"""))
+                trigger.click()
+                expect(dialog).to_be_visible()
+                self.assertTrue(dialog.evaluate("el => el.scrollWidth <= el.clientWidth"))
+                entries = dialog.locator("li")
+                dates = entries.locator("time").evaluate_all("els => els.map(el => el.dateTime)")
+                self.assertTrue(1 <= len(dates) <= 10)
+                self.assertEqual(len(dates), entries.count())
+                self.assertEqual(dates, sorted(dates, reverse=True))
+                close = dialog.get_by_role("button", name="Close")
+                expect(close).to_be_focused()
+                close.click()
+                expect(trigger).to_be_focused()
+                trigger.press("Enter")
+                expect(dialog).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(dialog).to_be_hidden()
+                expect(trigger).to_be_focused()
+            page.set_viewport_size(phone_size)
+            expect(arena).to_be_visible()
+
             # Hold the GET on the next visit while Playwright continues to process the page.
-            held = []
+            held, game_loads, requests = [], [], []
+            lantern = page.locator(".vigil-lantern")
+            glow = lantern.locator(".vigil-lantern-light")
+            game_url = "**/lab-game/index.html?startup=ready-v1"
+            page.on("request", lambda r: requests.append(urlsplit(r.url).path))
+            page.route(game_url, lambda route: game_loads.append(route), times=1)
             page.route("**/api/save/", lambda route: held.append(route)
                        if route.request.method == "GET" else route.continue_())
             page.add_init_script("""(() => {
@@ -250,13 +295,30 @@ class AccountBrowserCheck(LiveServerTestCase):
                 page.wait_for_timeout(25)
             self.assertEqual(len(held), 1)
             page.wait_for_timeout(400)
+            expect(lantern).to_be_hidden()
             held[0].continue_()
+
+            # Delay the real iframe, independently of the save and reveal gates.
+            expect(page.locator("#gameStartup [role=status]")).to_have_text("Applying your offline progress…")
+            expect(lantern).to_be_visible()
+            expect(lantern).to_have_attribute("aria-hidden", "true")
+            expect(glow).to_have_css("animation-name", "vigil-lantern-glow")
+            self.assertEqual(len(game_loads), 1)
+            before = list(requests)
+            page.emulate_media(reduced_motion="reduce")
+            expect(lantern).to_be_visible()
+            expect(glow).to_have_css("animation-name", "none")
+            page.emulate_media(reduced_motion="no-preference")
+            expect(glow).to_have_css("animation-name", "vigil-lantern-glow")
+            self.assertEqual(requests, before)
+            game_loads[0].continue_()
 
             frame = page.frame_locator("#game")
             expect(page.locator("#gameStartup")).not_to_be_visible(timeout=20000)
             expect(page.locator("#game")).to_be_visible()
             expect(page.locator("#game")).not_to_have_attribute("inert", "")
             expect(frame.locator("#saveStatus")).to_have_attribute("data-game-ready", "true")
+            expect(lantern).to_be_hidden()
             # Wait across a scheduled tick with the reveal signal withheld.
             # Offline settlement is already saved; online ticks/playback must not change it.
             startup_save = page.evaluate("sessionStorage.getItem('idle-game-manager-v2')")
@@ -282,13 +344,24 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(frame.locator("#arenaFighterDialog")).to_be_visible()
             expect(page.locator("#accountStatus")).to_contain_text("Saved to account", timeout=20000)
 
-            # A failed restore shows a real retry without exposing the iframe.
+            # A failed frame retains its src. Retry must still remove the glow.
             page.unroute("**/api/save/")
+            page.route(game_url, lambda route: route.fulfill(
+                content_type="text/html",
+                body="<script>parent.postMessage('vigil:account-game-load-failed', location.origin)</script>",
+            ), times=1)
+            page.reload(wait_until="domcontentloaded")
+            expect(page.locator("#gameStartupRetry")).to_be_visible()
+            expect(lantern).to_be_hidden()
+            expect(page.locator("#gameStartupStatus")).to_contain_text("Try again")
+
+            # A failed restore shows a real retry without exposing the iframe.
             page.route("**/api/save/", lambda route: route.fulfill(status=503, body="Unavailable"))
             page.reload(wait_until="domcontentloaded")
             expect(page.locator("#gameStartup")).to_be_visible()
             expect(page.get_by_role("link", name="Retry")).to_be_visible(timeout=5000)
             expect(page.locator("#game")).not_to_be_visible()
+            expect(lantern).to_be_hidden()
             page.unroute("**/api/save/")
             page.get_by_role("link", name="Retry").click()
             expect(page.locator("#gameStartup")).not_to_be_visible(timeout=20000)
@@ -298,12 +371,22 @@ class AccountBrowserCheck(LiveServerTestCase):
 
 from django.test import override_settings
 from django.conf import settings
-from vigil_lab.models import PlayerSave, WorldBossSpawn
+from vigil_lab.models import PlayerSave, WorldBossAttempt, WorldBossSpawn
+from vigil_lab.world_boss_combat import V2_SEED_BIT
 
 
 @override_settings(VIGIL_WORLD_BOSS=True)
 class QueenAntMobileCheck(LiveServerTestCase):
     def test_mobile_attack_uses_real_csrf_and_draws_the_shared_boss(self):
+        from unittest.mock import patch
+
+        with patch("vigil_lab.world_boss.V2_WRITE_ENABLED", False):
+            self.check_mobile_attack(version2=False)
+
+    def test_mobile_reconstructs_compact_world_boss_replay(self):
+        self.check_mobile_attack(version2=True)
+
+    def check_mobile_attack(self, *, version2):
         user = account("queen-mobile@example.test")
         WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=200, remaining_hp=200)
         self.client.force_login(user)
@@ -316,6 +399,9 @@ class QueenAntMobileCheck(LiveServerTestCase):
             with browser.new_context(**runtime.devices["Pixel 7"]) as context:
                 context.add_cookies([{"name": session.key, "value": session.value, "url": self.live_server_url}])
                 page = context.new_page()
+                posts = []
+                page.on("request", lambda r: posts.append(r) if r.method == "POST"
+                        and r.url.endswith("/api/world-boss/") else None)
                 self.assertEqual(page.goto(self.live_server_url + "/account-lab/").status, 200)
                 rules = page.get_by_role("button", name="Close", exact=True)
                 if rules.count():
@@ -326,13 +412,25 @@ class QueenAntMobileCheck(LiveServerTestCase):
                 expect(game.locator("#worldBossStatus")).to_contain_text("200 / 200 shared HP")
                 button = game.get_by_role("button", name="Attack Queen Ant")
                 expect(button).to_be_enabled()
-                button.click()
+                with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/world-boss/")) as receipt:
+                    button.click()
+                response = receipt.value
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.request.headers.get("x-vigil-world-replay"), "vitals-delta-1")
+                receipt_data = response.json()
+                payload = receipt_data["board"]
+                if version2:
+                    self.assertEqual(payload.get("encoding"), "vitals-delta-1")
+                    self.assertIn(payload["outcome"], ("boss_defeated", "party_defeated", "stalemate"))
+                else:
+                    self.assertNotIn("encoding", payload)
                 expect(game.get_by_role("img", name="Queen Ant battle board")).to_be_visible()
                 expect(game.locator(".arena-card svg.arena-board")).to_have_count(1)
                 expect(game.locator("#worldBossesPanel svg.arena-board")).to_have_count(0)
                 expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "world")
                 expect(game.locator("#battleFighters")).to_be_hidden()
                 expect(game.locator('[data-boss="queen-ant"] image')).to_have_attribute("width", "120")
+                expect(game.locator("#worldBossFightStatus")).to_contain_text("damage already applied")
                 expect(game.locator("#worldBossNote")).to_contain_text("Damage today")
                 self.assertGreater(game.locator("#worldBossHealth").evaluate("el => el.max - el.value"), 0)
                 expect(button).to_be_disabled()
@@ -343,9 +441,17 @@ class QueenAntMobileCheck(LiveServerTestCase):
                 game.get_by_role("button", name="Replay attack").click()
                 expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "world")
                 expect(game.locator("#arenaLiveBoard")).to_contain_text("Queen Ant")
+                expect(game.locator("#worldBossFightStatus")).to_contain_text("Replay complete", timeout=10000)
+                if version2:
+                    expect(game.locator("#worldBossFightStatus")).not_to_contain_text("24-round")
                 expect(button).to_be_disabled()
                 self.assertTrue(game.locator("#worldBossesPanel").evaluate("el => el.scrollWidth <= el.clientWidth"))
+                self.assertEqual(len(posts), 1)
             browser.close()
+        attempt = WorldBossAttempt.objects.get(account=user)
+        self.assertEqual(attempt.seed >= V2_SEED_BIT, version2)
+        self.assertEqual(attempt.damage, receipt_data["damage"])
+
 
 class RaidAutosaveMobileCheck(LiveServerTestCase):
     def test_tab_closed_before_raid_upload_reopens_and_catches_up_to_arena(self):
@@ -417,8 +523,8 @@ class RaidAutosaveMobileCheck(LiveServerTestCase):
                 self.assertEqual(server_save(second)["raidRun"]["startedAtMs"], raid["startedAtMs"])
                 second.close()
 
-                # durationMs measures combat only; marked saves first plan for five seconds.
-                planning_ms = 5_000 if raid["frozen"].get("teamFocus") == 1 else 0
+                self.assertEqual(raid["frozen"]["teamFocus"], 1)
+                planning_ms = 0 if raid["frozen"].get("fightTiming") == 1 else 5_000
                 end = raid["startedAtMs"] + planning_ms + raid["durationMs"]
                 third, game = open_game(end + 30_000)
                 expect(game.locator("#raidBattle")).to_be_hidden()
@@ -432,7 +538,7 @@ class RaidAutosaveMobileCheck(LiveServerTestCase):
 
 
 class FightPlanningMobileCheck(LiveServerTestCase):
-    def test_planning_precedes_combat_on_the_same_board_in_arena_raid_and_tower(self):
+    def test_frozen_clock_on_the_same_board_in_arena_raid_and_tower(self):
         now = 1_800_000_000_000
         snapshots = json.loads(subprocess.check_output(
             ["node", "--input-type=module", "-e", """
@@ -443,7 +549,18 @@ class FightPlanningMobileCheck(LiveServerTestCase):
                 const now=1800000000000, s={...newArenaManager(now), managerClock:null};
                 const combatSession=startGroupSession(s.battleGroup,{difficulty:0,str:1,dex:1,end:1,skill:1},
                   s.teamwork.level,42,{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]});
-                console.log(JSON.stringify({arena:{...s,combatSession},raid:beginRaid(s,10,42,1),tower:beginTower(s,false,1)}));
+                const saves={arena:{...s,combatSession},raid:beginRaid(s,10,42,1),tower:beginTower(s,false,1)};
+                const cases={};
+                for(const [mode,save] of Object.entries(saves)){
+                  for(const clock of ["legacy","instant"]){
+                    const copy=structuredClone(save);
+                    const frozen=copy.raidRun?.frozen??copy.tower?.run?.frozen??copy.combatSession;
+                    if(clock==="legacy"){delete frozen.fightTiming;frozen.arenaTactics=3;}
+                    else Object.assign(frozen,{fightTiming:1,arenaTactics:4});
+                    cases[mode+"-"+clock]=copy;
+                  }
+                }
+                console.log(JSON.stringify(cases));
             """], text=True,
         ))
         sessions = {}
@@ -459,8 +576,9 @@ class FightPlanningMobileCheck(LiveServerTestCase):
             if os.environ.get("CHROMIUM_PATH"):
                 kwargs["executable_path"] = os.environ["CHROMIUM_PATH"]
             browser = runtime.chromium.launch(**kwargs)
-            for mode, session in sessions.items():
-                with self.subTest(mode=mode), browser.new_context(**runtime.devices["Pixel 7"]) as context:
+            for case, session in sessions.items():
+                mode, clock = case.split("-")
+                with self.subTest(case=case), browser.new_context(**runtime.devices["Pixel 7"]) as context:
                     context.add_cookies([session])
                     page = context.new_page()
                     page.clock.set_fixed_time(datetime.fromtimestamp(now / 1000, tz=timezone.utc))
@@ -469,8 +587,13 @@ class FightPlanningMobileCheck(LiveServerTestCase):
                     game = page.frame_locator("#game")
                     expect(game.locator("[data-game-ready=true]")).to_be_attached()
                     expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", mode)
-                    expect(game.locator("#fightPlanning")).to_be_visible()
                     expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")
+                    if clock == "instant":
+                        expect(game.locator("#fightPlanning, #fightPlanningProgress")).to_have_count(0)
+                        page.clock.set_fixed_time(datetime.fromtimestamp((now + 2800) / 1000, tz=timezone.utc))
+                        expect(game.locator("#arenaLiveBoard")).not_to_have_attribute("data-frame", "0")
+                        continue
+                    expect(game.locator("#fightPlanning")).to_be_visible()
                     page.clock.set_fixed_time(datetime.fromtimestamp((now + 4999) / 1000, tz=timezone.utc))
                     expect(game.locator("#fightPlanningProgress")).to_have_js_property("value", .9998)
                     expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")

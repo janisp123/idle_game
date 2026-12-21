@@ -1,4 +1,5 @@
-import {ARENA_TACTICS_VERSION,TEAM_INSTINCTS_VERSION,TEAM_INSTINCTS_FENCE,freezeTeamInstincts} from "./arena-tactics.mjs";
+import {BASE_CLASS_KIT_REVISION,BASE_CLASS_KIT_FENCE} from "./class-kits.mjs";
+import {ARENA_TACTICS_VERSION,ARENA_LAYOUT_REVISION,ARENA_LAYOUT_FENCE,TEAM_INSTINCTS_VERSION,TEAM_INSTINCTS_FENCE,freezeTeamInstincts} from "./arena-tactics.mjs";
 // Versioned seven-member timeline; not yet integrated into manager saves.
 // Owner-approved 10-second cadence, 1-second recovery and fractional payout.
 import {ARENA_SCHEDULE_BOUTS,BOUT_MS,seededCombatRandom,validGroupCombatFighter} from "./combat.mjs?v=gear-a3";
@@ -18,7 +19,7 @@ import {resolveTeamBattle} from "./team-combat.mjs?v=raid-001";
 import {GROUP_COMBAT_RULES_VERSION,SUPPORTED_GROUP_COMBAT_RULES} from "./group-counter-rules.mjs";
 export {GROUP_TIMELINE_VERSION,GROUP_BOUT_MS,GROUP_RECOVERY_MS};
 import {validRaidCombatBonus} from "./raid-rules.mjs";
-import {TEAM_FOCUS_VERSION,TEAM_FOCUS_FENCE,freezeTeamFocus,planningElapsed,planningWindow} from "./team-focus.mjs";
+import {TEAM_FOCUS_VERSION,TEAM_FOCUS_FENCE,INSTANT_FIGHT_TIMING,INSTANT_FIGHT_FENCE,freezeTeamFocus,planningMs,planningElapsed,planningWindow} from "./team-focus.mjs";
 const recovery=GROUP_RECOVERY_MS,ratio=BOUT_MS/GROUP_BOUT_MS;
 export const groupCoinRatio=s=>s.clanSnapshot?ratio*100:ratio;
 const groupRewardUnits=s=>teamArenaReward(s.rank.grade)*(s.clanSnapshot?100+s.clanSnapshot.bank:1);
@@ -40,13 +41,28 @@ function validFrozenStances(s){
  if(s.stanceGate!==undefined&&(s.stanceGate!==1||early))return false;
  return !early&&s.stanceGate===undefined||s.recruitment===true&&players.every(p=>Number.isInteger(p.recruitLevel)&&(p.recruitLevel>=frozenStanceUnlockLevel(p)||p.tactic==="balanced"));
 }
+function validFrozenTactics(s){
+ const revised=s.arenaLayoutRevision!==undefined||s.arenaTactics===ARENA_LAYOUT_FENCE;
+ if(revised&&(s.arenaLayoutRevision!==ARENA_LAYOUT_REVISION||s.arenaFavorites===undefined))return false;
+ if(revised||s.classKitRevision!==undefined||s.arenaTactics===BASE_CLASS_KIT_FENCE)return s.classKitRevision===BASE_CLASS_KIT_REVISION&&
+  s.arenaTactics===(revised?ARENA_LAYOUT_FENCE:BASE_CLASS_KIT_FENCE)&&s.groupCombatRules===10&&s.classInstincts===true&&
+  s.teamInstincts===TEAM_INSTINCTS_VERSION&&s.teamFocus===TEAM_FOCUS_VERSION&&s.fightTiming===INSTANT_FIGHT_TIMING;
+ if(s.fightTiming!==undefined&&s.fightTiming!==INSTANT_FIGHT_TIMING)return false;
+ if(s.teamFocus===undefined&&s.fightTiming!==undefined)return false;
+ if(s.teamInstincts===undefined)return s.teamFocus===undefined&&
+  (s.arenaTactics===undefined||s.arenaTactics===ARENA_TACTICS_VERSION&&s.groupCombatRules===10);
+ if(s.teamInstincts!==TEAM_INSTINCTS_VERSION||s.classInstincts!==true||![5,10].includes(s.groupCombatRules))return false;
+ if(s.teamFocus===undefined)return s.arenaTactics===TEAM_INSTINCTS_FENCE;
+ return s.teamFocus===TEAM_FOCUS_VERSION&&
+  s.arenaTactics===(s.fightTiming===INSTANT_FIGHT_TIMING?INSTANT_FIGHT_FENCE:TEAM_FOCUS_FENCE);
+}
 export function validGroupSession(s){
- return Boolean(s?.timelineVersion===GROUP_TIMELINE_VERSION&&(s.teamFocus===undefined||s.teamFocus===TEAM_FOCUS_VERSION&&s.teamInstincts===TEAM_INSTINCTS_VERSION)&&(s.teamInstincts===undefined?(s.arenaTactics===undefined||s.arenaTactics===ARENA_TACTICS_VERSION&&s.groupCombatRules===10):s.teamInstincts===TEAM_INSTINCTS_VERSION&&s.arenaTactics===(s.teamFocus===TEAM_FOCUS_VERSION?TEAM_FOCUS_FENCE:TEAM_INSTINCTS_FENCE)&&s.classInstincts===true&&[5,10].includes(s.groupCombatRules))&&(s.classInstincts===undefined||s.classInstincts===true)&&(s.partyWideBuffs===undefined||s.partyWideBuffs===true)&&count(s.seed)&&s.seed<=0xffffffff&&count(s.elapsedMs)&&s.prizeCursor===Math.floor(s.elapsedMs/groupBoutMs(s))&&
+ return Boolean(s?.timelineVersion===GROUP_TIMELINE_VERSION&&validFrozenTactics(s)&&(s.classInstincts===undefined||s.classInstincts===true)&&(s.partyWideBuffs===undefined||s.partyWideBuffs===true)&&count(s.seed)&&s.seed<=0xffffffff&&count(s.elapsedMs)&&s.prizeCursor===Math.floor(s.elapsedMs/groupBoutMs(s))&&
   (s.arenaFavorites===undefined||(groupArenaPool(s.groupCombatRules??1).length===8&&validArenaFavorites(s.arenaFavorites)))&&(s.clanSnapshot===undefined||s.groupCombatRules===10&&validClanSnapshot(s.clanSnapshot))&&count(s.coinRemainder)&&s.coinRemainder<groupCoinRatio(s)&&count(s.teamworkRemainder)&&s.teamworkRemainder<ratio&&validTeamwork({level:s.teamworkLevel,xp:0})&&(s.staffEquipment===undefined||s.staffEquipment===true)&&validPlayers(s.players,s.groupCombatRules??1,s.staffEquipment===true)&&(s.recruitment===true||s.recruitment===undefined&&Object.keys(s.players).length===7)&&(s.raidBonus===undefined||[4,5,6,7,8,9,10].includes(s.groupCombatRules)&&validRaidCombatBonus(s.raidBonus))&&validFrozenStances(s)&&validGroupRank(s.rank)&&(s.groupCombatRules===undefined||SUPPORTED_GROUP_COMBAT_RULES.includes(s.groupCombatRules)));
 }
 export function startGroupSession(group,shared,teamworkLevel,seed,carry={}){
  const staffEquipment=carry.staffEquipment!==false;
- const s={...(carry.classInstincts===true?{classInstincts:true}:{}),...(carry.arenaTactics===ARENA_TACTICS_VERSION?{arenaTactics:ARENA_TACTICS_VERSION}:{}),...freezeTeamInstincts(carry.teamInstincts),...freezeTeamFocus(carry.teamFocus),...(carry.partyWideBuffs===true?{partyWideBuffs:true}:{}),...(staffEquipment?{staffEquipment:true}:{}),timelineVersion:GROUP_TIMELINE_VERSION,groupCombatRules:carry.rules??GROUP_COMBAT_RULES_VERSION,seed,elapsedMs:0,prizeCursor:0,teamworkLevel,
+ const s={...(carry.classInstincts===true?{classInstincts:true}:{}),...(carry.arenaTactics===ARENA_TACTICS_VERSION?{arenaTactics:ARENA_TACTICS_VERSION}:{}),...freezeTeamInstincts(carry.teamInstincts),...freezeTeamFocus(carry.teamFocus),...(carry.classKitRevision===undefined?{}:{classKitRevision:carry.classKitRevision,arenaTactics:BASE_CLASS_KIT_FENCE}),...(carry.arenaLayoutRevision===undefined?{}:{arenaLayoutRevision:carry.arenaLayoutRevision,arenaTactics:ARENA_LAYOUT_FENCE}),...(carry.partyWideBuffs===true?{partyWideBuffs:true}:{}),...(staffEquipment?{staffEquipment:true}:{}),timelineVersion:GROUP_TIMELINE_VERSION,groupCombatRules:carry.rules??GROUP_COMBAT_RULES_VERSION,seed,elapsedMs:0,prizeCursor:0,teamworkLevel,
   coinRemainder:carry.coinRemainder??0,teamworkRemainder:carry.teamworkRemainder??0,
   players:groupSnapshots(group,shared,carry.rules??GROUP_COMBAT_RULES_VERSION,staffEquipment,carry.classInstincts===true),...(recruitmentEnabled(group)?{recruitment:true}:{}),...(carry.arenaFavorites!==undefined?{arenaFavorites:[...carry.arenaFavorites]}:{}),...(carry.bonus?{raidBonus:carry.bonus}:{}),...(carry.clanSnapshot?{clanSnapshot:carry.clanSnapshot}:{}),rank:carry.rank??initialGroupRank(cloneRewardGrade(shared.skill))};
  if(!validGroupSession(s))throw new RangeError("Invalid frozen group session");
@@ -60,13 +76,13 @@ function bout(s,index,includePartyBuffTimeline=false,explainStrikes=false,settle
  const roll=seededCombatRandom((seed^0x749ae237)>>>0);
  const positioning=s.arenaFavorites===undefined?chooseArena(players[Math.floor(roll()*players.length)],enemies[Math.floor(roll()*enemies.length)],roll,groupArenaPool(s.groupCombatRules??1)):{arena:choosePreferredGroupArena(s.arenaFavorites,roll)};
  const terrain=positioning.arena;
- const result=resolveTeamBattle(players,enemies,seed,terrain,{settlementOnly,player:s.teamworkLevel,enemy:bracket.teamworkLevel,groupCombatRules:s.groupCombatRules??1,partyWideBuffs:s.partyWideBuffs===true,includePartyBuffTimeline,explainStrikes,arenaTactics:[TEAM_INSTINCTS_FENCE,TEAM_FOCUS_FENCE].includes(s.arenaTactics)?ARENA_TACTICS_VERSION:s.arenaTactics,teamInstincts:s.teamInstincts,teamFocus:s.teamFocus,classInstincts:s.classInstincts===true,...(s.raidBonus?{playerBonus:s.raidBonus}:{}),...(s.clanSnapshot?{playerClanBonus:s.clanSnapshot.combat}:{})});
+ const result=resolveTeamBattle(players,enemies,seed,terrain,{settlementOnly,player:s.teamworkLevel,enemy:bracket.teamworkLevel,groupCombatRules:s.groupCombatRules??1,partyWideBuffs:s.partyWideBuffs===true,includePartyBuffTimeline,explainStrikes,arenaTactics:[TEAM_INSTINCTS_FENCE,TEAM_FOCUS_FENCE,INSTANT_FIGHT_FENCE,BASE_CLASS_KIT_FENCE,ARENA_LAYOUT_FENCE].includes(s.arenaTactics)?ARENA_TACTICS_VERSION:s.arenaTactics,...(s.classKitRevision===undefined?{}:{classKitRevision:s.classKitRevision}),...(s.arenaLayoutRevision===undefined?{}:{arenaLayoutRevision:s.arenaLayoutRevision}),teamInstincts:s.teamInstincts,teamFocus:s.teamFocus,classInstincts:s.classInstincts===true,...(s.raidBonus?{playerBonus:s.raidBonus}:{}),...(s.clanSnapshot?{playerClanBonus:s.clanSnapshot.combat}:{})});
  return {result,enemies,positioning,terrain};
 }
 export function groupCombatAtTime(s,elapsedMs=s?.elapsedMs,includePartyBuffTimeline=false,explainStrikes=false){
  if(!validGroupSession(s)||!count(elapsedMs))throw new RangeError("Invalid group combat time");
  const duration=groupBoutMs(s),index=Math.floor(elapsedMs/duration),inside=elapsedMs%duration,{result,enemies,positioning,terrain}=bout(s,index,includePartyBuffTimeline,explainStrikes);
- return {...result,enemies,positioning,terrain,bout:index+1,progress:inside/duration,recovering:inside>=duration-recovery,...planningWindow(inside,GROUP_BOUT_MS,s.teamFocus===TEAM_FOCUS_VERSION)};
+ return {...result,enemies,positioning,terrain,bout:index+1,progress:inside/duration,recovering:inside>=duration-recovery,...planningWindow(inside,GROUP_BOUT_MS,planningMs(s)>0)};
 }
 function summary(s,index,collectAnalytics){
  const {result,enemies,terrain}=bout(s,index,false,false,true),downtime=result.outcome==="victory"?0:recovery,productive=GROUP_BOUT_MS-downtime;
@@ -101,7 +117,7 @@ export function settleGroupSession(s,ms,cache=new Map(),collectAnalytics=true){
   for(const id of GROUP_IDS)practiceMs[id]=add(practiceMs[id],n*b.practice[id]);
  }
  const partial=t=>{const overlap=Math.max(0,t%duration-(duration-recovery));return overlap&&at(Math.floor(t/duration)).downtime?overlap:0;};
- downtimeMs+=partial(end)-partial(s.elapsedMs)+planningElapsed(end,GROUP_BOUT_MS,s.teamFocus)-planningElapsed(s.elapsedMs,GROUP_BOUT_MS,s.teamFocus);
+ downtimeMs+=partial(end)-partial(s.elapsedMs)+planningElapsed(end,GROUP_BOUT_MS,s)-planningElapsed(s.elapsedMs,GROUP_BOUT_MS,s);
  // Initially retain existing team reward; seven-member economic pacing
  // remains a release gate, not a claim of balanced rewards.
  const coinUnits=add(outcomes[0]*groupRewardUnits(s),s.coinRemainder),workUnits=add(bouts,s.teamworkRemainder);

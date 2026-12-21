@@ -11,7 +11,7 @@ import {resolveTeamBattle} from "./team-combat.mjs?v=raid-001";
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 export const clanRaidGroupCount=level=>2+Math.floor((level-1)/5);
 export function validClanRegistration(r){
- return Boolean(r&&count(r.week)&&Number.isInteger(r.level)&&r.level>=1&&r.level<=50&&count(r.seed)&&r.seed<=0xffffffff&&validGroupSession(r.frozen)&&r.frozen.elapsedMs===0&&r.frozen.groupCombatRules===10&&validGroupCloneEnvelope(r.envelope)&&Number.isInteger(r.skill)&&r.skill>=1&&validClanCombat(r.bonus));
+ return Boolean(r&&count(r.week)&&Number.isInteger(r.level)&&r.level>=1&&r.level<=50&&count(r.seed)&&r.seed<=0xffffffff&&validGroupSession(r.frozen)&&r.frozen.classKitRevision===undefined&&r.frozen.elapsedMs===0&&r.frozen.groupCombatRules===10&&validGroupCloneEnvelope(r.envelope)&&Number.isInteger(r.skill)&&r.skill>=1&&validClanCombat(r.bonus));
 }
 export function registerClanRaid(s,wallNow){
  const c=s.alphaClan,w=clanWeek(wallNow);

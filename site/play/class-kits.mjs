@@ -2,6 +2,12 @@
 import {GROUP_CLASSES} from "./battle-group-classes.mjs?v=group-001";
 import {frozenMainClassLevel,SPECIALIZATION_LEVEL} from "./fighter-unlocks.mjs";
 export const KIT_RULES_VERSION=3;
+// Independent of terrain and the combat clock. Old readers reject the unknown fence.
+export const BASE_CLASS_KIT_REVISION=1;
+export const BASE_CLASS_KIT_FENCE=12;
+// Admission for new Arena fights only; the reader always accepts frozen revision 1.
+export const NEW_BASE_CLASS_KIT=BASE_CLASS_KIT_REVISION;
+
 const strike=(id,name,cooldown,scale,extra={})=>({id,name,type:"strike",cooldown,scale,...extra});
 const utility=(id,name,type,cooldown,extra={})=>({id,name,type,cooldown,...extra});
 const rows=[
@@ -94,7 +100,16 @@ export const MAIN_CLASS_SKILLS=Object.freeze(Object.fromEntries(Object.entries({
 }).map(([id,ability])=>[id,Object.freeze(ability)])));
 export const mainClassSkill=a=>kitActor(a)&&a.novice&&Number.isInteger(a.recruitLevel)&&a.recruitLevel>=frozenMainClassLevel(a)&&a.recruitLevel<SPECIALIZATION_LEVEL?MAIN_CLASS_SKILLS[GROUP_CLASSES[a.classId]?.mainClass]??null:null;
 if(Object.values(GROUP_CLASSES).some(c=>!MAIN_CLASS_SKILLS[c.mainClass]))throw Error("Incomplete main class skill registry");
-export const pilotKit=a=>kitActor(a)&&!a.novice?([7,8,9,10].includes(a.groupCombatRules)?CONTROL_CLASS_KITS:CLASS_KITS)[a.classId]??null:null;
+const baseSecondary={
+ flameweaver:{...CLASS_KITS.flameweaver.secondary,arenaReach:1,fireRing:true},
+ linebreaker:strike("long_sweep","Long Sweep",6,.88,{arenaReach:2,splash:.23,utility:true}),
+ bloodsage:{...CLASS_KITS.bloodsage.secondary,readyMelee:true},
+};
+const BASE_CLASS_KITS=Object.freeze(Object.fromEntries(Object.entries(baseSecondary).map(([id,secondary])=>
+ [id,Object.freeze({...CONTROL_CLASS_KITS[id],secondary:Object.freeze(secondary)})])));
+export const pilotKit=a=>kitActor(a)&&!a.novice?
+ (a.groupCombatRules===10&&a.classKitRevision===BASE_CLASS_KIT_REVISION?BASE_CLASS_KITS[a.classId]:null)??
+ ([7,8,9,10].includes(a.groupCombatRules)?CONTROL_CLASS_KITS:CLASS_KITS)[a.classId]??null:null;
 export const classMasteryStrength=level=>.5+.5*(level-1)/49;
 export const kitStrength=a=>[9,10].includes(a.groupCombatRules)?classMasteryStrength(a.classLevel):.75+.25*(a.classLevel-1)/49;
 // Scale a beneficial modifier around its neutral value, not the base attack.
