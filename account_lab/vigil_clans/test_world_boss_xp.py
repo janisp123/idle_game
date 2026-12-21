@@ -181,9 +181,10 @@ class WorldBossClanXPPostgresTest(Accounts, TransactionTestCase):
         boss = WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=80025, remaining_hp=80025)
         ctx = client.get(VIEW_PATH).json()
         account_lock_attempted = Event()
+        account_table = owner._meta.db_table
 
         def trace(execute, sql, params, many, ctx):
-            if "FOR NO KEY UPDATE" in sql and get_user_model()._meta.db_table in sql:
+            if "FOR NO KEY UPDATE" in sql and account_table in sql:
                 account_lock_attempted.set()
             return execute(sql, params, many, ctx)
 
@@ -211,7 +212,11 @@ class WorldBossClanXPPostgresTest(Accounts, TransactionTestCase):
                 self.assertEqual((departure.status_code, departure.headers["Location"]), (302, "/clans/"))
                 self.assertFalse(ClanMember.objects.filter(account=owner).exists())
                 task = pool.submit(post)
-                self.assertTrue(account_lock_attempted.wait(timeout=8))
+                if not account_lock_attempted.wait(timeout=8):
+                    if task.done():
+                        code, _ = task.result()
+                        self.fail(f"World Boss request returned HTTP {code} before reaching the account lock")
+                    self.fail("World Boss request did not reach the account lock")
                 self.assertFalse(task.done())
             code, result = task.result(timeout=12)
         self.assertEqual(code, 200)
