@@ -31,21 +31,39 @@ class WorldBossCombatTest(TestCase):
         self.assertEqual(result["board"]["events"][-1]["vitals"][BOSS_ID]["hp"], 0)
 
     def test_tagged_version_continues_after_original_round_limit(self):
-        party = ["tank", "healer", "healer", "healer", "ranged", "ranged", "support"]
-        legacy = attack(party, 0, 1720, FIRST_MAX_HP)
-        self.assertEqual(legacy["damage"], 1719)
-        self.assertEqual(len(legacy["board"]["events"]), 162)
+        party = ["healer"] * 7
+        legacy = attack(party, 0, 791, FIRST_MAX_HP)
+        self.assertEqual(legacy["damage"], 790)
         self.assertNotIn("outcome", legacy["board"])
-        current = attack(party, 1 << 32, 1720, FIRST_MAX_HP)
-        self.assertEqual((current["damage"], current["board"]["outcome"]), (1720, "boss_defeated"))
+        self.assertEqual(legacy["board"]["events"][-1]["vitals"][BOSS_ID]["hp"], 1)
+        current = attack(party, 1 << 32, 791, FIRST_MAX_HP)
+        self.assertEqual((current["damage"], current["board"]["outcome"]), (791, "boss_defeated"))
         self.assertEqual(current["board"]["encoding"], "vitals-delta-1")
-        events, expanded, vitals = current["board"]["events"], [], {}
-        for record in events:
-            vitals = {**vitals, **record["vitals"]}
-            expanded.append({**record, "vitals": vitals})
-        self.assertEqual(expanded[:162], legacy["board"]["events"])
-        self.assertEqual(len(expanded), 166)
-        self.assertEqual(vitals[BOSS_ID]["hp"], 0)
+        events = current["board"]["events"]
+        self.assertEqual(len(events), 158)
+        self.assertGreater(sum(event["actor"] == BOSS_ID for event in events), 24)
+        self.assertEqual(events[-1]["vitals"][BOSS_ID]["hp"], 0)
+
+    def test_v2_stacked_healers_help_but_cannot_fully_undo_queen_damage(self):
+        for party in (["healer"] * 7, ["tank"] + ["healer"] * 6,
+                      ["tank", "healer", "healer", "healer", "ranged", "ranged", "support"]):
+            result = attack(party, 1 << 32, FIRST_MAX_HP)
+            self.assertEqual(result["board"]["outcome"], "party_defeated")
+            self.assertGreater(result["damage"], 0)
+            self.assertLess(result["damage"], FIRST_MAX_HP // 10)
+            credit = {}
+            for event in result["board"]["events"]:
+                recipient = event["target"]
+                if event["actor"] == BOSS_ID and event["damage"]:
+                    credit[recipient] = credit.get(recipient, 0) + event["damage"] * 4 // 5
+                if event["healing"]:
+                    credit[recipient] -= event["healing"]
+                    self.assertGreaterEqual(credit[recipient], 0)
+
+    def test_a_single_healer_can_still_apply_a_full_heal_in_v2(self):
+        result = attack(["tank", "healer"], 1 << 32, FIRST_MAX_HP)
+        self.assertGreater(result["damage"], 0)
+        self.assertTrue(any(event["healing"] == 19 for event in result["board"]["events"]))
 
     def test_new_work_guard_never_returns_partial_credit_or_limits_legacy(self):
         from unittest.mock import patch

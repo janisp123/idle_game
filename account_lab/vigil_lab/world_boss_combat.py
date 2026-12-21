@@ -81,6 +81,10 @@ def attack(party, seed, hp, max_hp=FIRST_MAX_HP):
     names = {id_: f"Fighter {i+1} · {role.title()}" for i, (id_, role) in enumerate(roles.items())}
     names[BOSS_ID] = "Queen Ant"
     events, last_vitals = [], {}
+    # New shared-boss fights: healing spends credit earned from actual
+    # damage to that same fighter. HP + unspent credit falls on every
+    # Queen hit, so stacked heals support a group but cannot sustain it forever.
+    healing_credit = {}
 
     def frame(actor=None, target=None, damage=0, healing=0):
         if v2 and len(events) >= V2_EVENT_BUDGET:
@@ -106,11 +110,16 @@ def attack(party, seed, hp, max_hp=FIRST_MAX_HP):
             actor = units[id_]
             role = roles[id_]
             _, power, reach, ability = PROFILES[role]
-            eligible = [i for i in live if distance(actor, units[i]) <= reach and units[i]["hp"] < units[i]["maxHP"]]
+            eligible = [i for i in live
+                        if distance(actor, units[i]) <= reach and units[i]["hp"] < units[i]["maxHP"]
+                        and (not v2 or healing_credit.get(i, 0) > 0)]
             if role == "healer" and eligible:
                 chosen = min(eligible, key=lambda i: units[i]["hp"]/units[i]["maxHP"])
                 target = units[chosen]
                 amount = min(ability, target["maxHP"] - target["hp"])
+                if v2:
+                    amount = min(amount, healing_credit[chosen])
+                    healing_credit[chosen] -= amount
                 target["hp"] += amount
                 frame(id_, chosen, healing=amount)
             elif 0 < distance(actor, boss) <= reach:
@@ -129,6 +138,8 @@ def attack(party, seed, hp, max_hp=FIRST_MAX_HP):
             i = min(adjacent, key=lambda i: roles[i] != "tank")
             amount = min(units[i]["hp"], (24 if roles[i] == "tank" else 38) + rng.randrange(7))
             units[i]["hp"] -= amount
+            if v2:
+                healing_credit[i] = healing_credit.get(i, 0) + amount * 4 // 5
             frame(BOSS_ID, i, damage=amount)
         else:
             for i in sorted(live, key=lambda i: distance(boss, units[i])):

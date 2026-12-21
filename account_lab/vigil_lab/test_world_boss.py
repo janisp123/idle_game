@@ -64,9 +64,9 @@ class WorldBossTest(Accounts, TestCase):
         owner, client = self.make_account(5)
         day = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
         boss = WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=80025, remaining_hp=0)
-        party = ["tank", "healer", "healer", "healer", "ranged", "ranged", "support"]
+        party = ["healer"] * 7
         attempt = WorldBossAttempt.objects.create(spawn=boss, account=owner, day=day.date(),
-                                                damage=1720, starting_hp=1720, seed=1 << 32, party=party)
+                                                damage=791, starting_hp=791, seed=1 << 32, party=party)
         with patch("vigil_lab.world_boss.now", return_value=day):
             ctx = client.get(VIEW_PATH).json()
             stale = self.send(client, ctx, replay_v2=False)
@@ -74,24 +74,24 @@ class WorldBossTest(Accounts, TestCase):
             first = self.send(client, ctx)
             self.assertEqual(first.status_code, 200)
             result = first.json()
-            self.assertEqual(result["damage"], 1720)
+            self.assertEqual(result["damage"], 791)
             self.assertEqual(result["board"]["encoding"], "vitals-delta-1")
             self.assertEqual(result["board"]["outcome"], "boss_defeated")
             self.assertEqual(result["board"]["events"][-1]["vitals"]["enemy:0"]["hp"], 0)
-            self.assertEqual(len(result["board"]["events"]), 166)
+            self.assertEqual(len(result["board"]["events"]), 158)
             self.assertEqual(self.send(client, ctx).json(), result)
             with patch("vigil_lab.world_boss_combat.V2_EVENT_BUDGET", 10):
                 self.assertEqual(self.send(client, ctx).status_code, 503)
         self.assertEqual(WorldBossAttempt.objects.filter(spawn=boss).count(), 1)
         attempt.refresh_from_db()
         boss.refresh_from_db()
-        self.assertEqual((attempt.damage, boss.remaining_hp), (1720, 0))
+        self.assertEqual((attempt.damage, boss.remaining_hp), (791, 0))
 
     def test_v2_finishes_beyond_24_rounds_and_rejected_work_is_not_charged(self):
         owner, client = self.make_account(6)
         day = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
-        boss = WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=80025, remaining_hp=1720)
-        party = ["tank", "healer", "healer", "healer", "ranged", "ranged", "support"]
+        boss = WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=80025, remaining_hp=791)
+        party = ["healer"] * 7
         with (patch("vigil_lab.world_boss.now", return_value=day),
               patch("vigil_lab.world_boss.randbits", return_value=0),
               patch("vigil_lab.world_boss.V2_WRITE_ENABLED", True)):
@@ -102,13 +102,13 @@ class WorldBossTest(Accounts, TestCase):
                 out = self.send(client, ctx, party)
                 self.assertEqual((out.status_code, out.json()["error"]), (503, "boss_attack_budget"))
             boss.refresh_from_db()
-            self.assertEqual(boss.remaining_hp, 1720)
+            self.assertEqual(boss.remaining_hp, 791)
             self.assertFalse(WorldBossAttempt.objects.filter(spawn=boss).exists())
             response = self.send(client, ctx, party)
             self.assertEqual(response.status_code, 200)
             result = response.json()
-            self.assertEqual((result["damage"], result["board"]["outcome"]), (1720, "boss_defeated"))
-            self.assertEqual(len(result["board"]["events"]), 166)
+            self.assertEqual((result["damage"], result["board"]["outcome"]), (791, "boss_defeated"))
+            self.assertEqual(len(result["board"]["events"]), 158)
             self.assertEqual(self.send(client, ctx, party).json(), result)
         attempt = WorldBossAttempt.objects.get(spawn=boss, account=owner)
         self.assertEqual(attempt.seed, 1 << 32)
