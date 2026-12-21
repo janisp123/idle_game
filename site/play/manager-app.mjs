@@ -1,3 +1,4 @@
+import {ARENA_SAMPLE_MS} from "./arena-display.mjs";
 import {planningWindow,planningMs} from "./team-focus.mjs";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raidAttemptMs} from "./raid-session.mjs";
@@ -202,4 +203,4 @@ enqueue(()=>{
  lastVisible=!raidInterrupted&&document.visibilityState!=="hidden";$("saveStatus").setAttribute("data-game-ready","true");text("saveStatus",savedLabel);
  if(accountLab)window.parent.postMessage("vigil:account-game-ready",window.location.origin);
 });
-setInterval(tick,500);
+setInterval(tick,ARENA_SAMPLE_MS);

@@ -1,3 +1,4 @@
+import {arenaDisplayIndex} from "./arena-display.mjs";
 import {planningMs} from "./team-focus.mjs";
 // Read-only adapter. Real frozen team timeline remains the sole combat authority.
 import {teamCombatAtTime,teamWinPrize,teamBoutMs} from "./team-timeline.mjs?v=group-004";
@@ -59,7 +60,7 @@ export function liveArenaEventIndex(preview,elapsedMs,boutMs,committed=false,pla
  if(last<0||!(boutMs>0))return null;
  if(committed||last===0)return last;
  const duration=boutMs-planning-(preview.recovering?GROUP_RECOVERY_MS:0);
- return Math.min(last-1,Math.floor(Math.max(0,elapsedMs%boutMs-planning)/duration*last));
+ return arenaDisplayIndex(elapsedMs%boutMs-planning,duration,last);
 }
 
 export function activePartyBuffLine(p,elapsedMs,boutMs,finished=false,side="player",planning=0){

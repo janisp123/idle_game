@@ -1,3 +1,4 @@
+import {ARENA_SAMPLE_MS,arenaDisplayIndex} from "./arena-display.mjs";
 import {RAID_MOVE_MS,movementDependencies,raidPainter} from "./raid-playback.mjs";
 export {raidMotion} from "./raid-playback.mjs";
 import {solidArenaTile} from "./arena-tactics.mjs";
@@ -11,7 +12,6 @@ import {teamArenaWidth} from "./team-combat.mjs?v=raid-002";
 import {raidUnlocked,towerProgress} from "./endless-tower.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 // The manager still owns settlement. Its 500 ms tick cannot time a 750 ms step.
-const RAID_SAMPLE_MS=500;
 const pct=n=>Math.round(n*100)+"%";
 const time=ms=>{const sec=Math.max(0,Math.ceil(ms/1000));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");};
 const blessingTime=ms=>{const minutes=Math.max(0,Math.ceil(ms/60000));return Math.floor(minutes/60)+"h "+String(minutes%60).padStart(2,"0")+"m";};
@@ -96,36 +96,32 @@ function movementBeats(events,indices,round,beats,result){
   }
   if(moves.length)place(moves,i);
  }
+ const start=(round-1)*RAID_ROUND_MS+ARENA_SAMPLE_MS,previous=new Map();
  for(const beat of batches){
-  const start=(round-1)*RAID_ROUND_MS+RAID_SAMPLE_MS;
-  beat.at=Math.max(start,(beats.at(-1)?.at??-RAID_MOVE_MS)+RAID_MOVE_MS);
+  const ids=Object.keys(beat.steps);
+  beat.at=Math.max(start,...ids.map(id=>(previous.get(id)??-RAID_MOVE_MS)+RAID_MOVE_MS));
+  for(const id of ids)previous.set(id,beat.at);
   beats.push(beat);
  }
 }
 const cell=p=>[p.x+p.size/2,p.y+p.size/2].join(",");
 
-// Cue spans index the original event log. They never advance token positions.
+// A party acts in waves. One attack/heal from each distinct source can
+// share the same sample. Status and movement records never cost a cue slot.
+// Keep the original order, including multi-hit follow-ups from one source.
 function raidPhases(events,indices,final){
- const ends=[],moving=new Set();
- const cut=i=>{ends.push(i);moving.clear();};
+ const ends=[],actors=new Set();
  for(const i of indices){
-  const e=events[i],prior=events[i-1].vitals;
-  const moved=Object.keys(e.vitals).filter(id=>{
-   const a=prior[id],b=e.vitals[id];return a&&(a.x!==b.x||a.y!==b.y);
-  });
-  const impact=e.damage>0||e.healing>0;
-  if((impact&&moving.size)||moved.some(id=>moving.has(id)))cut(i-1);
-  for(const id of moved)moving.add(id);
-  if(impact)cut(i);
+  const e=events[i];
+  if(!(e.damage>0||e.healing>0))continue;
+  if(actors.has(e.actor)){ends.push(i-1);actors.clear();}
+  actors.add(e.actor);
  }
- const last=indices.at(-1);
- if(moving.size||!ends.length)cut(last);
- else ends[ends.length-1]=last; // trailing status records
- // Live rounds can catch up on the next tick. Settlement closes the board,
- // so leave one sample in reserve for the last real round only.
- const slots=Math.floor(RAID_ROUND_MS/RAID_SAMPLE_MS)-(final?1:0);
- const count=Math.min(ends.length,Math.max(1,slots));
- return Array.from({length:count},(_,i)=>ends[Math.ceil((i+1)*ends.length/count)-1]);
+ ends.push(indices.at(-1));
+ // The last real round needs a sample in reserve before the board closes.
+ const slots=RAID_ROUND_MS/ARENA_SAMPLE_MS-(final?1:0);
+ if(ends.length<=slots)return ends;
+ return Array.from({length:slots},(_,i)=>ends[Math.ceil((i+1)*ends.length/slots)-1]);
 }
 export function raidBoardFrame(board,elapsed){
  if(elapsed<=0)return 0;
@@ -138,10 +134,9 @@ export function raidBoardFrame(board,elapsed){
    if(board.rounds[i]?.length)return board.rounds[i].at(-1);
   return 0;
  }
- // Do not stretch two real effects across a five-second round. Keep a
- // foreground cue opportunity every half second, including sparse rounds.
- const slot=Math.floor((elapsed%RAID_ROUND_MS)/RAID_SAMPLE_MS);
- return frames[Math.min(slot,frames.length-1)];
+ // Use Arena's proportional foreground cursor over the active waves.
+ // Never stretch a sparse log to fill a round or advance into a future one.
+ return frames[arenaDisplayIndex(elapsed%RAID_ROUND_MS,frames.length*ARENA_SAMPLE_MS,frames.length)];
 }
 // A seek reconstructs just the destination span. A late live tick also
 // includes skipped spans, without replaying the previously painted event.
@@ -158,11 +153,14 @@ export function raidBoardSlice(board,elapsed,previous){
 }
 // Even a full round of approach charges can leave every coordinate unchanged.
 // Show recorded activity without inventing steps, hits or a second game clock.
-function raidActivity(model,elapsed,frame){
+function raidActivity(model,elapsed,frame,motion){
  if(!elapsed||frame.arrows.length)return "";
  const indices=model.rounds[Math.floor(elapsed/RAID_ROUND_MS)+1];
  if(!indices)return " · No action this round";
- const slot=Math.floor(elapsed%RAID_ROUND_MS/RAID_ROUND_MS*indices.length);
+ if(frame.index===indices.at(-1)&&!(model.beats[motion.next]?.at<(1+Math.floor(elapsed/RAID_ROUND_MS))*RAID_ROUND_MS)
+   &&indices.some(i=>model.events[i].damage>0||model.events[i].healing>0))
+  return " · No more attacks or heals this round";
+ const slot=arenaDisplayIndex(elapsed%RAID_ROUND_MS,RAID_ROUND_MS,indices.length);
  const label=model.events[indices[slot]].type.replaceAll("_"," ");
  return " · "+label[0].toUpperCase()+label.slice(1)+" "+(slot+1)+"/"+indices.length;
 }
@@ -184,11 +182,11 @@ export function createRaidView(onStart,board,clock){
   const elapsed=Math.min(current.durationMs-1,Math.max(0,combatTime));
   const {frame,motion}=paint(elapsed,raidBoardFrame(model,elapsed),resume);
   resume=false;
-  const sample=Math.floor(elapsed/RAID_SAMPLE_MS);
+  const sample=Math.floor(elapsed/ARENA_SAMPLE_MS);
   if(!frame||frame===lastFrame&&lastLabel===sample)return;
   lastLabel=sample;lastFrame=frame;
   const {positions}=frame,boss=positions["enemy:0"];
-  const label=terrain+raidActivity(model,elapsed,frame)+(motion.relocations?" · Relocated: "+motion.relocations.map(id=>model.names[id]).join(", "):"");
+  const label=terrain+raidActivity(model,elapsed,frame,motion)+(motion.relocations?" · Relocated: "+motion.relocations.map(id=>model.names[id]).join(", "):"");
   if($("raidTerrain").textContent!==label)$("raidTerrain").textContent=label;
   const alive=model.formation.filter(unit=>unit.side==="enemy"&&positions[unit.id].hp>0).length;
   const health=boss.hp.toLocaleString()+" / "+boss.maxHP.toLocaleString()+" boss HP · "+alive+(alive===1?" enemy left":" enemies left");

@@ -1,3 +1,4 @@
+import {ARENA_SAMPLE_MS} from "./arena-display.mjs";
 import {movementDependencies,raidPainter} from "./raid-playback.mjs";
 const ENDPOINT="/api/world-boss/";
 const showTime=value=>new Date(value).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
@@ -7,7 +8,9 @@ const num=value=>Number(value).toLocaleString();
 // Queen always attacks an adjacent unit or steps toward the nearest one.
 // A missing player may simply have stood still. Never batch across the
 // Queen, a repeated slot, or a gap in the evidence for a movement.
-const EVENT_MS=140;
+// Do not lengthen a very sparse receipt that already plays faster than
+// an Arena sample. This ceiling never adds a delay between team members.
+const LEGACY_EVENT_MS=140;
 function footprint({x,y,size=1}){
  const cells=[];
  for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++)cells.push([x+dx,y+dy].join(","));
@@ -15,27 +18,29 @@ function footprint({x,y,size=1}){
 }
 export function worldPlayback({events}){
  const beats=[],due=[0],contact=new Map(),vacated=new Map();
- let batch=null,first=0,slot=-1;
+ let phaseBeats=[],slot=-1,phase=1,at=0;
  for(let i=1;i<events.length;i++){
   const {actor,target,damage,healing,vitals}=events[i],queen=actor==="enemy:0";
   const current=queen?Infinity:Number(actor?.split(":")[1]);
-  if(!(current>slot))batch=null;
+  if(i>1&&!(current>slot)){
+   at+=Math.min(ARENA_SAMPLE_MS,(i-phase)*LEGACY_EVENT_MS);
+   phase=i;phaseBeats=[];
+  }
   const from=events[i-1].vitals?.[actor],to=vitals?.[actor];
-  due[i]=due[i-1]+EVENT_MS;
+  due[i]=at;
   if(from&&to&&Math.abs(from.x-to.x)+Math.abs(from.y-to.y)===1){
    // A follower cannot join the step that frees its destination. Wait
    // for the previous occupant's arrival or for its knockout to be shown.
    const free=footprint(to).map(cell=>vacated.get(cell)).filter(v=>v&&v.actor!==actor);
    const after=Math.max(contact.get(actor)??0,...free.map(v=>v.index));
-   if(!batch||after>=first){
-    first=i;
-    batch={at:due[i],after,steps:{},origins:{},follows:[]};
-    beats.push(batch);
-   }else{
-    batch.after=Math.max(batch.after,after);
-    due[i]=due[i-1]; // grouped moves need no extra empty cue slots
+   // A dependent follower between two independent slots must not
+   // split the latter pair. Find the first legal batch in this phase.
+   let batch=phaseBeats.find(b=>after<b.first);
+   if(!batch){
+    batch={at:due[i],first:i,steps:{},origins:{},limits:{}};
+    phaseBeats.push(batch);beats.push(batch);
    }
-   for(const v of free)if(v.actor)batch.follows.push(v.actor);
+   batch.limits[actor]={after,follows:free.map(v=>v.actor).filter(Boolean)};
    batch.steps[actor]={x:to.x,y:to.y};
    batch.origins[actor]=i;
    for(const cell of footprint(from))vacated.set(cell,{actor,index:i});
@@ -44,7 +49,7 @@ export function worldPlayback({events}){
   if(damage>0&&vitals?.[target]?.hp===0)
    for(const cell of footprint(vitals[target]))vacated.set(cell,{index:i});
   slot=current;
-  if(queen||!from||!to)batch=null;
+  if(queen||!from||!to)phaseBeats=[];
  }
  return {events,beats,due,needs:movementDependencies(events,beats)};
 }
@@ -70,18 +75,23 @@ export function setupWorldBoss(panel,{signedIn,getParty,board,canEnter,onChange,
   replay.hidden=false;
   heading.focus({preventScroll:true});
   heading.scrollIntoView({block:"start"});
-  let start,wanted=0;
+  let start,wanted=0,complete=false;
   const draw=ts=>{
    if(!showing){stop();return;}
-   start??=ts;
+   // Give the initial formation one paint before requesting transforms.
+   if(start===undefined){start=ts;frameId=requestAnimationFrame(draw);return;}
    const elapsed=ts-start;
    while(wanted+1<model.due.length&&model.due[wanted+1]<=elapsed)wanted++;
-   const {motion}=paint(elapsed,wanted);
+   const {motion,expiring}=paint(elapsed,wanted);
    const i=motion.index;
    if(i<next.events.length-1||motion.next<model.beats.length){
     frameId=requestAnimationFrame(draw);return;
    }
-   frameId=0;
+   // Settlement already happened on the server. Announce completion now
+   // and keep painting only until the last real cue expires.
+   frameId=expiring?requestAnimationFrame(draw):0;
+   if(complete)return;
+   complete=true;
    const final=next.events[i].vitals;
    const outcome=final["enemy:0"].hp===0?"Queen Ant defeated.":
     next.formation.some(f=>f.side==="player"&&final[f.id].hp>0)?"The 24-round limit was reached.":"Your team was defeated.";

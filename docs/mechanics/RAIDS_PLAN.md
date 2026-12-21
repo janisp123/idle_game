@@ -10,7 +10,11 @@ The [resolver](../../site/play/team-combat.mjs) reconstructs these counters from
 
 ## Display timing
 
-The [raid display](../../site/play/raid-playback.mjs) spaces successive one-cell movement starts by at least 750 ms per fighter. Independent steps share a frame. The board keeps its 180 ms transition and honors reduced motion. [Personal raids](../../site/play/raid-view.mjs) sample effects every 500 ms within the original five-second rounds. [Queen Ant](../../site/play/world-boss-view.mjs) plays the already settled receipt with 140 ms effect slots. Both retain ordered hits and heals, including multiple effects in a delayed frame. An impact that needs a step waits for arrival. The display never changes the saved duration, settlement or reward. See [timing tests](../../tools/test_raid_board.mjs) and [browser measurements](../../tools/raid_motion_browser.py).
+The [shared foreground clock](../../site/play/arena-display.mjs) samples every 500 ms. Arena selects one index in the active part of the bout. [Personal raids](../../site/play/raid-view.mjs) use the same proportional cursor over groups of recorded actions inside each saved five-second round. Distinct sources can act together. Repeat impacts from one source start another group. An empty round holds the board. The view indicates when the round has no remaining attacks or heals.
+
+[Queen Ant](../../site/play/world-boss-view.mjs) groups the already settled receipt by ascending party slots and the Queen's turn. A sparse group keeps its shorter original time budget. Damage and healing keep their recorded amounts and order for each participant. An independent cue can appear while a different fighter waits to finish moving. Neither mode creates movement arrows.
+
+The [raid display](../../site/play/raid-playback.mjs) separates successive one-cell movement starts by at least 750 ms per fighter. Independent steps share a frame. The board keeps its 180 ms transition and honors reduced motion. A fresh activation restores positions quietly. The final Queen Ant cue clears after a foreground sample. Playback cannot change the saved duration, settlement or rewards. See [timing tests](../../tools/test_raid_board.mjs) and [browser measurements](../../tools/raid_motion_browser.py).
 
 ## Original proposal
 

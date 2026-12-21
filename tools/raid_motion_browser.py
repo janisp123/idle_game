@@ -13,7 +13,7 @@ from vigil_lab.tests import account
 OBSERVE = """() => {
   const board = document.querySelector('#arenaLiveBoard');
   const prev = new Map();
-  window.trace = {moves:[], cues:[]};
+  window.trace = {moves:[], cues:[], cleared:[]};
   const scan = () => {
     const now = performance.now();
     for(const el of board.querySelectorAll('[data-fighter]')){
@@ -26,6 +26,9 @@ OBSERVE = """() => {
   scan();
   new MutationObserver(records=>{
     scan(); const paint = performance.now();
+    for(const record of records)for(const el of record.removedNodes){
+      if(el.dataset?.action)trace.cleared.push([+el.dataset.event,paint]);
+    }
     for(const record of records)for(const el of record.addedNodes){
       const d = el.dataset;
       if(!d?.action)continue;
@@ -119,15 +122,21 @@ class RaidMotionCheck(LiveServerTestCase):
                           if e.get(field, 0) > 0]
                 self.assertEqual({a[1] for a in wanted}, {"damage", "heal"})
                 game.locator("#worldBossBack").click()
-                game.locator("#worldBossReplay").click()
                 game.evaluate(OBSERVE)
+                game.locator("#worldBossReplay").click()
                 # Stall a real foreground frame across several recorded impacts.
                 game.evaluate("setTimeout(()=>{const end=performance.now()+625;while(performance.now()<end){}},1250)")
                 expect(game.locator("#worldBossFightStatus")).to_contain_text("Replay complete", timeout=30000)
+                game.wait_for_function("trace.cues.length && !document.querySelector('#arenaLiveBoard [data-action]')", timeout=2500)
                 trace = game.evaluate("trace")
                 self.assertEqual([a[:5] for a in trace["cues"]], wanted)
                 for cue in trace["cues"]:
                     self.assertEqual(cue[6], "#ff7777" if cue[1] == "damage" else "#78e6a3")
+                final_index = trace["cues"][-1][0]
+                cleared = [stamp for i, stamp in trace["cleared"] if i == final_index]
+                self.assertEqual(len(cleared), 1)
+                dwell = cleared[0] - trace["cues"][-1][5]
+                self.assertTrue(490 <= dwell < 750, dwell)
                 last = {}
                 for actor, stamp, *_ in trace["moves"]:
                     if actor in last:
@@ -143,6 +152,32 @@ class RaidMotionCheck(LiveServerTestCase):
                 self.assertTrue(any(m[0] == "player:1" and m[1] == first[1] for m in trace["moves"]))
                 self.assertEqual(len(posts), 1)
                 self.assertTrue(game.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                print("Last World cue dwell", round(dwell, 1), "ms", flush=True)
                 print("Queen Ant", round(gap, 1), "ms", len(wanted), "cues, one POST, replay gaps", [
                       round(b-a,1) for a,b in zip(times,times[1:])][:12], flush=True)
+            browser.close()
+
+    def test_action_pace_and_shared_board_reopen(self):
+        from pathlib import Path
+        script = Path(__file__).with_name("raid_pace_browser.mjs").read_text()
+        with sync_playwright() as runtime:
+            browser = runtime.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
+            for width in (390, 1280):
+                page = browser.new_page(viewport={"width": width, "height": 844})
+                page.goto(self.live_server_url + "/lab-game/index.html?mode=guest")
+                expect(page.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "arena")
+                data = page.evaluate(script)
+                for mode, batches in data["times"].items():
+                    onsets = [round(entry[0], 1) for entry in batches]
+                    gaps = [b-a for a, b in zip(onsets, onsets[1:])]
+                    print("Pace", width, mode, onsets, flush=True)
+                    self.assertEqual(len(onsets), 19)
+                    self.assertTrue(0 <= onsets[0] < 650)
+                    self.assertTrue(all(350 < g < 650 for g in gaps), gaps)
+                    if mode != "arena":
+                        self.assertEqual([i for _, ids in batches for i in ids], list(range(1, 77)))
+                self.assertTrue(data["inactive"])
+                self.assertEqual(data["restored"], [["4", 0, True]] * 2)
+                self.assertTrue(data["survived"] and data["expired"] and data["closed"])
+                page.close()
             browser.close()

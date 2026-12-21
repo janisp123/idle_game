@@ -116,7 +116,7 @@ test("recorded raid cues survive tick sampling, terminal stays on the recorded b
 test("busy raid cues sample every 500 ms and keep the last cue before settlement",()=>{
  const recorded=raidResult(run),events=[structuredClone(recorded.events[0])];
  // Two normal busy rounds separated by silence, then a busy final round.
- for(const round of [2,4,5])for(let i=0;i<12;i++){
+ for(const round of [2,4,5])for(let i=0;i<24;i++){
   const vitals=structuredClone(events.at(-1).vitals);
   const actor="player:"+i%2;
   if(i%3===0)vitals[actor].x+=i<6?1:-1;
@@ -156,7 +156,9 @@ test("Ironjaw seed 2 round 24 samples impacts independently of a single group st
  const board=raidBoardModel(attempt,raidResult(attempt));
  const start=23*RAID_ROUND_MS;
  const frames=Array.from({length:10},(_,i)=>project(board,start+i*500,start+i*500-500));
- assert.deepEqual(frames.map(f=>f.index),[380,385,387,388,389,392,394,396,397,398]);
+ assert.deepEqual(frames.map(f=>f.index),[388,398,398,398,398,398,398,398,398,398]);
+ assert.deepEqual(frames.flatMap(f=>f.arrows.map(signature)),expected(board.events).filter(x=>x[0]>=376&&x[0]<=398));
+ assert.ok(frames[0].arrows.length>1&&frames[1].arrows.length>1);
  assert.ok(frames.every(f=>f.arrows.every(a=>a.kind!=="move")));
  assert.equal(board.beats.filter(b=>b.at>=start&&b.at<start+RAID_ROUND_MS).length,1);
  const resumed=raidBoardModel(structuredClone(attempt),raidResult(attempt));
@@ -183,7 +185,8 @@ test("live Ironjaw steps stay grouped, one square at a time, independently of or
   }
   for(const late of [false,true]){
    const seen=paths(),cues=[];
-   let motion=null,previous=null,last=-Infinity,quietHits=0,quietHeals=0,grouped=false;
+   const last={};
+   let motion=null,previous=null,quietHits=0,quietHeals=0,grouped=false;
    for(let t=0;t<attempt.durationMs;t+=500){
     if(late&&t%5000===500)continue;
     const {index,first}=raidBoardSlice(board,t,previous);
@@ -203,7 +206,10 @@ test("live Ironjaw steps stay grouped, one square at a time, independently of or
      }
     }
     if(moved.length){
-     assert.ok(t-last>=1000);last=t; // 500 ms samples round 750 ms up
+     for(const id of moved){
+      if(id in last)assert.ok(t-last[id]>=1000); // 500 ms samples round 750 ms up
+      last[id]=t;
+     }
      grouped||=moved.some(id=>id.startsWith("player"))&&moved.some(id=>id.startsWith("enemy"));
     }
     for(const cue of frame.arrows){
@@ -319,11 +325,15 @@ test("Queen Ant receipt groups only independent moves, waits for arrival and dra
 });
 
 test("Queen Ant followers wait for a vacated cell or a visible knockout",()=>{
- const a="player:5",b="player:6",q="enemy:0";
+ const a="player:4",b="player:5",q="enemy:0";
  const unit=y=>({x:4,y,hp:85,size:1});
  const start={vitals:{[a]:unit(5),[b]:unit(6),[q]:{x:5,y:2,size:3,hp:800}}};
  const move={actor:a,vitals:{...start.vitals,[a]:unit(4)}};
  const follow={actor:b,vitals:{...move.vitals,[b]:unit(5)}};
+ const independent="player:6";
+ const withThird=[start,move,follow].map(e=>({...e,vitals:{...e.vitals,[independent]:{...unit(0),x:2}}}));
+ withThird.push({actor:independent,vitals:{...withThird.at(-1).vitals,[independent]:{...unit(0),x:3}}});
+ assert.deepEqual(worldPlayback({events:withThird}).beats.map(m=>Object.keys(m.steps)),[[a,independent],[b]]);
  const model=worldPlayback({events:[start,move,follow]});
  assert.deepEqual(model.beats.map(m=>Object.keys(m.steps)),[[a],[b]]);
  const initial=raidMotion(model,0,0,null,0);
@@ -343,7 +353,8 @@ test("sparse personal damage and healing are not stretched over five seconds",()
  const events=[r.events[0],{round:1,actor:"enemy:0",target:"player:0",damage:10,vitals},
   {round:1,actor:"player:4",target:"player:0",healing:5,vitals}];
  const model=raidBoardModel(run,{...r,events});
- assert.equal(raidBoardFrame(model,1),1);
+ assert.equal(raidBoardFrame(model,1),2);
+ assert.deepEqual(project(model,1,0).arrows.map(signature),expected(events));
  assert.equal(raidBoardFrame(model,500),2);
 });
 
@@ -361,8 +372,8 @@ test("v1/v2 active reload, delayed foreground movement, every impact and origina
   for(let t=0;t<result.durationMs;t+=37){
    if(t%5000>550&&t%5000<1500)continue;
    const motion=raidMotion(model,t,raidBoardFrame(model,t),previous,t);
-   if(previous&&motion.next>previous.next){
-    for(const id of Object.keys(model.beats[previous.next].steps)){
+   if(previous&&motion.moved.length){
+    for(const id of motion.moved){
      if(id in starts)assert.ok(t-starts[id]>=750);
      starts[id]=t;
     }
@@ -387,4 +398,39 @@ test("v1/v2 active reload, delayed foreground movement, every impact and origina
   assert.equal(repeat.raidFinished,undefined);
   assert.equal(repeat.state.coins,finish.state.coins);
  }
+});
+
+test("one delayed second step cannot stall an unrelated first step or heal",()=>{
+ const a="player:0",b="player:1",c="player:2",d="player:3",q="enemy:0";
+ const unit=(x,y)=>({x,y,hp:40,maxHP:50,size:1});
+ const events=[{vitals:{[a]:unit(1,1),[b]:unit(1,2),[c]:unit(1,3),[d]:unit(1,4),[q]:unit(4,1)}}];
+ function emit(actor,target,damage,healing){
+  const vitals=structuredClone(events.at(-1).vitals);
+  if(!target)vitals[actor].x++;
+  else vitals[target].hp+=healing-damage;
+  events.push({actor,target,damage,healing,vitals});
+ }
+ emit(a);emit(c,q,2,0);emit(q,c,1,0);
+ emit(a);emit(b);emit(q,a,3,0);
+ emit(c,d,0,4);emit(q,a,2,0);
+ const model=worldPlayback({events});
+ let previous;
+ const draw=(t,wanted)=>{
+  const motion=raidMotion(model,t,wanted,previous,t);
+  const frame=arenaReplaySpan(events,(previous?.index??0)+1,motion.index,motion);
+  previous=motion;
+  return {frame,ids:frame.arrows.map(e=>e.eventIndex),moved:motion.moved};
+ };
+ draw(0,0);
+ assert.deepEqual(draw(10,3).ids,[2,3]);
+ const independent=draw(510,8);
+ assert.deepEqual(independent.moved,[b]);
+ assert.deepEqual(independent.ids,[7]);
+ assert.equal(independent.frame.positions[d].hp,44);
+ assert.equal(independent.frame.positions[a].hp,40);
+ assert.deepEqual(draw(759,8).moved,[]);
+ assert.deepEqual(draw(760,8).moved,[a]);
+ assert.deepEqual(draw(939,8).ids,[]);
+ assert.deepEqual(draw(940,8).ids,[6,8]);
+ assert.deepEqual(draw(941,8).ids,[]);
 });

@@ -4,6 +4,7 @@
   "alpha-tools.mjs",
   "apprentice.mjs",
   "arena-board.mjs",
+  "arena-display.mjs",
   "arena-manager.mjs",
   "arena-preferences.mjs",
   "arena-presentation.mjs",
