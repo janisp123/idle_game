@@ -12,7 +12,7 @@ import {GROUP_IDS} from "../site/play/battle-group.mjs";
 
 const now=1800000000000;
 const state=enterArena(newArenaManager(now),now,()=>.5,now).state;
-const {raidRun:run}=beginRaid(state,10,42);
+const {raidRun:run}=beginRaid(state,10,42,undefined,1);
 test("Raid board faithfully projects Ironjaw and six minions without changing recorded combat",()=>{
  const recorded=raidResult(run),original=structuredClone(recorded.events);
  const board=raidBoardModel(run,recorded);
@@ -153,7 +153,7 @@ test("busy raid cues sample every 500 ms and keep the last cue before settlement
 });
 
 test("Ironjaw seed 2 round 24 samples impacts independently of a single group step",()=>{
- const attempt=beginRaid(state,10,2).raidRun;
+ const attempt=beginRaid(state,10,2,undefined,1).raidRun;
  const board=raidBoardModel(attempt,raidResult(attempt));
  const start=23*RAID_ROUND_MS;
  const frames=Array.from({length:10},(_,i)=>project(board,start+i*500,start+i*500-500));
@@ -173,7 +173,7 @@ test("Ironjaw seed 2 round 24 samples impacts independently of a single group st
 
 test("live Ironjaw steps stay grouped, one square at a time, independently of ordered effects",()=>{
  for(const seed of [42,2,3]){
-  const attempt=beginRaid(state,10,seed).raidRun;
+  const attempt=beginRaid(state,10,seed,undefined,1).raidRun;
   const result=raidResult(attempt),board=raidBoardModel(attempt,result);
   const pitch=board.gridPitch;
   assert.equal(pitch,2);
@@ -230,7 +230,7 @@ test("live Ironjaw steps stay grouped, one square at a time, independently of or
 });
 
 test("late intercept cannot compress two steps or animate a seek",()=>{
- const attempt=beginRaid(state,10,2).raidRun,board=raidBoardModel(attempt,raidResult(attempt));
+ const attempt=beginRaid(state,10,2,undefined,1).raidRun,board=raidBoardModel(attempt,raidResult(attempt));
  const start=36*RAID_ROUND_MS;
  const at=(t,prev,now)=>raidMotion(board,start+t,raidBoardFrame(board,start+t),prev,now);
  const base=at(0,null,0),one=at(1000,base,1000),held=at(1749,one,1749),two=at(1750,held,1750);
@@ -247,7 +247,7 @@ test("late intercept cannot compress two steps or animate a seek",()=>{
 });
 
 test("level 50 seed 42 v1 event 40 shows both Swiftblade dash steps before settlement",()=>{
- const attempt=beginRaid(state,50,42).raidRun,result=raidResult(attempt);
+ const attempt=beginRaid(state,50,42,undefined,1).raidRun,result=raidResult(attempt);
  const id="enemy:6",point=p=>[(p.x-1)/2,(p.y-1)/2];
  assert.equal(attempt.version,1);
  const dash=result.events[40];
@@ -361,7 +361,7 @@ test("sparse personal damage and healing are not stretched over five seconds",()
 
 test("v1/v2 active reload, delayed foreground movement, every impact and original settlement boundary",()=>{
  for(const version of [1,2]){
-  const started=beginRaid(state,50,42),r=started.raidRun,f=r.frozen;
+  const started=beginRaid(state,50,42,undefined,1),r=started.raidRun,f=r.frozen;
   const result=resolveRaid(GROUP_IDS.map(id=>f.players[id]),r.level,f.seed,f.teamworkLevel,r.buff,
    r.startedAtMs,f.groupCombatRules,r.clanBonus??null,f.staffEquipment===true,f.classInstincts===true,
    f.teamInstincts,f.teamFocus,version);

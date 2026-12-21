@@ -177,7 +177,7 @@ test("raid pursuit can switch to a nearer target without changing frozen v1 figh
   [10,3,82,19,42,"d2e0a8181a0560f32eb42b93d0fbb7990b24fe0a63ffe9eca1b1c5e55288df73"],
   [50,1,120,66,94,"56dbae8f4ebea307f45650b31c0d913e511f6a0146b3d4ad6b0a92a716765d1f"]
  ]){
-  const fresh=beginRaid(state,level,seed),frozen=fresh.raidRun.frozen;
+  const fresh=beginRaid(state,level,seed,undefined,1),frozen=fresh.raidRun.frozen;
   assert.equal(fresh.raidRun.version,1);
   const v2=resolveRaid(GROUP_IDS.map(id=>frozen.players[id]),level,seed,frozen.teamworkLevel,fresh.raidRun.buff,raidStart,frozen.groupCombatRules,fresh.raidRun.clanBonus??null,frozen.staffEquipment===true,frozen.classInstincts===true,frozen.teamInstincts,frozen.teamFocus,2);
   const run={...fresh.raidRun,version:2,durationMs:v2.durationMs};
@@ -211,7 +211,7 @@ test("raid pursuit can switch to a nearer target without changing frozen v1 figh
  }
 });
 test("an empty raid round holds the last known event without exposing the final frame",()=>{
- const started=beginRaid(raidParty(Array(7).fill("lifekeeper")),10,1);
+ const started=beginRaid(raidParty(Array(7).fill("lifekeeper")),10,1,undefined,1);
  const run={...started.raidRun,version:1,durationMs:RAID_MAX_ROUNDS*RAID_ROUND_MS};
  const board=raidBoardModel(run,raidResult(run));
  for(const round of [66,105]){

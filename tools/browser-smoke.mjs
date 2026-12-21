@@ -667,11 +667,16 @@ try{
     const raid=raidSave.raidRun;
     const raidRules=await evaluate('(async()=>Boolean((await import("/play/arena-tactics.mjs")).NEW_TEAM_INSTINCTS))()');
     assert.equal(raid.frozen.teamInstincts,raidRules?1:undefined);
-    assert.equal(raid.version,1);
+    assert.equal(raid.version,3);
+    const legacyRaidDuration=await evaluate(`(async()=>{const {raidResult}=await import("/play/raid-session.mjs");
+      const run=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).raidRun;
+      return raidResult(run).rounds*5000;})()`);
+    assert.ok(raid.durationMs<legacyRaidDuration,"new personal raid uses a shorter authoritative clock");
+    assert.ok(await evaluate('document.getElementById("raidTimer").textContent.includes("remaining") && !document.getElementById("raidTimer").textContent.includes("until limit")'));
     assert.equal(raid.frozen.teamFocus,1);
     assert.equal(raid.frozen.fightTiming,planningDelay?undefined:1);
     assert.equal(raid.frozen.arenaTactics,planningDelay?3:4);
-    await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+2600}`);
+    await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+Math.min(2600,Math.floor(raid.durationMs/2))}`);
     await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"raid board advances on recorded combat clock");
     assert.ok(await evaluate(`Array.from(document.querySelectorAll("#arenaLiveBoard [data-action]")).every(el=>["damage","heal"].includes(el.dataset.action))`),"raid effects never show movement arrows");
     await shot("raid-"+width);
@@ -680,7 +685,7 @@ try{
     // Reload with the same shape as the production report: an otherwise
     // valid raid save whose duration no longer matches deterministic replay.
     const broken=structuredClone(raidSave);
-    broken.raidRun.durationMs+=broken.raidRun.durationMs>5000?-5000:5000;
+    broken.raidRun.durationMs+=500;
     const recoveryUrl=origin+"/play/?raid-resume="+width;
     const recovery=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(recoveryUrl)}){localStorage.setItem(${JSON.stringify(managerKey)},${JSON.stringify(JSON.stringify(broken))});Date.now=()=>${raid.startedAtMs};}`});
     await send("Page.navigate",{url:recoveryUrl});

@@ -76,15 +76,18 @@ for(const [mode,settle] of [["live",settleArenaLive],["return",enterArenaWithout
  test(mode+" raid and auto-climb finish once, retain targeting and release no early prizes",()=>{
   const s=alphaMaxStats(newArenaManager(now),"none",now,rand).state;
   s.battleGroup=upgradeBattleGroup(s.battleGroup,100000000,52).group;
-  const raid=beginRaid(s,10,42),tower=beginTower(s,true);
+  const raid=beginRaid(s,10,42),legacy=beginRaid(s,10,42,undefined,1),tower=beginTower(s,true);
+  assert.equal(raid.raidRun.version,3);
+  assert.equal(legacy.raidRun.version,1);
+  assert.ok(raid.raidRun.durationMs<legacy.raidRun.durationMs);
   for(const [state,run,combat,field,coins,resolve] of [
    [raid,raid.raidRun,raid.raidRun.durationMs,"raidFinished",RAID_CATALOG[10].coins,raidResult],
+   [legacy,legacy.raidRun,legacy.raidRun.durationMs,"raidFinished",RAID_CATALOG[10].coins,raidResult],
    [tower,tower.tower.run,10000,"towerFinished",5,resolveTower]
   ]){
    const end=combat+wait;
    assert.equal(run.frozen.teamFocus,1);assert.equal(run.frozen.fightTiming,marker);
-   if(state===raid)assert.equal(run.version,1);
-   assert.equal(state===raid?raidAttemptMs(run):towerAttemptMs(run),end);
+   assert.equal(state===tower?towerAttemptMs(run):raidAttemptMs(run),end);
    const battle=resolve(run);assert.equal(battle.outcome,"victory");
    assert.deepEqual(battle.events,resolve({...run,frozen:(instant?oldClock:fastClock)(run.frozen)}).events);
    const before=step(state,end-1);assert.equal(before[field],undefined);
