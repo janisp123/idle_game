@@ -1,7 +1,7 @@
 // Tactical intentions, not guaranteed results. Equipment and cooldowns come from registry.
 import {GROUP_CLASSES,GROUP_CLASS_IDS,RACE_LABELS} from "./battle-group-classes.mjs?v=group-001";
 import {GROUP_MEND_FRACTION,GROUP_MEND_COOLDOWN} from "./arena-tactics.mjs";
-import {CLASS_KITS,CONTROL_CLASS_KITS,KIT_BALANCE as B} from "./class-kits.mjs";
+import {CLASS_KITS,CONTROL_CLASS_KITS,pilotKit,BASE_CLASS_KIT_REVISION,KIT_BALANCE as B} from "./class-kits.mjs";
 const rows=[
   [
     "blademaster",
@@ -294,7 +294,7 @@ function abilityEffect(a,instincts){
  const range=a.range===undefined?"":a.range===0?" At close contact.":" Within "+a.range+" range units.";
  switch(a.type){
  case "tactical_control":return ({root:"Prevents movement, not attacks.",slow:"Reduces approach progress.",stun:"Briefly prevents actions.",paralysis:"Prevents movement and actions longer than stun.",sleep:"Prevents actions until damage wakes the target.",silence:"Prevents magic attacks and spell abilities.",gloom:"Increases incoming magic impact and also reduces healing for Gravebinder.",antiheal:"Reduces incoming healing.",dispel:"Removes temporary beneficial combat effects.",cleanse:"Removes harmful combat effects from a living ally."}[a.effect]??"Tactical utility.")+range+(a.area?" Affects up to three clustered targets.":"")+" Consumes an action; hostile effects can be resisted and control has immunity windows.";
- case "strike":return ["Attacks for "+pct(a.scale)+" of normal base impact before mastery, passives and defenses.",range.trim(),a.minRange?"Requires separation from the target.":"",a.guardPierce?"Penetrates blocks and parries.":"",effects[a.effect]??"",a.splash?"On a clean hit, damages up to two additional nearby enemies.":"",a.spreadSlow?"Can slow up to two additional nearby enemies.":"",a.spreadControl?"Can stun up to two additional nearby enemies.":"",a.maxHP?"Available at "+pct(a.maxHP)+" health or lower.":"",a.siphon?"Recovers up to "+pct(B.siphonMaxHP)+" maximum HP from actual damage, subject to the shared healing window.":""].filter(Boolean).join(" ");
+ case "strike":return ["Attacks for "+pct(a.scale)+" of normal base impact before mastery, passives and defenses.",a.arenaReach?"Within "+a.arenaReach+" clear Arena "+(a.arenaReach===1?"tile.":"tiles."):range.trim(),a.fireRing?"Uses this attack only with another enemy in reach.":"",a.minRange?"Requires separation from the target.":"",a.guardPierce?"Penetrates blocks and parries.":"",effects[a.effect]??"",a.splash?"On a clean hit, damages up to two additional nearby enemies.":"",a.spreadSlow?"Can slow up to two additional nearby enemies.":"",a.spreadControl?"Can stun up to two additional nearby enemies.":"",a.maxHP?"Available at "+pct(a.maxHP)+" health or lower.":"",a.siphon?"Recovers up to "+pct(B.siphonMaxHP)+" maximum HP from actual damage, subject to the shared healing window.":""].filter(Boolean).join(" ");
  case "ally_heal":return "Heals one wounded living ally (base "+pct(a.amount)+" maximum HP)."+range+(a.cleanse?" Removes bleed, stagger, weaken, slow and targeting disruption after a successful heal.":"")+(a.boon?" Also grants a temporary offensive buff.":"")+(a.pact?" Grants temporary life-steal if the healed ally is melee.":"");
  case "group_heal":return instincts?groupMendDescription:"Heals up to three wounded living allies (base "+pct(a.amount)+" maximum HP each); prioritizes direct rescue when an eligible ally is critical."+range;
  case "ward":return "Grants temporary personal mitigation at below "+pct(a.threshold)+" health.";
@@ -307,7 +307,7 @@ function abilityEffect(a,instincts){
  case "retreat":return "Steps away from a close enemy when retreat space and remaining retreats allow.";
  case "focus":return "Improves ranged aim temporarily after standing still with clear sightlines.";
  case "sanctuary":return "Temporarily protects one threatened or impaired wounded ally from control."+range;
- case "blood_pact":return "Grants a threatened wounded melee ally temporary healing from clean direct melee damage, capped at "+pct(B.pactMaxHP)+" maximum HP per eligible heal."+range;
+ case "blood_pact":return "Grants a threatened wounded melee ally temporary healing from clean direct melee damage, capped at "+pct(B.pactMaxHP)+" maximum HP per eligible heal."+range+(a.readyMelee?" Uses this after direct healing when the ally can attack.":"");
  case "support_buff":return instincts?"Opens the fight with a party-wide "+(a.mode==="guard"?"protective ward":"boost")+". It stacks with other supports and lasts for the whole fight, even if the caster falls.":"Temporarily "+(a.mode==="guard"?"wards":a.mode==="tempo"?"boosts attack and slow-attack recovery for":a.mode==="magic_tempo"?"boosts attack and slow spell recovery for":"wards or boosts attack (depending on stance) for")+" all other living party members, regardless of distance; each support's buff adds to the others and expires separately.";
  case "seal":return "Delays one ready or nearly ready ability per enemy in a cluster of two or three; recipient immunity limits repeated delays."+range;
  case "self_boon":return "Temporarily grants personal offensive power or protection, depending on stance and threat.";
@@ -325,8 +325,9 @@ const instinctText=Object.freeze({
  support:"Buffs the whole party at the start, then attacks from the right range for its weapon.",
  summoner:"Uses its weapon at the right range and supports the team with its class abilities."
 });
-export function classTacticalInfo(id,rules=3,instincts=false){
- const c=GROUP_CLASSES[id],info=CLASS_TACTICAL_INFO[id],kit=([7,8].includes(rules)?CONTROL_CLASS_KITS:CLASS_KITS)[id];
+export function classTacticalInfo(id,rules=3,instincts=false,revision){
+ const c=GROUP_CLASSES[id],info=CLASS_TACTICAL_INFO[id],
+  kit=revision===BASE_CLASS_KIT_REVISION?pilotKit({classId:id,classKitRevision:revision,groupCombatRules:10}):([7,8].includes(rules)?CONTROL_CLASS_KITS:CLASS_KITS)[id];
  if(!c||!info||!kit||!passives[id])throw RangeError("Unknown class");
  const abilities=[kit.primary,kit.secondary].map(a=>({id:a.id,name:a.name,cooldown:instincts&&a.type==="group_heal"?GROUP_MEND_COOLDOWN:a.cooldown,effect:abilityEffect(a,instincts),opening:instincts&&a.type==="support_buff"}));
  const summary=instincts&&id==="warcaller"?"Casts a party damage chant at the start, then attacks from range.":info.summary;
