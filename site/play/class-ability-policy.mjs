@@ -1,7 +1,7 @@
 import {GROUP_MEND_FRACTION,GROUP_MEND_COOLDOWN,arenaAttackRange,arenaHealPriority,backlineThreat,clearArenaLine,inArenaReach} from "./arena-tactics.mjs";
 // Independent cooldowns and a single action budget for class kits.
 import {pilotKit,mainClassSkill,kitStrength,KIT_BALANCE as B} from "./class-kits.mjs";
-import {kitStatus,kitHeal,kitControlAllowed,kitControlDuration,controlEligible,applyControl,hasControl,clearControl,applyPartySupport,partyBuffPower,partyGuardPower,healingFactor} from "./class-effects.mjs";
+import {kitStatus,kitHeal,kitControlAllowed,kitControlDuration,controlEligible,applyControl,hasControl,clearControl,applyPartySupport,partyBuffPower,partyGuardPower,healingFactor,incapacitated} from "./class-effects.mjs";
 import {resolveStrike,wound,protection,intactArmourSum,flatGuard} from "./physical-actions.mjs?v=kits-001";
 import {statHealing,statMagicDamageFactor,classStatusLands} from "./stat-combat.mjs";
 import {combatDamageFactor} from "./raid-rules.mjs";
@@ -9,6 +9,13 @@ import {tankPriorityActor,tankHealOrder,geometryActor} from "./group-counter-rul
 const dist=(a,b)=>Math.max(0,Math.abs(a.x-b.x)+Math.abs(a.y-b.y)-1);
 const reaches=(a,b,range,limit=3)=>a.arenaMap?inArenaReach(a.arenaMap,a,b,Math.min(limit,range+1)):dist(a,b)<=range;
 const attackReaches=(a,b,range,weapon)=>reaches(a,b,range,arenaAttackRange(weapon));
+const kitStrikeReach=(a,b,ability,weapon)=>a.arenaMap&&ability.arenaReach!==undefined?
+ inArenaReach(a.arenaMap,a,b,ability.arenaReach):attackReaches(a,b,ability.range??weapon.range,weapon);
+const kitSplashTargets=(a,target,actors,ability,weapon)=>actors.filter(x=>x!==target&&alive(x)&&x.side!==a.side&&
+ (ability.fireRing?inArenaReach(a.arenaMap,a,x,ability.arenaReach):
+  dist(target,x)<=1&&(!a.arenaMap?dist(a,x)<=(ability.range??weapon.range)+1:
+   inArenaReach(a.arenaMap,a,x,ability.arenaReach??arenaAttackRange(weapon))&&clearArenaLine(a.arenaMap,target,x)))).slice(0,2);
+
 const ratio=a=>a.hp/a.maxHP;
 const alive=a=>a.hp>0;
 const harmful=x=>Boolean(x.bleed||x.stagger||x.classWeaken||x.kitSlowUntil||x.kitDisruptUntil||hasControl(x));
@@ -69,7 +76,9 @@ const sealChoices=(a,b,actors,round,ability)=>{
 };
 const selfBoonMode=(a,actors)=>a.activeTactic==="defensive"||(a.activeTactic!=="aggressive"&&ratio(a)<.65&&threatened(a,actors))?"guard":"buff";
 const siegeNeighbors=(a,b,actors)=>actors.filter(x=>x!==b&&x.side!==a.side&&alive(x)&&dist(b,x)<=1&&dist(a,x)<=1);
-const pactChoices=(a,actors,ability)=>alliesIn(a,actors,ability.range).filter(x=>x.role==="melee"&&!x.kitPactUntil&&ratio(x)<B.pactThreshold&&threatened(x,actors));
+const pactChoices=(a,actors,ability)=>alliesIn(a,actors,ability.range).filter(x=>x.role==="melee"&&!x.kitPactUntil&&ratio(x)<B.pactThreshold&&threatened(x,actors)&&
+ (!ability.readyMelee||a.arenaMap&&!incapacitated(x)&&!x.stagger&&x.recovery<=0&&inArenaReach(a.arenaMap,a,x,ability.range)&&
+  actors.some(y=>y.side!==a.side&&alive(y)&&(!x.tauntBy||x.tauntBy===y.id)&&inArenaReach(a.arenaMap,x,y,1))));
 
  // Non-damaging tactical utility may select a real threat; ordinary attacks still draw tank aggro.
  function tacticalChoices(a,b,actors,round,ability,weapon){
@@ -89,7 +98,7 @@ function eligible(a,b,actors,round,ability,weapon,terrain){
  const d=dist(a,b),stance=a.activeTactic??"balanced",threshold=stance==="defensive"?.85:stance==="aggressive"?.50:.70;
  switch(ability.type){
  case "tactical_control":return tacticalChoices(a,b,actors,round,ability,weapon).length>0;
- case "strike":return !(a.teamInstincts&&a.role==="healer")&&!a.counter&&attackReaches(a,b,ability.range??weapon.range,weapon)&&d>=(ability.minRange??0)&&(!ability.maxHP||ratio(a)<=ability.maxHP)&&
+ case "strike":return !(a.teamInstincts&&a.role==="healer")&&!a.counter&&kitStrikeReach(a,b,ability,weapon)&&(!ability.fireRing||kitSplashTargets(a,b,actors,ability,weapon).length>0)&&d>=(ability.minRange??0)&&(!ability.maxHP||ratio(a)<=ability.maxHP)&&
   (ability.effect!=="control"||kitControlAllowed(b,round))&&(ability.effect!=="bleed"||!b.bleed)&&(!ability.siphon||round>=(a.nextHealRound??0))&&(ability.effect!=="shadow_hex"||!b.kitDisruptUntil);
  case "self_boon":return selfBoonMode(a,actors)==="guard"?a.classGuard<ability.amount*kitStrength(a)&&threatened(a,actors):a.classBuff<ability.amount*kitStrength(a)&&d<=weapon.range;
  case "siege_charge":return !a.counter&&!a.kitSiege&&attackReaches(a,b,ability.range,weapon)&&siegeNeighbors(a,b,actors).length>0;
@@ -114,10 +123,14 @@ function eligible(a,b,actors,round,ability,weapon,terrain){
 function perform(a,b,actors,round,ability,weapon,ctx){
  const s=kitStrength(a),record=(x,type,extra={})=>ctx.record(a,x,type,{ability:ability.id,...extra});
  if(ability.type==="strike"){
-  const actual=ctx.intercept(a,b,a.arenaMap?Math.min(arenaAttackRange(weapon)-1,ability.range??weapon.range):ability.range??weapon.range);
+  const reach=a.arenaMap&&ability.arenaReach!==undefined?ability.arenaReach-1:a.arenaMap?
+   Math.min(arenaAttackRange(weapon)-1,ability.range??weapon.range):ability.range??weapon.range;
+  const actual=ctx.intercept(a,b,reach);
+  if(ability.arenaReach!==undefined&&(!kitStrikeReach(a,actual,ability,weapon)||
+   ability.fireRing&&kitSplashTargets(a,actual,actors,ability,weapon).length===0))return false;
   if(actual!==b)ctx.record(actual,a,"intercept",{protected:b.id,ability:ability.id});
   let clean=false,hit=0;
-  resolveStrike(a,actual,{active:{...weapon,range:ability.range??weapon.range,recovery:ability.recovery??weapon.recovery,damageScale:ability.scale*(ability.basic?1:s),guardPierce:ability.guardPierce===true,familiar:ability.familiar===true},bow:weapon.move==="shot",distance:Math.min(2,dist(a,actual)),terrain:ctx.terrain,roll:ctx.roll,speedRoll:ctx.speedRoll,
+  resolveStrike(a,actual,{active:{...weapon,range:ability.arenaReach!==undefined?reach:ability.range??weapon.range,recovery:ability.recovery??weapon.recovery,damageScale:ability.scale*(ability.basic?1:s),guardPierce:ability.guardPierce===true,familiar:ability.familiar===true},bow:weapon.move==="shot",distance:Math.min(2,dist(a,actual)),terrain:ctx.terrain,roll:ctx.roll,speedRoll:ctx.speedRoll,
    explainStrikes:ctx.explainStrikes, record:(x,y,t,e={})=>{if(x===a&&y===actual&&["hit","finisher"].includes(t)&&e.damage>0){clean=true;hit=e.damage;}ctx.record(x,y,t,{ability:ability.id,...e});},interruptApproach:x=>{x.approach=0;},onBleed:(x,y)=>{y.bleedSource=x.id;}});
   if(clean&&alive(actual)&&(!ability.effect||classStatusLands(a,actual,weapon.type,ctx.roll))){
    if(ability.effect==="open"){actual.guardOpen=Math.max(actual.guardOpen,2);record(actual,"guard_open");}
@@ -133,7 +146,7 @@ function perform(a,b,actors,round,ability,weapon,ctx){
    const amount=kitHeal(a,a,fraction,round);if(amount)record(a,"heal",{healing:amount,fromDamage:hit});
   }
   if(clean&&(ability.splash||ability.spreadSlow||ability.spreadControl)){
-   const nearby=actors.filter(x=>x!==actual&&alive(x)&&x.side!==a.side&&dist(actual,x)<=1&&(!a.arenaMap?dist(a,x)<=(ability.range??weapon.range)+1:inArenaReach(a.arenaMap,a,x,arenaAttackRange(weapon))&&clearArenaLine(a.arenaMap,actual,x))).slice(0,2);
+   const nearby=kitSplashTargets(a,actual,actors,ability,weapon);
    for(const x of nearby){
     if(ability.splash){
      const raw=hit*combatDamageFactor(a,x,weapon)/combatDamageFactor(a,actual,weapon)*ability.splash*(a.classId==="flameweaver"?1+(B.flameSplash-1)*s:1)*(1-Math.min(80,protection(x,weapon.type))/100)/(1+intactArmourSum(x,"resistance")*.15)*statMagicDamageFactor(x,weapon.type)-flatGuard(x)*.1;
@@ -260,7 +273,7 @@ export function tryKitAction(a,b,actors,round,weapon,ctx){
  const urgent=kit.primary.type==="ally_heal"&&healChoices(a,actors,round,kit.primary).some(x=>ratio(x)<B.healEmergency);
  const priorityHeal=!a.arenaMap&&tankPriorityActor(a)&&[kit.primary,kit.secondary].some((ability,i)=>["ally_heal","group_heal"].includes(ability.type)&&round>=a.kitReady[i?"secondary":"primary"]&&eligible(a,b,actors,round,ability,weapon,ctx.terrain)&&healChoices(a,actors,round,ability)[0]?.role==="tank");
  const primaryTankHeal=priorityHeal&&["ally_heal","group_heal"].includes(kit.primary.type)&&round>=a.kitReady.primary&&eligible(a,b,actors,round,kit.primary,weapon,ctx.terrain)&&healChoices(a,actors,round,kit.primary)[0]?.role==="tank";
- const secondaryFirst=priorityHeal?!primaryTankHeal:!urgent&&(stance==="defensive"||stance==="balanced"&&(kit.secondary.type!=="strike"||kit.secondary.utility));
+ const secondaryFirst=!kit.secondary.readyMelee&&(priorityHeal?!primaryTankHeal:!urgent&&(stance==="defensive"||stance==="balanced"&&(kit.secondary.type!=="strike"||kit.secondary.utility)));
  for(const slot of secondaryFirst?["secondary","primary"]:["primary","secondary"]){
   const ability=kit[slot];if(round<a.kitReady[slot]||!eligible(a,b,actors,round,ability,weapon,ctx.terrain))continue;
   if(!perform(a,b,actors,round,ability,weapon,ctx))continue;
