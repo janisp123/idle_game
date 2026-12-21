@@ -10,7 +10,7 @@ export const NEW_TEAM_FOCUS=TEAM_FOCUS_VERSION;
 export const INSTANT_FIGHT_TIMING=1;
 export const INSTANT_FIGHT_FENCE=4;
 // Writer switch only. Replays, resumed fights and settlement read the snapshot.
-export const INSTANT_FIGHTS_ENABLED=false;
+export const INSTANT_FIGHTS_ENABLED=true;
 export function freezeTeamFocus(version){
   if(version!==TEAM_FOCUS_VERSION)return {};
   return INSTANT_FIGHTS_ENABLED?
