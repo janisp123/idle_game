@@ -8,16 +8,16 @@ import {teamArenaWidth} from "./team-combat.mjs?v=raid-002";
 import {raidUnlocked,towerProgress} from "./endless-tower.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 // Match the manager's visible sample interval. No independent playback timer.
-const RAID_SAMPLE_MS=500;
+const RAID_SAMPLE_MS=500, RAID_MOVE_MS=1000;
 const pct=n=>Math.round(n*100)+"%";
 const time=ms=>{const sec=Math.max(0,Math.ceil(ms/1000));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");};
 const blessingTime=ms=>{const minutes=Math.max(0,Math.ceil(ms/60000));return Math.floor(minutes/60)+"h "+String(minutes%60).padStart(2,"0")+"m";};
 const rewards=d=>"+10% Fighting XP"+(d.bonus.damage?" · +"+pct(d.bonus.damage)+" damage":"")+(d.bonus.defence?" · +"+pct(d.bonus.defence)+" defence":"");
 // The old raid resolver stores single-cell coordinates even for bosses.
-// Leave it unchanged: two display tiles between cell centers give the large
+// Leave it unchanged: two drawing units per logical square give the large
 // token room without covering neighboring 1×1 units.
 export function raidBoardModel(run,result){
- const phases=[],finalRound=result.durationMs/RAID_ROUND_MS;
+ const phases=[],beats=[],finalRound=result.durationMs/RAID_ROUND_MS;
  const formation=[],names={},rounds=[];
  for(const [side,team] of [["player",GROUP_IDS.map(id=>run.frozen.players[id])],["enemy",result.enemies]]){
   team.forEach((unit,i)=>{
@@ -34,12 +34,66 @@ export function raidBoardModel(run,result){
   }));
   return {...event,vitals};
  });
- for(const [round,indices] of rounds.entries())if(indices)phases[round]=raidPhases(events,indices,round===finalRound);
- return {formation,names,rounds,phases,finalRound,events,boardWidth:2*teamArenaWidth(result.terrain,run.frozen.groupCombatRules)+1,
+ for(const [round,indices] of rounds.entries())if(indices){
+  phases[round]=raidPhases(events,indices,round===finalRound);
+  if(round<=finalRound)movementBeats(events,indices,round,beats);
+ }
+ return {formation,names,rounds,phases,beats,gridPitch:2,finalRound,events,boardWidth:2*teamArenaWidth(result.terrain,run.frozen.groupCombatRules)+1,
   boardHeight:2*Math.max(GROUP_IDS.length,result.enemies.length)+1};
 }
-// End indices into the original log. A movement phase includes all steps
-// between impacts, unless the same unit steps again. Keep each step's path.
+// A beat is a group of recorded coordinate changes, independent of impacts.
+// Keep swaps atomic. A second step by the same fighter needs another beat.
+// Do not fill a fallen fighter's square before its knockout is visible.
+function movementBeats(events,indices,round,beats){
+ const batches=[],ready=new Map(),vacated=new Map();
+ for(const i of indices){
+  const before=events[i-1].vitals,moves=[];
+  let slot=0,after=0;
+  for(const [id,p] of Object.entries(events[i].vitals)){
+   const a=before[id];
+   if(a.hp&&!p.hp)vacated.set(cell(a),{slot:batches.length,after:i});
+   if(a.x===p.x&&a.y===p.y)continue;
+   const free=vacated.get(cell(p));
+   slot=Math.max(slot,ready.get(id)??0,free?.slot??0);
+   after=Math.max(after,free?.after??0);
+   moves.push([id,p]);
+  }
+  if(!moves.length)continue;
+  // Later independent steps can join the first beat even after an intercept.
+  const beat=batches[slot]??={after:0,steps:{}};
+  beat.after=Math.max(beat.after,after);
+  for(const [id,p] of moves){
+   beat.steps[id]={x:p.x,y:p.y};
+   ready.set(id,slot+1);
+   vacated.set(cell(before[id]),{slot});
+  }
+ }
+ for(const beat of batches){
+  const start=(round-1)*RAID_ROUND_MS+RAID_SAMPLE_MS;
+  beat.at=Math.max(start,(beats.at(-1)?.at??-RAID_MOVE_MS)+RAID_MOVE_MS);
+  beats.push(beat);
+ }
+}
+const cell=p=>[p.x+p.size/2,p.y+p.size/2].join(",");
+
+// Only the visible raid owns this cursor. A seek restores a snapshot without
+// tweening over skipped squares. A late live paint never squeezes two beats.
+export function raidMotion(model,elapsed,index,previous,now){
+ const seek=!previous||elapsed<previous.elapsed||elapsed-previous.elapsed>RAID_ROUND_MS;
+ let next=seek?0:previous.next,last=seek?-Infinity:previous.last;
+ let lastElapsed=seek?-Infinity:previous.lastElapsed;
+ let coords=seek?model.events[0].vitals:previous.coords;
+ while(next<model.beats.length){
+  const beat=model.beats[next];
+  if(beat.at>elapsed||beat.after>(seek?index:previous.index)||now-last<RAID_MOVE_MS||elapsed-lastElapsed<RAID_MOVE_MS)break;
+  coords={...coords,...beat.steps};
+  next++;
+  if(!seek){last=now;lastElapsed=elapsed;}
+ }
+ return {elapsed,index,next,last,lastElapsed,coords,seek};
+}
+
+// Cue spans index the original event log. They never advance token positions.
 function raidPhases(events,indices,final){
  const ends=[],moving=new Set();
  const cut=i=>{ends.push(i);moving.clear();};
@@ -109,7 +163,7 @@ export function createRaidView(onStart,board){
   b.append(node("strong","Lv "+level+" · "+d.boss.name),node("small","Resists "+d.resistance+" ("+pct(d.resistFraction)+")"),node("small",rewards(d)+" · "+d.coins.toLocaleString()+" coins"));
   b.addEventListener("click",()=>onStart(level));$("raidChoices").append(b);return b;
  });
- let current=null,model=null,previous=null,terrain="";
+ let current=null,model=null,previous=null,motion=null,terrain="";
  return {render(s,unavailable=false){
   const now=s.settledAtMs,run=s.raidRun,buff=activeRaidBuff(s.raidBuff??null,now);
   $("raidBuff").textContent=buff?"Blessing · Lv "+buff.level+" · "+rewards(RAID_CATALOG[buff.level])+" · "+blessingTime(buff.expiresAtMs-now)+" remaining":"No active raid blessing";
@@ -125,14 +179,15 @@ export function createRaidView(onStart,board){
   if(current!==run){
    const r=raidPlaybackResult(run);
    if(!r){board.close();current=null;model=null;$("raidBattle").hidden=true;return;}
-   current=run;previous=null;model=raidBoardModel(run,r);board.open(model);
+   current=run;previous=null;motion=null;model=raidBoardModel(run,r);board.open(model);
    $("raidHeading").textContent="Raid · "+RAID_CATALOG[run.level].boss.name;
    terrain=r.terrain.name+" · Lv "+run.level;
   }
   const combatTime=now-run.startedAtMs-planningMs(run.frozen);
   const elapsed=Math.min(run.durationMs,Math.max(0,combatTime));
   const {index,first}=raidBoardSlice(model,elapsed,previous);
-  const frame=board.draw(index,first),{positions}=frame,boss=positions["enemy:0"];
+  motion=raidMotion(model,elapsed,index,motion,performance.now());
+  const frame=board.draw(index,first,motion),{positions}=frame,boss=positions["enemy:0"];
   $("raidTerrain").textContent=terrain+raidActivity(model,elapsed,frame);
   previous=elapsed;
   const alive=model.formation.filter(unit=>unit.side==="enemy"&&positions[unit.id].hp>0).length;

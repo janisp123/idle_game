@@ -14,15 +14,19 @@ export function arenaReplayFrame(events,requested,identifyMoves=false){
  if(from&&to&&event.healing>0)arrows.push({kind:"heal",from,to,amount:event.healing});
  return {index,event,positions,before,arrows};
 }
-// Only the live raid requests a span. Resolve each arrow against its own
-// snapshot (including intercepts, swaps and self-heals), then paint the
-// recorded end positions for the entire phase in one DOM update.
-export function arenaReplaySpan(events,first,index){
+// Only the live raid requests a span. Preserve event identity and amounts
+// while anchoring effects to the current movement beat.
+export function arenaReplaySpan(events,first,index,motion){
  const frame=arenaReplayFrame(events,index,true),arrows=[];
+ // Raid effects follow the displayed tokens, even between movement beats.
+ const displayed=(id,p)=>motion?{...p,x:motion.coords[id].x,y:motion.coords[id].y}:p;
+ if(motion)frame.positions=Object.fromEntries(Object.entries(frame.positions).map(([id,p])=>[id,displayed(id,p)]));
  for(let i=first;i<=index;i++){
   const step=i===index?frame:arenaReplayFrame(events,i,true);
   for(const arrow of step.arrows){
-   arrows.push({eventIndex:i,actor:step.event.actor,target:step.event.target,...arrow});
+   if(arrow.kind==="move")continue;
+   const {actor,target}=step.event;
+   arrows.push({eventIndex:i,actor,target,...arrow,from:displayed(actor,arrow.from),to:displayed(target,arrow.to)});
   }
  }
  return {...frame,before:events[first-1]?.vitals??frame.before,arrows};
@@ -82,7 +86,7 @@ function drawArrow({kind,from,to,amount,eventIndex,actor,target},prefix,layout){
 let nextBoardId=0;
 export function createArenaBoard(board){
  const prefix="arenaBoardArrow-"+(++nextBoardId),layer=svg("g"),tokens=new Map();
- let fight=null,lastFrame=null,lastQuiet=false;
+ let fight=null,lastFrame=null,lastQuiet=false,lastBeat;
  return {
   open(next){
    fight=next;lastFrame=null;tokens.clear();layer.replaceChildren();
@@ -91,8 +95,10 @@ export function createArenaBoard(board){
     const marker=svg("marker",{id:prefix+"-"+kind,viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:5,markerHeight:5,orient:"auto"});
     marker.append(svg("path",{d:"M0 0L8 4 0 8Z",fill:color}));d.append(marker);
    }
-   for(let y=0;y<fight.boardHeight;y++)for(let x=0;x<fight.boardWidth;x++){
-    tiles.append(svg("rect",{x:x*TILE,y:y*TILE,width:TILE,height:TILE,
+   const pitch=fight.gridPitch??1,pad=(pitch-1)/2;
+   const rows=(fight.boardHeight-2*pad)/pitch,columns=(fight.boardWidth-2*pad)/pitch;
+   for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
+    tiles.append(svg("rect",{x:(x*pitch+pad)*TILE,y:(y*pitch+pad)*TILE,width:TILE*pitch,height:TILE*pitch,
      class:"arena-replay-tile "+((x+y)%2?"dark-tile":"light-tile"),...(fight.arenaMap?{style:tileStyle(arenaTile(fight.arenaMap,x,y))}:{})}));
    }
    for(const fighter of fight.formation){
@@ -123,14 +129,16 @@ export function createArenaBoard(board){
    board.setAttribute("viewBox","0 0 "+fight.boardWidth*TILE+" "+fight.boardHeight*TILE);
    board.replaceChildren(d,tiles,units,layer);
   },
-  draw(requested,first){
+  draw(requested,first,motion){
    if(!fight)return null;
    const quiet=first>requested;
-   if(lastFrame?.index===requested&&quiet===lastQuiet)return lastFrame;
+   if(lastFrame?.index===requested&&quiet===lastQuiet&&motion?.next===lastBeat)return lastFrame;
+   lastBeat=motion?.next;
    lastQuiet=quiet;
-   const frame=first===undefined?arenaReplayFrame(fight.events,requested):arenaReplaySpan(fight.events,first,requested);
+   const frame=first===undefined?arenaReplayFrame(fight.events,requested):arenaReplaySpan(fight.events,first,requested,motion);
    for(const [id,token] of tokens){
     const spot=frame.positions[id],p=center(spot),ko=!spot.hp;
+    if(motion)token.group.style.transition=motion.seek?"none":"";
     token.group.style.transform="translate("+p.x+"px,"+p.y+"px)";
     token.group.setAttribute("class","arena-replay-token"+(ko?" knocked-out":""));
     token.group.style.visibility=ko&&!(frame.before[id]?.hp>0)?"hidden":"visible";

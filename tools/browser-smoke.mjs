@@ -606,13 +606,15 @@ try{
       const tile=board.querySelector(".arena-replay-tile");
       return board.querySelectorAll("[data-team=player][data-size='1']").length===7
         && boss.querySelector("title").textContent.includes("Ironjaw")
-        && size.width>2*tile.getBBox().width && size.height>2*tile.getBBox().height
+        && size.width===118 && size.height===118 && tile.getBBox().width===80 && tile.getBBox().height===80
         && getComputedStyle(room).backgroundImage!=="none"
         && getComputedStyle(tile).fill==="rgb(74, 49, 56)"
+        && getComputedStyle(tile.nextElementSibling).fill==="rgb(55, 40, 49)"
+        && tile.nextElementSibling.getBBox().x-tile.getBBox().x===80
         && document.getElementById("raidBossHealth").textContent.includes("boss HP")
         && document.getElementById("battleFighters").hidden && document.getElementById("arenaRosters").hidden && !document.querySelector(".raid-match")
         && room.getBoundingClientRect().right<=innerWidth+1 && document.documentElement.scrollWidth-innerWidth<=2;
-    })()`),"raid room, 3×3 boss and 1×1 minions replace old cards without overflow");
+    })()`),"raid room, original boss footprint and logical grid replace old cards without overflow");
     const raidSave=await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}))`);
     const raid=raidSave.raidRun;
     const raidRules=await evaluate('(async()=>Boolean((await import("/play/arena-tactics.mjs")).NEW_TEAM_INSTINCTS))()');
@@ -623,6 +625,7 @@ try{
     assert.equal(raid.frozen.arenaTactics,planningDelay?3:4);
     await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+2600}`);
     await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"raid board advances on recorded combat clock");
+    assert.ok(await evaluate(`Array.from(document.querySelectorAll("#arenaLiveBoard [data-action]")).every(el=>["damage","heal"].includes(el.dataset.action))`),"raid effects never show movement arrows");
     await shot("raid-"+width);
     await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+raid.durationMs+500}`);
     await until(()=>evaluate('document.getElementById("raidBattle").hidden && !document.getElementById("battleFighters").hidden && document.getElementById("arenaLiveGrid").dataset.mode==="arena" && !document.querySelector("#arenaLiveBoard [data-boss=raid]")'),"raid settles and releases the board");

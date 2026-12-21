@@ -4,7 +4,7 @@ import {newArenaManager,enterArena} from "../site/play/arena-manager.mjs";
 import {beginRaid,raidResult} from "../site/play/raid-session.mjs";
 import {RAID_ROUND_MS} from "../site/play/raid-rules.mjs";
 import {arenaReplaySpan} from "../site/play/arena-board.mjs";
-import {raidBoardModel,raidBoardFrame,raidBoardSlice} from "../site/play/raid-view.mjs";
+import {raidBoardModel,raidBoardFrame,raidBoardSlice,raidMotion} from "../site/play/raid-view.mjs";
 const now=1800000000000;
 const state=enterArena(newArenaManager(now),now,()=>.5,now).state;
 const {raidRun:run}=beginRaid(state,10,42);
@@ -70,7 +70,7 @@ test("raid movement shares a phase and mixed effects preserve every source, targ
  log("engage",null,null,{round:3});
  const copy=structuredClone(events),board=raidBoardModel(run,{...recorded,events});
  const first=project(board,500,0);
- assert.deepEqual(first.arrows.filter(x=>x.kind==="move").map(x=>x.actor),[a,b]);
+ assert.deepEqual(first.arrows.filter(x=>x.kind==="move"),[]);
  for(const id of [a,b])assert.equal(first.positions[id].x,board.events[0].vitals[id].x+2);
  for(const ticks of [[0,500,1000,1500,2000,2500,3000,3500,4000,4500,4999],[0,3100,4999],[0,2400,5000]]){
   const cues=[];let previous=null,through=-1;
@@ -109,7 +109,7 @@ test("recorded raid cues survive tick sampling, terminal stays on the recorded b
  assert.equal(project(board,run.durationMs).index,r.events.length-1);
 });
 
-test("busy raid rounds draw every 500 ms and keep the last cue before settlement",()=>{
+test("busy raid cues sample every 500 ms and keep the last cue before settlement",()=>{
  const recorded=raidResult(run),events=[structuredClone(recorded.events[0])];
  // Two normal busy rounds separated by silence, then a busy final round.
  for(const round of [2,4,5])for(let i=0;i<12;i++){
@@ -147,14 +147,14 @@ test("busy raid rounds draw every 500 ms and keep the last cue before settlement
  assert.deepEqual(project(reload,20000,21000),project(board,20000));
 });
 
-test("Ironjaw seed 2 round 24 exposes ten distinct samples and carries the last move across reload",()=>{
+test("Ironjaw seed 2 round 24 samples impacts independently of a single group step",()=>{
  const attempt=beginRaid(state,10,2).raidRun;
  const board=raidBoardModel(attempt,raidResult(attempt));
  const start=23*RAID_ROUND_MS;
  const frames=Array.from({length:10},(_,i)=>project(board,start+i*500,start+i*500-500));
  assert.deepEqual(frames.map(f=>f.index),[380,385,387,388,389,392,394,396,397,398]);
- const lastMove=frames.at(-1).arrows.find(a=>a.kind==="move");
- assert.equal(lastMove.eventIndex,398);
+ assert.ok(frames.every(f=>f.arrows.every(a=>a.kind!=="move")));
+ assert.equal(board.beats.filter(b=>b.at>=start&&b.at<start+RAID_ROUND_MS).length,1);
  const resumed=raidBoardModel(structuredClone(attempt),raidResult(attempt));
  const boundary=start+RAID_ROUND_MS;
  const next=project(resumed,boundary);
@@ -162,4 +162,75 @@ test("Ironjaw seed 2 round 24 exposes ten distinct samples and carries the last 
  assert.deepEqual(catchup.arrows,[...frames.at(-1).arrows,...next.arrows]);
  assert.deepEqual(project(resumed,boundary,boundary-500).arrows,next.arrows);
  assert.deepEqual(project(resumed,boundary,boundary).arrows,[]);
+});
+
+test("live Ironjaw steps stay grouped, one square at a time, independently of ordered effects",()=>{
+ for(const seed of [42,2,3]){
+  const attempt=beginRaid(state,10,seed).raidRun;
+  const result=raidResult(attempt),board=raidBoardModel(attempt,result);
+  const pitch=board.gridPitch;
+  assert.equal(pitch,2);
+  const ids=Object.keys(result.events[0].vitals);
+  const paths=()=>Object.fromEntries(ids.map(id=>[id,[]]));
+  const recorded=paths();
+  for(const [i,e] of result.events.entries())if(i)for(const id of ids){
+   const a=result.events[i-1].vitals[id],b=e.vitals[id];
+   if(a.x!==b.x||a.y!==b.y)recorded[id].push([b.x,b.y]);
+  }
+  for(const late of [false,true]){
+   const seen=paths(),cues=[];
+   let motion=null,previous=null,last=-Infinity,quietHits=0,quietHeals=0,grouped=false;
+   for(let t=0;t<attempt.durationMs;t+=500){
+    if(late&&t%5000===500)continue;
+    const {index,first}=raidBoardSlice(board,t,previous);
+    const next=raidMotion(board,t,index,motion,t);
+    const frame=arenaReplaySpan(board.events,first,index,next);
+    const occupied=new Set(),moved=[];
+    for(const id of ids){
+     const p=frame.positions[id],a=motion?.coords[id]??p;
+     const x=(p.x+p.size/2-1.5)/pitch,y=(p.y+p.size/2-1.5)/pitch;
+     assert.ok(Number.isInteger(x)&&Number.isInteger(y));
+     if(p.hp){
+      assert.ok(!occupied.has(x+","+y));occupied.add(x+","+y);
+     }
+     if(a.x!==p.x||a.y!==p.y){
+      assert.equal(Math.max(Math.abs(p.x-a.x),Math.abs(p.y-a.y)),pitch);
+      seen[id].push([x,y]);moved.push(id);
+     }
+    }
+    if(moved.length){
+     assert.ok(t-last>=1000);last=t;
+     grouped||=moved.some(id=>id.startsWith("player"))&&moved.some(id=>id.startsWith("enemy"));
+    }
+    for(const cue of frame.arrows){
+     assert.ok(["damage","heal"].includes(cue.kind));
+     assert.equal(cue.from.x,frame.positions[cue.actor].x);
+     assert.equal(cue.to.y,frame.positions[cue.target].y);
+     if(!moved.length)cue.kind==="damage"?quietHits++:quietHeals++;
+     cues.push(signature(cue));
+    }
+    previous=t;motion=next;
+   }
+   assert.ok(grouped&&quietHits&&quietHeals);
+   assert.deepEqual(seen,recorded);
+   assert.deepEqual(cues,expected(result.events));
+  }
+ }
+});
+
+test("late intercept cannot compress two steps or animate a seek",()=>{
+ const attempt=beginRaid(state,10,2).raidRun,board=raidBoardModel(attempt,raidResult(attempt));
+ const start=36*RAID_ROUND_MS;
+ const at=(t,prev,now)=>raidMotion(board,start+t,raidBoardFrame(board,start+t),prev,now);
+ const base=at(0,null,0),one=at(1000,base,1000),held=at(1500,one,1999),two=at(2000,held,2000);
+ assert.equal(one.next,base.next+1);
+ assert.equal(held.next,one.next);
+ assert.equal(two.next,one.next+1);
+ const id="enemy:3";
+ assert.deepEqual([one.coords[id],two.coords[id]],[{x:5,y:9},{x:7,y:9}]);
+ const seek=at(2000,null,0);
+ assert.ok(seek.seek);
+ assert.deepEqual(seek.coords,two.coords);
+ assert.ok(at(0,two,2500).seek);
+ assert.ok(at(10000,two,10000).seek);
 });
