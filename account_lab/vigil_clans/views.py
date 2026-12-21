@@ -93,8 +93,10 @@ def my_clan(request):
     own = ClanMember.objects.filter(account=request.user).select_related("clan").first()
     if own is None:
         return JsonResponse({"clan": None})
-    return JsonResponse({"clan": {"name": own.clan.name, "level": CLAN_START_LEVEL,
-                                  "rank": clan_wars_rank(own.clan_id)}})
+    clan = {"name": own.clan.name, "level": CLAN_START_LEVEL, "rank": clan_wars_rank(own.clan_id)}
+    if getattr(settings, "VIGIL_WORLD_BOSS_CLAN_XP", False):
+        clan["worldBossXP"] = own.clan.world_boss_xp
+    return JsonResponse({"clan": clan})
 
 
 def public_player_name(member):

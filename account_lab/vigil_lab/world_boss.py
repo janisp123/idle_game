@@ -4,9 +4,10 @@ from datetime import datetime, time, timedelta, timezone
 from secrets import randbits
 
 from django.conf import settings
+from django.apps import apps
 from django.contrib.auth import get_user_model
-from django.db import transaction
-from django.db.models import Sum
+from django.db import connection, transaction
+from django.db.models import F, Sum
 from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.utils.crypto import constant_time_compare
@@ -120,6 +121,7 @@ def replay_attempt(replay_args, replay_status, failure):
 
 def write_v2_attempt(owner, day, utc_now, party, failure):
     """Simulate outside the shared spawn lock; commit only a current result."""
+    clan_xp = getattr(settings, "VIGIL_WORLD_BOSS_CLAN_XP", False) and apps.is_installed("vigil_clans")
     seed = V2_SEED_BIT + randbits(32)
     for _ in range(2):
         # Snapshot HP and the daily receipt together to avoid mixing a
@@ -143,6 +145,14 @@ def write_v2_attempt(owner, day, utc_now, party, failure):
             return failure("boss_attack_budget", 503)
 
         with transaction.atomic():
+            if clan_xp:
+                accounts = get_user_model().objects
+                if connection.features.has_select_for_no_key_update:
+                    accounts = accounts.select_for_update(no_key=True)
+                else:
+                    accounts = accounts.select_for_update()
+                if accounts.filter(pk=owner).values_list("pk", flat=True).first() is None:
+                    return failure("account_session_changed", 409)
             locked = WorldBossSpawn.objects.select_for_update().filter(pk=spawn.pk, slug=SLUG).first()
             if not locked or locked.rules_version != spawn.rules_version:
                 return failure("boss_not_spawned", 409)
@@ -160,6 +170,13 @@ def write_v2_attempt(owner, day, utc_now, party, failure):
                 if not locked.remaining_hp:
                     locked.defeated_at = utc_now
                 locked.save(update_fields=["remaining_hp", "defeated_at"])
+                if clan_xp and attempt.damage > 0:
+                    membership = apps.get_model("vigil_clans", "ClanMember")
+                    clan_id = membership.objects.filter(account_id=owner).values_list("clan_id", flat=True).first()
+                    if clan_id is not None:
+                        apps.get_model("vigil_clans", "Clan").objects.filter(pk=clan_id).update(
+                            world_boss_xp=F("world_boss_xp") + 1,
+                        )
                 return board_response(status(locked, owner, day, attempt), result["board"])
         # Another request may have finished our daily contribution first.
         return replay_attempt(replay_args, replay_status, failure)

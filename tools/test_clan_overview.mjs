@@ -22,3 +22,12 @@ test("top ten only uses the highest gear style with explicit rank text",()=>{
  assert.equal(view.name.textContent,"");
  assert.equal(view.rank.hidden,true);
 });
+test("only present nonnegative World Boss XP is readable in a member's clan panel",()=>{
+ const view={summary:element(),name:element(),level:element(),rank:element(),join:element(),xp:element()};
+ const clan={name:"RealClan",level:1,rank:null};
+ for(const n of [0,2]){renderClanOverview(view,{...clan,worldBossXP:n});
+  assert.equal(view.xp.hidden,false);assert.equal(view.xp.textContent,"World Boss XP: "+n);}
+ for(const n of [undefined,null,-1,"2",1.3]){renderClanOverview(view,{...clan,worldBossXP:n});
+  assert.equal(view.xp.hidden,true);assert.equal(view.xp.textContent,"");}
+ renderClanOverview(view,null);assert.equal(view.xp.textContent,"");
+});
