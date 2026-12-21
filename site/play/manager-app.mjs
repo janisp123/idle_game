@@ -58,7 +58,7 @@ const arenaView=createArenaView(showFighterProgress,showOpponentProgress,battleS
 import {towerProgress,towerAttemptMs} from "./endless-tower.mjs";
 import {createTowerView} from "./tower-view.mjs?v=shared-battle-001";
 const towerView=createTowerView(battleScreen.port("tower"));
-const raidView=createRaidView(level=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:startArenaRaid(s,level,t)),battleScreen.port("raid"));
+const raidView=createRaidView(level=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:startArenaRaid(s,level,t)),battleScreen.port("raid"),now);
 const worldView=setupWorldBoss($("worldBossesPanel"),{
  signedIn:accountLab&&!guestPlay,board:battleScreen.port("world"),back:$("worldBossBack"),heading:$("worldBossFightHeading"),
  canEnter:()=>Boolean(state&&!state.raidRun&&!towerProgress(state).run),onChange:render,getParty:()=>{

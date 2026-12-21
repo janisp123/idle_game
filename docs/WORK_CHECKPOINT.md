@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **2026-12-21 10:32 Riga · VIGIL-RAID-MOTION-750 · IN REVIEW** — `janisp123/idle_game` on `main` at `790d4861d11e30a4221111b42a25e74cfcb0f45e`. Owner requested presentation changes only. cw started `fix/raid-movement-750` at `c1582861e3060c4efff972a901ea457103739651`. [Draft #357](https://github.com/janisp123/idle_game/pull/357) identifies the implementation head containing this checkpoint. The two raid views, display clock, locked bundle and signed-in Updates entry passed [local checks](CHANGELOG.md). PostgreSQL concurrency was skipped locally. Next review the exact head and required checks. Rebuild generated files after any overlapping integration. Release or roll back the signed template and matching game together, then verify both against the release receipt. No deployment yet.
+
 - **2026-12-21, VIGIL-STARTUP-LANTERN-001 — LIVE.** Release run `50749852143` reported `live_verified` for [#355](https://github.com/janisp123/idle_game/pull/355) at `0a5163906ab2301b972f477e414b727264c946ee`, including #352–#354. The follow-up Updates copy is pending separately.
 
 - **2026-12-21, Planning tactics reader baseline:** #352 removed the countdown for new Arena, Tower and personal raid fights. Retain the compatible #351 reader for rollback. Older builds cannot reopen the new clock format.

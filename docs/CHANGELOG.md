@@ -2,7 +2,17 @@
 
 ## 2026-12-21 — VIGIL-RAID-MOTION-750 STARTED (cw)
 
-Owner requested grouped personal raid and World Boss steps at least 750 ms apart per fighter, with independent hit and healing cues. Branch `fix/raid-movement-750` from `790d4861d11e30a4221111b42a25e74cfcb0f45e`. Source review confirmed the shared 180 ms transition, 500 ms personal sample and 140 ms World Boss event schedule. Implementation and browser checks pending. Next separate foreground movement from effects without changing combat, saved clocks, settlement or the attack request.
+Owner requested grouped personal raid and World Boss steps at least 750 ms apart per fighter, with independent hit and healing cues. Branch `fix/raid-movement-750` from `790d4861d11e30a4221111b42a25e74cfcb0f45e`. Source review confirmed the shared 180 ms transition, 500 ms personal sample and 140 ms World Boss event schedule. [Draft #357](https://github.com/janisp123/idle_game/pull/357) started at `c1582861e3060c4efff972a901ea457103739651`.
+
+The two raid views share a foreground display clock. Independent steps start together, a follower waits for a vacated square and a dependent impact waits for arrival. Effects keep their own ordered slots. No changes to the resolver, save format, settlement, daily reward or attack request. The signed-in template includes one 21 December note with the five earlier entries intact.
+
+Local evidence for bundle `861ee9161fb8d1d1` on Node 24 and Chromium 138 with synthetic saves only.
+
+- PASS for 53 focused Node tests including active v1/v2 reload, timing, shared board, original deadlines and repeat settlement. The local Django selection passed 10 tests. One two-device concurrency test requires disposable PostgreSQL and was skipped.
+- PASS for `node tools/browser-smoke.mjs` at 390 and 1440 px. In `python -m django test tools.raid_motion_browser`, Swiftblade event 40 on level 50 seed 42 used its actual intermediate cell. Measured starts were 765.8 ms apart on desktop v1 and 764.2 ms apart on reduced-motion mobile v2. Normal transitions were 180 ms and reduced transitions 0 ms. Queen Ant mobile measured 769.4 ms, with 45 ordered damage and healing cues through a 625 ms stall. One attack POST and zero replay POSTs.
+- Additional local samples matched the base for 16 frozen replays, reloads, payouts and blessings. All 240 personal playback schedules finished their steps and effects before settlement. An initial Queen Ant sample grouped a follower with the fighter vacating its cell. After the fix, 210 server-generated receipts at two sampling rates had no such grouping, occupied-cell overlap or missing effects.
+
+Next check independent review and required checks on the final head. Regenerate the bundle from combined sources if another change lands first. Release and verify the signed-in template with the matching game, or roll both back together. No deployment.
 
 ## 2026-12-21 — VIGIL-UPDATES-001 release notes STARTED (codex)
 

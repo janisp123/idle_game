@@ -1,6 +1,53 @@
+import {movementDependencies,raidPainter} from "./raid-playback.mjs";
 const ENDPOINT="/api/world-boss/";
 const showTime=value=>new Date(value).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 const num=value=>Number(value).toLocaleString();
+
+// The v1 receipt records players in slot order and the Queen last. A live
+// Queen always attacks an adjacent unit or steps toward the nearest one.
+// A missing player may simply have stood still. Never batch across the
+// Queen, a repeated slot, or a gap in the evidence for a movement.
+const EVENT_MS=140;
+function footprint({x,y,size=1}){
+ const cells=[];
+ for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++)cells.push([x+dx,y+dy].join(","));
+ return cells;
+}
+export function worldPlayback({events}){
+ const beats=[],due=[0],contact=new Map(),vacated=new Map();
+ let batch=null,first=0,slot=-1;
+ for(let i=1;i<events.length;i++){
+  const {actor,target,damage,healing,vitals}=events[i],queen=actor==="enemy:0";
+  const current=queen?Infinity:Number(actor?.split(":")[1]);
+  if(!(current>slot))batch=null;
+  const from=events[i-1].vitals?.[actor],to=vitals?.[actor];
+  due[i]=due[i-1]+EVENT_MS;
+  if(from&&to&&Math.abs(from.x-to.x)+Math.abs(from.y-to.y)===1){
+   // A follower cannot join the step that frees its destination. Wait
+   // for the previous occupant's arrival or for its knockout to be shown.
+   const free=footprint(to).map(cell=>vacated.get(cell)).filter(v=>v&&v.actor!==actor);
+   const after=Math.max(contact.get(actor)??0,...free.map(v=>v.index));
+   if(!batch||after>=first){
+    first=i;
+    batch={at:due[i],after,steps:{},origins:{},follows:[]};
+    beats.push(batch);
+   }else{
+    batch.after=Math.max(batch.after,after);
+    due[i]=due[i-1]; // grouped moves need no extra empty cue slots
+   }
+   for(const v of free)if(v.actor)batch.follows.push(v.actor);
+   batch.steps[actor]={x:to.x,y:to.y};
+   batch.origins[actor]=i;
+   for(const cell of footprint(from))vacated.set(cell,{actor,index:i});
+  }
+  if(damage>0||healing>0){contact.set(actor,i);contact.set(target,i);}
+  if(damage>0&&vitals?.[target]?.hp===0)
+   for(const cell of footprint(vitals[target]))vacated.set(cell,{index:i});
+  slot=current;
+  if(queen||!from||!to)batch=null;
+ }
+ return {events,beats,due,needs:movementDependencies(events,beats)};
+}
 
 export function setupWorldBoss(panel,{signedIn,getParty,board,canEnter,onChange,back,heading}){
  const status=panel.querySelector("#worldBossStatus"), attack=panel.querySelector("#worldBossAttack"),
@@ -15,19 +62,25 @@ export function setupWorldBoss(panel,{signedIn,getParty,board,canEnter,onChange,
  function play({board:next,damage}){
   stop();
   showing=true;
-  board.open(next);onChange();board.draw(0);
+  board.open(next);onChange();
+  const model=worldPlayback(next),paint=raidPainter(board,model);
+  paint(0,0);
   const credit=num(damage)+" damage already applied.";
   result.textContent="Replaying your attack. "+credit;
   replay.hidden=false;
   heading.focus({preventScroll:true});
   heading.scrollIntoView({block:"start"});
-  let start,last=0;
+  let start,wanted=0;
   const draw=ts=>{
    if(!showing){stop();return;}
    start??=ts;
-   const i=Math.min(next.events.length-1,Math.floor((ts-start)/140));
-   if(i!==last){board.draw(i);last=i;}
-   if(i<next.events.length-1){frameId=requestAnimationFrame(draw);return;}
+   const elapsed=ts-start;
+   while(wanted+1<model.due.length&&model.due[wanted+1]<=elapsed)wanted++;
+   const {motion}=paint(elapsed,wanted);
+   const i=motion.index;
+   if(i<next.events.length-1||motion.next<model.beats.length){
+    frameId=requestAnimationFrame(draw);return;
+   }
    frameId=0;
    const final=next.events[i].vitals;
    const outcome=final["enemy:0"].hp===0?"Queen Ant defeated.":

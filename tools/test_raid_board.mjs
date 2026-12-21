@@ -1,10 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newArenaManager,enterArena} from "../site/play/arena-manager.mjs";
-import {beginRaid,raidResult} from "../site/play/raid-session.mjs";
+import {newArenaManager,enterArena,readArenaManager,enterArenaWithoutTestClan,settleArenaLive} from "../site/play/arena-manager.mjs";
+import {beginRaid,raidResult,raidAttemptMs} from "../site/play/raid-session.mjs";
 import {RAID_ROUND_MS} from "../site/play/raid-rules.mjs";
 import {arenaReplaySpan} from "../site/play/arena-board.mjs";
 import {raidBoardModel,raidBoardFrame,raidBoardSlice,raidMotion} from "../site/play/raid-view.mjs";
+import {worldPlayback} from "../site/play/world-boss-view.mjs";
+import {resolveRaid} from "../site/play/raid-encounters.mjs";
+import {GROUP_IDS} from "../site/play/battle-group.mjs";
+
 const now=1800000000000;
 const state=enterArena(newArenaManager(now),now,()=>.5,now).state;
 const {raidRun:run}=beginRaid(state,10,42);
@@ -199,7 +203,7 @@ test("live Ironjaw steps stay grouped, one square at a time, independently of or
      }
     }
     if(moved.length){
-     assert.ok(t-last>=1000);last=t;
+     assert.ok(t-last>=1000);last=t; // 500 ms samples round 750 ms up
      grouped||=moved.some(id=>id.startsWith("player"))&&moved.some(id=>id.startsWith("enemy"));
     }
     for(const cue of frame.arrows){
@@ -222,7 +226,7 @@ test("late intercept cannot compress two steps or animate a seek",()=>{
  const attempt=beginRaid(state,10,2).raidRun,board=raidBoardModel(attempt,raidResult(attempt));
  const start=36*RAID_ROUND_MS;
  const at=(t,prev,now)=>raidMotion(board,start+t,raidBoardFrame(board,start+t),prev,now);
- const base=at(0,null,0),one=at(1000,base,1000),held=at(1500,one,1999),two=at(2000,held,2000);
+ const base=at(0,null,0),one=at(1000,base,1000),held=at(1749,one,1749),two=at(1750,held,1750);
  assert.equal(one.next,base.next+1);
  assert.equal(held.next,one.next);
  assert.equal(two.next,one.next+1);
@@ -242,6 +246,8 @@ test("level 50 seed 42 v1 event 40 shows both Swiftblade dash steps before settl
  const dash=result.events[40];
  assert.deepEqual([dash.type,dash.actor,dash.tiles,dash.round],["dash",id,2,3]);
  const board=raidBoardModel(attempt,result),path=[],cues=[],relocations=[];
+ const dashSteps=board.beats.filter(b=>b.origins[id]===40);
+ assert.deepEqual(dashSteps.map(b=>b.at),[10500,11250]);
  let motion=null;
  for(let t=0;t<attempt.durationMs;t+=500){
   const {index,first}=raidBoardSlice(board,t,motion?.elapsed);
@@ -274,5 +280,111 @@ test("level 50 seed 42 v1 event 40 shows both Swiftblade dash steps before settl
  assert.equal(raidBoardFrame(board,attempt.durationMs),result.events.length-1);
  for(const [unit,p] of Object.entries(board.events.at(-1).vitals)){
   assert.deepEqual([motion.coords[unit].x,motion.coords[unit].y],[p.x,p.y]);
+ }
+});
+
+test("Queen Ant receipt groups only independent moves, waits for arrival and drains every delayed effect",()=>{
+ const a="player:0",b="player:1",q="enemy:0";
+ const unit=(x,y,size=1)=>({x,y,hp:100,maxHP:100,size});
+ const events=[{vitals:{[a]:unit(1,1),[b]:unit(1,2),[q]:unit(5,1,3)}}];
+ function emit(actor,target,damage,healing,dx=0){
+  const vitals=structuredClone(events.at(-1).vitals);
+  vitals[actor].x+=dx;
+  events.push({actor,target,damage,healing,vitals});
+ }
+ emit(a,null,0,0,1);emit(b,null,0,0,1);emit(q,null,0,0,-1);
+ emit(a,null,0,0,1);emit(b,q,2,0);emit(q,a,3,0);
+ emit(a,a,0,2);emit(b,q,7,0);emit(q,a,4,0);
+ const model=worldPlayback({events});
+ assert.deepEqual(model.beats.map(m=>Object.keys(m.steps)),[[a,b,q],[a]]);
+ let motion;
+ const seen=[];
+ const draw=(t,wanted)=>{
+  const prior=motion;
+  motion=raidMotion(model,t,wanted,prior,t);
+  const frame=arenaReplaySpan(events,(prior?.index??0)+1,motion.index,motion);
+  seen.push(...frame.arrows.map(signature));
+  return frame.arrows.map(c=>c.eventIndex);
+ };
+ draw(0,0);draw(140,3);
+ assert.deepEqual(draw(420,5),[5]); // unrelated shot during movement cooldown
+ assert.deepEqual(draw(889,9),[]);
+ assert.equal(motion.coords[a].x,2);
+ assert.deepEqual(draw(890,9),[]);
+ assert.equal(motion.coords[a].x,3);
+ assert.deepEqual(draw(1069,9),[]);
+ assert.deepEqual(draw(1070,9),[6,7,8,9]);
+ assert.deepEqual(draw(1071,9),[]);
+ assert.deepEqual(seen,expected(events));
+});
+
+test("Queen Ant followers wait for a vacated cell or a visible knockout",()=>{
+ const a="player:5",b="player:6",q="enemy:0";
+ const unit=y=>({x:4,y,hp:85,size:1});
+ const start={vitals:{[a]:unit(5),[b]:unit(6),[q]:{x:5,y:2,size:3,hp:800}}};
+ const move={actor:a,vitals:{...start.vitals,[a]:unit(4)}};
+ const follow={actor:b,vitals:{...move.vitals,[b]:unit(5)}};
+ const model=worldPlayback({events:[start,move,follow]});
+ assert.deepEqual(model.beats.map(m=>Object.keys(m.steps)),[[a],[b]]);
+ const initial=raidMotion(model,0,0,null,0);
+ const one=raidMotion(model,500,2,initial,500);
+ assert.equal(raidMotion(model,679,2,one,679).coords[b].y,6);
+ assert.equal(raidMotion(model,680,2,one,680).coords[b].y,5);
+ const adjacent={vitals:{...start.vitals,[q]:{...start.vitals[q],y:3}}};
+ const ko={actor:q,target:a,damage:85,vitals:{...adjacent.vitals,[a]:{...unit(5),hp:0}}};
+ const cleared=worldPlayback({events:[adjacent,ko,{actor:b,vitals:{...ko.vitals,[b]:unit(5)}}]});
+ const hit=raidMotion(cleared,500,2,raidMotion(cleared,0,0,null,0),500);
+ assert.equal(hit.coords[b].y,6);
+ assert.equal(raidMotion(cleared,517,2,hit,517).coords[b].y,5);
+});
+
+test("sparse personal damage and healing are not stretched over five seconds",()=>{
+ const r=raidResult(run),vitals=r.events[0].vitals;
+ const events=[r.events[0],{round:1,actor:"enemy:0",target:"player:0",damage:10,vitals},
+  {round:1,actor:"player:4",target:"player:0",healing:5,vitals}];
+ const model=raidBoardModel(run,{...r,events});
+ assert.equal(raidBoardFrame(model,1),1);
+ assert.equal(raidBoardFrame(model,500),2);
+});
+
+test("v1/v2 active reload, delayed foreground movement, every impact and original settlement boundary",()=>{
+ for(const version of [1,2]){
+  const started=beginRaid(state,50,42),r=started.raidRun,f=r.frozen;
+  const result=resolveRaid(GROUP_IDS.map(id=>f.players[id]),r.level,f.seed,f.teamworkLevel,r.buff,
+   r.startedAtMs,f.groupCombatRules,r.clanBonus??null,f.staffEquipment===true,f.classInstincts===true,
+   f.teamInstincts,f.teamFocus,version);
+  const saved={...started,raidRun:{...r,version,durationMs:result.durationMs}};
+  const restored=readArenaManager(JSON.stringify({...saved,settledAtMs:now+1000}));
+  assert.deepEqual(raidResult(restored.raidRun).events,result.events);
+  const model=raidBoardModel(restored.raidRun,result),seen=[],starts={};
+  let previous;
+  for(let t=0;t<result.durationMs;t+=37){
+   if(t%5000>550&&t%5000<1500)continue;
+   const motion=raidMotion(model,t,raidBoardFrame(model,t),previous,t);
+   if(previous&&motion.next>previous.next){
+    for(const id of Object.keys(model.beats[previous.next].steps)){
+     if(id in starts)assert.ok(t-starts[id]>=750);
+     starts[id]=t;
+    }
+   }
+   if(previous&&motion.index>previous.index){
+    const frame=arenaReplaySpan(model.events,previous.index+1,motion.index,motion);
+    seen.push(...frame.arrows.map(signature));
+   }
+   previous=motion;
+  }
+  assert.equal(previous.next,model.beats.length);
+  assert.deepEqual(seen,expected(result.events));
+  const deadline=now+raidAttemptMs(restored.raidRun);
+  const before=settleArenaLive(restored,deadline-1,()=>.5,deadline-1);
+  assert.ok(before.state.raidRun);
+  const finish=settleArenaLive(before.state,deadline,()=>.5,deadline);
+  const away=enterArenaWithoutTestClan(restored,deadline,()=>.5);
+  assert.deepEqual(finish.raidFinished,away.raidFinished);
+  assert.equal(finish.raidFinished.finishedAtMs,deadline);
+  assert.equal(finish.state.coins,away.state.coins);
+  const repeat=enterArenaWithoutTestClan(readArenaManager(JSON.stringify(finish.state)),deadline+1,()=>.5);
+  assert.equal(repeat.raidFinished,undefined);
+  assert.equal(repeat.state.coins,finish.state.coins);
  }
 });

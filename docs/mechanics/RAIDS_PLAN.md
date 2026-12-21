@@ -8,6 +8,10 @@ After [two approaches](../../site/play/raid-rules.mjs), the next eligible [focus
 
 The [resolver](../../site/play/team-combat.mjs) reconstructs these counters from the frozen fight. Version 1 saves retain the original focus order for playback, timing and settlement. Neither version changes the payout contract. Empty rounds keep the last known board until another event occurs. See the [resume tests](../../tools/test_raid_resume.mjs) and [team tests](../../tools/test_team_instincts.mjs).
 
+## Display timing
+
+The [raid display](../../site/play/raid-playback.mjs) spaces successive one-cell movement starts by at least 750 ms per fighter. Independent steps share a frame. The board keeps its 180 ms transition and honors reduced motion. [Personal raids](../../site/play/raid-view.mjs) sample effects every 500 ms within the original five-second rounds. [Queen Ant](../../site/play/world-boss-view.mjs) plays the already settled receipt with 140 ms effect slots. Both retain ordered hits and heals, including multiple effects in a delayed frame. An impact that needs a step waits for arrival. The display never changes the saved duration, settlement or reward. See [timing tests](../../tools/test_raid_board.mjs) and [browser measurements](../../tools/raid_motion_browser.py).
+
 ## Original proposal
 
 Approved by owner 2026-11-27. Baseline 6050f9a9147f4bb6dbd8b5ab220cd9e5f62d8ebf (#206; 181 tests, all seven checks passed). Existing arena and class/attribute rules retained. No extra currencies, mana, manual combat or extra player slots.
