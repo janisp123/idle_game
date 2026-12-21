@@ -2,7 +2,9 @@
 
 ## 2026-12-21 — VIGIL-STARTUP-LANTERN-001 STARTED (codex)
 
-Owner requested a decorative lantern while signed-in offline progress is applied. Branch `ui/signed-in-lantern` from `ba54eb8d5e36e55a3e4252adfcf0ffef4492d738`. Confirmed the existing status, readiness and Retry states. Next add the indicator and verify delayed startup, reduced motion, request counts and exit states in the disposable browser fixture. No change to settlement or access.
+Owner requested a decorative lantern while signed-in offline progress is applied. [Draft #355](https://github.com/janisp123/idle_game/pull/355) on `ui/signed-in-lantern` from `ba54eb8d5e36e55a3e4252adfcf0ffef4492d738`. STARTED at `e677baf`. Added inline artwork to the signed-in template and a CSS glow in the account shell. The existing startup client and game remain unchanged.
+
+Local PASS in both disposable Chromium AccountBrowserCheck journeys. Verified delayed start, reduced motion, ready, guest choice, frame failure, failed restore and Retry. Matched signed-in reloads used eight requests through the held frame and fifteen through readiness on both revisions. No speed claim. Next verify the final head independently and check required CI before integration. The signed account app must include the template and reference the matching shell stylesheet. No deployment.
 
 ## 2026-12-20 — VIGIL-BOSS-PLAY and VIGIL-PLAYABLE-2500 STARTED (cw)
 

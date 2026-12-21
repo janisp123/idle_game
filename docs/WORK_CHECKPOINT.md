@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **2026-12-21, VIGIL-STARTUP-LANTERN-001 — PENDING PR.** [#355](https://github.com/janisp123/idle_game/pull/355) on `ui/signed-in-lantern` adds a decorative progress indicator to the signed-in panel. [Local browser evidence](CHANGELOG.md). Next review the exact head and required checks. Release the account template and matching shell CSS together only after approval. No gameplay or startup logic changes.
+
 - **2026-12-21, Planning tactics reader baseline:** This release keeps the five-second countdown for newly started fights while accepting both save clocks. The separate activation can remove the delay only after the bridge passes protected checks and is verified live. Retain the compatible release for rollback: older builds cannot reopen the new clock format.
 
 - **2026-12-21, raid release safety:** Before exposing new v2 pursuit attempts, publish and verify a release that continues to create v1 attempts and can replay and settle both saved versions. Keep that exact build as the rollback baseline for a later enablement. This source change is not proof of live publication.
