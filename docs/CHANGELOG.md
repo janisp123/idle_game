@@ -1,5 +1,13 @@
 # Changelog and task handoffs
 
+## 2026-12-21 — VIGIL-WORLD-END-001 reader bridge STARTED
+
+Owner requested natural World Boss endings instead of an arbitrary 24-round cutoff. This change only prepares the compatible reader: ordinary production attempts still use the frozen legacy writer. Existing attempts replay from their saved seed, party and starting HP and must match their credited damage. Tagged trials continue beyond 24 rounds using a deterministic engine, with a reason for natural defeat or a genuinely actionless stalemate. Opening a long replay does not hold the shared spawn lock. Work- or size-budget errors are not combat results and cannot consume an attempt.
+
+The new replay format keeps an original keyframe and replaces only changed units; the reader reconstructs every frame and hit/heal in order. Old clients never receive the compact format. The guarded write path is disabled by default; after v2 activation this deployed bridge is the oldest rollback target. Do not activate v2 until the compatible release is independently verified, browser and PostgreSQL checks pass and the World Boss balance decision is settled.
+
+Local synthetic evidence: seed 0 with tank, three healers, two ranged and support at 1,720 boss HP credits 1,719 under the old rules and finishes the boss beyond round 24 under the new rules. Reader review matched 208 legacy traces; compact decoding preserves every cue. In three seeds at the full 80,025 HP, healer-heavy parties could defeat the boss alone. The sampled maximum was 22,451 events, 2,917,983 compact JSON bytes and about 2.22 seconds on a disposable computer; this is not a production resource guarantee. No new schema, player save or economy rules activated.
+
 ## 2026-12-21 — VIGIL-DEFEAT-VISUAL-001 STARTED
 
 Owner reported that defeated fighters remained visible for several moves and requested a short fall with blood. Started from protected #357 merge `bd91dd38a2b115cfa79a2d1db28dad706f8cbfe2`. Positive HP to zero hides the ordinary token. A separate one-shot, 360 ms animation survives a held frame; reduced motion uses a short static mark. Quiet reconstruction and long gaps do not replay old defeats. No combat, settlement, reward or World Boss request changes.

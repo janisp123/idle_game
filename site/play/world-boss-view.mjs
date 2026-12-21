@@ -16,6 +16,25 @@ function footprint({x,y,size=1}){
  for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++)cells.push([x+dx,y+dy].join(","));
  return cells;
 }
+export function readWorldReplay(board){
+ if(board.encoding===undefined)return board; // Historical full snapshots.
+ if(board.encoding!=="vitals-delta-1"||!["boss_defeated","party_defeated","stalemate"].includes(board.outcome)||
+  !Array.isArray(board.events)||
+  board.events.length<1||board.events.length>24000||!Array.isArray(board.formation)||
+  board.formation.length<2||board.formation.length>8)throw Error("Unknown World Boss replay");
+ const ids=new Set(board.formation.map(f=>f.id));
+ if(ids.size!==board.formation.length)throw Error("Invalid World Boss formation");
+ let vitals={};
+ const events=board.events.map((event,index)=>{
+  if(!event.vitals||typeof event.vitals!=="object"||Array.isArray(event.vitals)||
+   Object.keys(event.vitals).some(id=>!ids.has(id))||(index===0&&Object.keys(event.vitals).length!==ids.size))
+   throw Error("Invalid World Boss replay snapshot");
+  vitals={...vitals,...event.vitals};
+  return {...event,vitals};
+ });
+ return {...board,events};
+}
+
 export function worldPlayback({events}){
  const beats=[],due=[0],contact=new Map(),vacated=new Map();
  let phaseBeats=[],slot=-1,phase=1,at=0;
@@ -64,7 +83,12 @@ export function setupWorldBoss(panel,{signedIn,getParty,board,canEnter,onChange,
  heading.after(result);
  let info=null,busy=false,frameId=0,fight=null,showing=false,attacking=false;
  function stop(){if(frameId)cancelAnimationFrame(frameId);frameId=0;}
- function play({board:next,damage}){
+ function play({board:record,damage}){
+  let next;
+  try{next=readWorldReplay(record);}catch{
+   note.textContent="Your attack was credited, but its replay could not be loaded.";
+   onChange();return;
+  }
   stop();
   showing=true;
   board.open(next);onChange();
@@ -93,8 +117,9 @@ export function setupWorldBoss(panel,{signedIn,getParty,board,canEnter,onChange,
    if(complete)return;
    complete=true;
    const final=next.events[i].vitals;
-   const outcome=final["enemy:0"].hp===0?"Queen Ant defeated.":
-    next.formation.some(f=>f.side==="player"&&final[f.id].hp>0)?"The 24-round limit was reached.":"Your team was defeated.";
+   const outcomes={boss_defeated:"Queen Ant defeated.",party_defeated:"Your team was defeated.",stalemate:"Neither side could continue."};
+   const outcome=outcomes[next.outcome]??(final["enemy:0"].hp===0?"Queen Ant defeated.":
+    next.formation.some(f=>f.side==="player"&&final[f.id].hp>0)?"The 24-round limit was reached.":"Your team was defeated.");
    result.textContent="Replay complete. "+outcome+" "+credit;
   };
   frameId=requestAnimationFrame(draw);
@@ -156,11 +181,15 @@ export function setupWorldBoss(panel,{signedIn,getParty,board,canEnter,onChange,
   busy=true;attacking=true;attack.disabled=true;onChange();
   let confirmed;
   try{
-   const r=await fetch(ENDPOINT,{method:"POST",signal:globalThis.AbortSignal?.timeout?.(15000),headers:{"Content-Type":"application/json","X-CSRFToken":info.csrf},
+   const r=await fetch(ENDPOINT,{method:"POST",signal:globalThis.AbortSignal?.timeout?.(15000),headers:{"Content-Type":"application/json","X-CSRFToken":info.csrf,"X-Vigil-World-Replay":"vitals-delta-1"},
     body:JSON.stringify({context:info.context,spawn:info.spawn,party})});
    const data=await r.json();
    if(r.ok)confirmed=data;
    else if(data.error==="save_your_team_first"){note.textContent="Save your team to your account, then retry.";}
+   else if(data.error==="boss_replay_unavailable"){note.textContent="This credited attack’s replay is temporarily unavailable.";}
+   else if(data.error==="boss_refresh_required"){note.textContent="Refresh the game to use the current World Boss rules. No new attempt was used.";}
+   else if(data.error==="boss_attack_budget"){note.textContent="This fight could not be completed. No attempt was used.";}
+   else if(data.error==="boss_hp_changed_retry"){await refresh();note.textContent="The boss’s HP changed. Try attacking again.";}
    else if(data.error==="boss_defeated"){await refresh();}
    else throw Error();
   }catch{unavailable("Attack not confirmed. Close and reopen World Bosses to check your attempt.");}

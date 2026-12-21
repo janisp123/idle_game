@@ -10,6 +10,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 - **VIGIL-DEFEAT-VISUAL-001 — STARTED.** Arena, personal raid and World Boss: hide the defeated token at zero HP and play one short fall and blood effect for each newly displayed defeat. Do not retain a body while the replay frame is held. Thinner raid arrows and smaller signed numbers leave the fight visible. Tower, battle timing, saved state and rewards are unchanged. Keep the dated Updates entry in the matching signed release.
 
+- **VIGIL-WORLD-END-001 — STARTED.** Prepare the backward-compatible World Boss replay reader. Natural-ending writes stay disabled until live reader verification, concurrent and browser acceptance, and the decision about healer-heavy teams soloing the shared boss. No changes to personal raids or Arena.
+
 - **VIGIL-RAID-MOTION-750 — IN REVIEW · 2026-12-21.** [Draft #357](https://github.com/janisp123/idle_game/pull/357) groups personal raid and World Boss actions on the Arena display clock, with a 750 ms step minimum per fighter. Next verify the reviewed head, required checks and matching signed account-app release including the Updates note. [Evidence](CHANGELOG.md). **Requested by** Owner. **Added by** cw.
 
 - **VIGIL-UPDATES-001 — PENDING PR · 2026-12-21.** [#348](https://github.com/janisp123/idle_game/pull/348) added the signed-in Updates dialog. [#356](https://github.com/janisp123/idle_game/pull/356) adds the 21 December notes. Next verify review, required checks and signed release readback. See the [release checklist](WORK_CHECKPOINT.md). **Requested by:** Owner. **Added and implemented by:** Codex.

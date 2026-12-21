@@ -1,9 +1,21 @@
-"""Version 1 Queen Ant: bounded, deterministic raid-only combat."""
+"""Deterministic Queen Ant combat. Legacy seeds keep their frozen replay."""
+from itertools import count
+from json import dumps
 from random import Random
+from time import monotonic
 
 BOSS_ID = "enemy:0"
 WIDTH, HEIGHT = 10, 7
-MAX_ROUNDS = 24
+MAX_ROUNDS = 24  # Legacy attempts only.
+V2_SEED_BIT = 1 << 32
+V2_EVENT_BUDGET = 24_000
+V2_SECONDS = 3.0
+V2_REPLAY_BYTES = 4 * 1024 * 1024
+
+
+class CombatBudgetExceeded(RuntimeError):
+    """An operational refusal, not a combat result or daily attempt."""
+
 FIRST_MAX_HP = 80_025  # Fifty times reference median of 1,600.5.
 # Health, attack, range, active role action. All alpha stats ignore gear and XP.
 PROFILES = {
@@ -54,7 +66,11 @@ def attack(party, seed, hp, max_hp=FIRST_MAX_HP):
     party = raid_party(party)
     if type(hp) is not int or type(max_hp) is not int or not 0 < hp <= max_hp:
         raise ValueError("invalid_boss_hp")
-    rng = Random(seed)
+    if type(seed) is not int or not 0 <= seed < 2 * V2_SEED_BIT:
+        raise ValueError("unknown_attempt_seed")
+    v2 = seed >= V2_SEED_BIT
+    rng = Random(seed % V2_SEED_BIT)
+    started = monotonic() if v2 else None
     player_ids = [f"player:{i}" for i in range(len(party))]
     roles = dict(zip(player_ids, party))
     units = {id_: unit(2, y + (HEIGHT-len(party))//2, PROFILES[role][0])
@@ -64,14 +80,25 @@ def attack(party, seed, hp, max_hp=FIRST_MAX_HP):
                  for id_, role in roles.items()] + [{"id": BOSS_ID, "side": "enemy", "size": 3}]
     names = {id_: f"Fighter {i+1} · {role.title()}" for i, (id_, role) in enumerate(roles.items())}
     names[BOSS_ID] = "Queen Ant"
-    events = []
+    events, last_vitals = [], {}
 
     def frame(actor=None, target=None, damage=0, healing=0):
-        events.append({"actor": actor, "target": target, "damage": damage, "healing": healing,
-                       "vitals": {key: value.copy() for key, value in units.items()}})
+        if v2 and len(events) >= V2_EVENT_BUDGET:
+            raise CombatBudgetExceeded("event budget")
+        # A v2 record retains every cue and all changed unit values. The first
+        # record is a full keyframe, so unchanged units can be shared.
+        vitals = {key: value.copy() for key, value in units.items()
+                  if not v2 or last_vitals.get(key) != value}
+        if v2:
+            last_vitals.update(vitals)
+        events.append({"actor": actor, "target": target, "damage": damage, "healing": healing, "vitals": vitals})
 
     frame()
-    for _ in range(MAX_ROUNDS):
+    outcome = None
+    for _ in count() if v2 else range(MAX_ROUNDS):
+        if v2 and monotonic() - started > V2_SECONDS:
+            raise CombatBudgetExceeded("elapsed budget")
+        before = len(events)
         live = [i for i in player_ids if units[i]["hp"]]
         if not live or not boss["hp"]:
             break
@@ -108,5 +135,15 @@ def attack(party, seed, hp, max_hp=FIRST_MAX_HP):
                 if move(units, BOSS_ID, units[i]):
                     frame(BOSS_ID)
                     break
-    return {"damage": hp - boss["hp"], "board": {"boardWidth": WIDTH, "boardHeight": HEIGHT,
-                                                  "formation": formation, "names": names, "events": events}}
+        # No movement, hits, or heals means state and RNG are unchanged:
+        # another round cannot do anything. Healing exchanges are not no-ops.
+        if v2 and len(events) == before:
+            outcome = "stalemate"
+            break
+    board = {"boardWidth": WIDTH, "boardHeight": HEIGHT, "formation": formation, "names": names, "events": events}
+    if v2:
+        board.update(encoding="vitals-delta-1",
+                     outcome=outcome or ("boss_defeated" if not boss["hp"] else "party_defeated"))
+        if len(dumps(board, separators=(",", ":"), ensure_ascii=True)) > V2_REPLAY_BYTES:
+            raise CombatBudgetExceeded("replay bytes")
+    return {"damage": hp - boss["hp"], "board": board}

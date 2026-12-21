@@ -29,3 +29,33 @@ class WorldBossCombatTest(TestCase):
         result = attack(["ranged"], 12, 1)
         self.assertEqual(result["damage"], 1)
         self.assertEqual(result["board"]["events"][-1]["vitals"][BOSS_ID]["hp"], 0)
+
+    def test_tagged_version_continues_after_original_round_limit(self):
+        party = ["tank", "healer", "healer", "healer", "ranged", "ranged", "support"]
+        legacy = attack(party, 0, 1720, FIRST_MAX_HP)
+        self.assertEqual(legacy["damage"], 1719)
+        self.assertEqual(len(legacy["board"]["events"]), 162)
+        self.assertNotIn("outcome", legacy["board"])
+        current = attack(party, 1 << 32, 1720, FIRST_MAX_HP)
+        self.assertEqual((current["damage"], current["board"]["outcome"]), (1720, "boss_defeated"))
+        self.assertEqual(current["board"]["encoding"], "vitals-delta-1")
+        events, expanded, vitals = current["board"]["events"], [], {}
+        for record in events:
+            vitals = {**vitals, **record["vitals"]}
+            expanded.append({**record, "vitals": vitals})
+        self.assertEqual(expanded[:162], legacy["board"]["events"])
+        self.assertEqual(len(expanded), 166)
+        self.assertEqual(vitals[BOSS_ID]["hp"], 0)
+
+    def test_new_work_guard_never_returns_partial_credit_or_limits_legacy(self):
+        from unittest.mock import patch
+        from .world_boss_combat import CombatBudgetExceeded
+
+        with patch("vigil_lab.world_boss_combat.V2_EVENT_BUDGET", 10):
+            with self.assertRaises(CombatBudgetExceeded):
+                attack(["tank", "healer", "ranged"], 1 << 32, FIRST_MAX_HP)
+            self.assertGreater(attack(["tank", "healer", "ranged"], 0, FIRST_MAX_HP)["damage"], 0)
+
+    def test_unknown_seed_version_is_not_replayed_as_legacy(self):
+        with self.assertRaises(ValueError):
+            attack(["ranged"], 1 << 33, 1)

@@ -377,6 +377,15 @@ from vigil_lab.models import PlayerSave, WorldBossSpawn
 @override_settings(VIGIL_WORLD_BOSS=True)
 class QueenAntMobileCheck(LiveServerTestCase):
     def test_mobile_attack_uses_real_csrf_and_draws_the_shared_boss(self):
+        self.check_mobile_attack(version2=False)
+
+    def test_mobile_reconstructs_compact_world_boss_replay(self):
+        from unittest.mock import patch
+
+        with patch("vigil_lab.world_boss.V2_WRITE_ENABLED", True):
+            self.check_mobile_attack(version2=True)
+
+    def check_mobile_attack(self, *, version2):
         user = account("queen-mobile@example.test")
         WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=200, remaining_hp=200)
         self.client.force_login(user)
@@ -399,7 +408,16 @@ class QueenAntMobileCheck(LiveServerTestCase):
                 expect(game.locator("#worldBossStatus")).to_contain_text("200 / 200 shared HP")
                 button = game.get_by_role("button", name="Attack Queen Ant")
                 expect(button).to_be_enabled()
-                button.click()
+                with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/world-boss/")) as receipt:
+                    button.click()
+                response = receipt.value
+                self.assertEqual(response.status, 200)
+                payload = response.json()["board"]
+                if version2:
+                    self.assertEqual(payload["encoding"], "vitals-delta-1")
+                    self.assertIn(payload["outcome"], ("boss_defeated", "party_defeated", "stalemate"))
+                else:
+                    self.assertNotIn("encoding", payload)
                 expect(game.get_by_role("img", name="Queen Ant battle board")).to_be_visible()
                 expect(game.locator(".arena-card svg.arena-board")).to_have_count(1)
                 expect(game.locator("#worldBossesPanel svg.arena-board")).to_have_count(0)
@@ -418,6 +436,8 @@ class QueenAntMobileCheck(LiveServerTestCase):
                 expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "world")
                 expect(game.locator("#arenaLiveBoard")).to_contain_text("Queen Ant")
                 expect(game.locator("#worldBossFightStatus")).to_contain_text("Replay complete", timeout=10000)
+                if version2:
+                    expect(game.locator("#worldBossFightStatus")).not_to_contain_text("24-round")
                 expect(button).to_be_disabled()
                 self.assertTrue(game.locator("#worldBossesPanel").evaluate("el => el.scrollWidth <= el.clientWidth"))
             browser.close()
