@@ -92,18 +92,21 @@ function drawArrow({kind,from,to,amount,eventIndex,actor,target},prefix,layout){
  }
  return group;
 }
-const DEATH_MS=360;
-function deathEffect(id,index,spot){
- const p=center(spot),size=spot.size??1;
+const DEATH_MS=5000;
+function deathEffect(id,index,spot,name){
+ const p=center(spot),size=spot.size??1,ally=id.startsWith("player:"),
+  side=ally?"#b2d8fa":"#ffd0bd",slot=(ally?"Y":"E")+(Number(id.split(":")[1])+1);
  const marker=svg("g",{"data-death-fighter":id,"data-death-event":index,transform:"translate("+p.x+" "+p.y+")"});
  const effect=svg("g",{transform:"scale("+Math.min(size,2)+")"});
  const trace=svg("g",{class:"arena-death-trace"});
- trace.append(svg("ellipse",{cx:1,cy:7,rx:14,ry:4,fill:"#5b171e"}),
+ trace.append(svg("ellipse",{cx:1,cy:7,rx:17,ry:7,fill:"#5b171e",stroke:"#a3424a","stroke-width":1}),
   svg("path",{d:"M-19 6l4-3 3 2-1 3zM15 5l5 2-1 2-4-1zM-2 12l4 1-2 2-4-1z",fill:"#94303a"}));
  const fall=svg("g",{class:"arena-death-fall"});
- fall.append(svg("path",{d:"M-10 7L-8-4-3-7H4L9-4 11 7 3 11H-3Z",fill:"#2a1e22",stroke:"#b17b62","stroke-width":1.5}),
-  svg("circle",{cy:-10,r:4,fill:"#372a2b",stroke:"#b17b62","stroke-width":1.5}));
- effect.append(trace,fall);marker.append(effect);return marker;
+ fall.append(svg("path",{d:"M-10 7L-8-4-3-7H4L9-4 11 7 3 11H-3Z",fill:ally?"#285279":"#703b33",stroke:side,"stroke-width":1.5}),
+  svg("circle",{cy:-10,r:4,fill:"#372a2b",stroke:side,"stroke-width":1.5}));
+ const title=svg("title"),label=svg("text",{x:0,y:-11,fill:side,class:"arena-death-label","data-death-label":""});
+ title.textContent=name;label.textContent=slot;
+ effect.append(trace,fall,label);marker.append(title,effect);return marker;
 }
 let nextBoardId=0;
 export function createArenaBoard(board,clock=()=>performance.now()){
@@ -158,7 +161,7 @@ export function createArenaBoard(board,clock=()=>performance.now()){
     tokens.set(fighter.id,{group,title,hp,role});units.append(group);
    }
    board.setAttribute("viewBox","0 0 "+fight.boardWidth*TILE+" "+fight.boardHeight*TILE);
-   board.replaceChildren(d,tiles,units,layer,deathLayer);
+   board.replaceChildren(d,tiles,deathLayer,units,layer);
   },
   draw(requested,first,motion,playing=false){
    if(!fight)return null;
@@ -195,7 +198,7 @@ export function createArenaBoard(board,clock=()=>performance.now()){
       const key=i+":"+id,spot=frame.positions[id];
       if(!(prior?.[id]?.hp>0)||p.hp!==0||spot?.hp!==0||seenDeaths.has(key))continue;
       seenDeaths.add(key);
-      const effect=deathEffect(id,i,spot);deathLayer.append(effect);
+      const effect=deathEffect(id,i,spot,fight.names[id]??id);deathLayer.append(effect);
       deathTimers.set(effect,setTimeout(()=>{effect.remove();deathTimers.delete(effect);},DEATH_MS));
      }
     };
