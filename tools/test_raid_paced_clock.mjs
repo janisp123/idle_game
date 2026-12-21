@@ -13,7 +13,7 @@ const now=1800000000000,rand=()=>.5;
 const state=enterArenaWithoutTestClan(newArenaManager(now),now,rand).state;
 const input={...state,coins:4321};
 const simulate=(seed)=>{
- const {raidRun:old}=beginRaid(input,10,seed);
+ const {raidRun:old}=beginRaid(input,10,seed,undefined,1);
  const reference=raidResult(old);
  const clock=raidTimeline(reference,true);
  const fast={...old,version:RAID_PACED_ATTEMPT_VERSION,durationMs:clock.durationMs};
@@ -23,7 +23,7 @@ const simulate=(seed)=>{
 test("paced Ironjaw skips empty time without changing one seeded combat event",()=>{
  for(const seed of [2,42]){
   const {old,fast,reference,clock}=simulate(seed);
-  assert.equal(old.version,1); // Reader-only release.
+  assert.equal(old.version,1); // Explicit historical fixture.
   assert.equal(validRaidVersion(fast.version),false);
   assert.equal(validRaidRun(fast),true);
   assert.ok(fast.durationMs<old.durationMs/2,"at least half the old padded clock removed");
@@ -165,4 +165,15 @@ test("paced raid persists and settles exactly once; legacy reader rejects even a
   assert.equal(legacy.validRaidRun({...fast,durationMs:old.durationMs}),false);
   assert.equal(old.durationMs%RAID_ROUND_MS,0);
  }
+});
+
+test("new attempts write the faster clock without retagging an existing fight",()=>{
+ const saved=beginRaid(input,10,42,undefined,1);
+ const live=beginRaid(input,10,42);
+ assert.equal(live.raidRun.version,RAID_PACED_ATTEMPT_VERSION);
+ assert.equal(saved.raidRun.version,1);
+ assert.deepEqual(live.raidRun.frozen,saved.raidRun.frozen);
+ assert.deepEqual(readArenaManager(JSON.stringify(saved)).raidRun,saved.raidRun);
+ assert.deepEqual(raidResult(live.raidRun).events,raidResult(saved.raidRun).events);
+ assert.ok(live.raidRun.durationMs<saved.raidRun.durationMs/2);
 });

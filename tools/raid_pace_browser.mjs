@@ -6,7 +6,7 @@ async () => {
   "raid-playback","arena-manager","raid-session"
  ].map(name=>import("./"+name+".mjs")));
  const t=1800000000000;
- const {raidRun:run}=session.beginRaid(manager.enterArena(manager.newArenaManager(t),t,()=>.5,t).state,10,2);
+ const {raidRun:run}=session.beginRaid(manager.enterArena(manager.newArenaManager(t),t,()=>.5,t).state,10,2,undefined,1);
  const result=session.raidResult(run);
  const host=document.createElement("section");
  host.style.cssText="position:fixed;inset:0;background:#191415;z-index:99";

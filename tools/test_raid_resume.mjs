@@ -6,7 +6,7 @@ import {RAID_ROUND_MS,RAID_MAX_ROUNDS} from "../site/play/raid-rules.mjs";
 const now=1800000000000,rand=()=>.5;
 const state=enterArenaWithoutTestClan(newArenaManager(now),now,rand).state;
 const start={...state,coins:4321};
-const {raidRun}=beginRaid(start,10,42);
+const {raidRun}=beginRaid(start,10,42,undefined,1);
 const altered=structuredClone(raidRun);
 altered.durationMs+= (altered.durationMs===RAID_MAX_ROUNDS*RAID_ROUND_MS?-1:1)*RAID_ROUND_MS;
 const reload=()=>readArenaManager(JSON.stringify({...start,raidRun:altered}));

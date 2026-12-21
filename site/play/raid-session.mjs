@@ -8,8 +8,8 @@ import {ARENA_SAMPLE_MS} from "./arena-display.mjs";
 import {startGroupSession,validGroupSession} from "./battle-group-timeline.mjs?v=raid-001";
 import {GROUP_IDS} from "./battle-group.mjs?v=group-001";
 import {clanBonuses,validClanCombat} from "./alpha-clan.mjs";
-// Reader bridge: keep v1 writes until v3 is verified readable in production.
-const NEW_RAID_ATTEMPT_VERSION=1;
+// Verify the paced reader live before deploying this writer.
+const NEW_RAID_ATTEMPT_VERSION=RAID_PACED_ATTEMPT_VERSION;
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 export const raidAttemptMs=run=>run.durationMs+planningMs(run.frozen);
 const validDuration=(version,duration)=>count(duration)&&(version===RAID_PACED_ATTEMPT_VERSION?
@@ -36,11 +36,12 @@ export function raidResult(run){
  if(!result)throw new RangeError("Raid duration does not match frozen combat");
  return result;
 }
-export function beginRaid(s,level,seed=s.settledAtMs>>>0,teamFocus=NEW_TEAM_FOCUS){
+export function beginRaid(s,level,seed=s.settledAtMs>>>0,teamFocus=NEW_TEAM_FOCUS,attemptVersion=NEW_RAID_ATTEMPT_VERSION){
+ if(attemptVersion!==1&&attemptVersion!==RAID_PACED_ATTEMPT_VERSION)throw new RangeError("Unsupported personal raid writer version");
  if(!s.arenaOnly||s.raidRun||Object.values(s.battleGroup).some(m=>m.recruitment?.active===false))throw new RangeError("Cannot begin raid");
  const d=raidDefinition(level),frozen=startGroupSession(s.battleGroup,{difficulty:d.grade,str:1,dex:1,end:1,skill:s.skills.fighting.level},s.teamwork.level,seed,{rules:5,classInstincts:true,teamInstincts:NEW_TEAM_INSTINCTS,teamFocus});
- const buff=s.raidBuff??null,clanBonus=s.alphaClan?clanBonuses(s.alphaClan).combat:null,result=resolveAttempt(NEW_RAID_ATTEMPT_VERSION,GROUP_IDS.map(id=>frozen.players[id]),level,seed,s.teamwork.level,buff,s.settledAtMs,frozen.groupCombatRules,clanBonus,frozen.staffEquipment===true,frozen.classInstincts===true,frozen.teamInstincts,frozen.teamFocus);
- const raidRun={version:NEW_RAID_ATTEMPT_VERSION,level,startedAtMs:s.settledAtMs,durationMs:result.durationMs,buff,frozen,...(clanBonus?{clanBonus}:{})};
+ const buff=s.raidBuff??null,clanBonus=s.alphaClan?clanBonuses(s.alphaClan).combat:null,result=resolveAttempt(attemptVersion,GROUP_IDS.map(id=>frozen.players[id]),level,seed,s.teamwork.level,buff,s.settledAtMs,frozen.groupCombatRules,clanBonus,frozen.staffEquipment===true,frozen.classInstincts===true,frozen.teamInstincts,frozen.teamFocus);
+ const raidRun={version:attemptVersion,level,startedAtMs:s.settledAtMs,durationMs:result.durationMs,buff,frozen,...(clanBonus?{clanBonus}:{})};
  if(!validRaidRun(raidRun))throw new RangeError("Invalid raid start");
  cachedKey=JSON.stringify([raidRun.version,level,raidRun.startedAtMs,buff,frozen,clanBonus]);cachedResult=result;
  return {...s,raidRun};

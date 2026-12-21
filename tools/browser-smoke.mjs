@@ -667,7 +667,12 @@ try{
     const raid=raidSave.raidRun;
     const raidRules=await evaluate('(async()=>Boolean((await import("/play/arena-tactics.mjs")).NEW_TEAM_INSTINCTS))()');
     assert.equal(raid.frozen.teamInstincts,raidRules?1:undefined);
-    assert.equal(raid.version,1);
+    assert.equal(raid.version,3);
+    const legacyRaidDuration=await evaluate(`(async()=>{const {raidResult}=await import("/play/raid-session.mjs");
+      const run=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).raidRun;
+      return raidResult(run).rounds*5000;})()`);
+    assert.ok(raid.durationMs<legacyRaidDuration,"new personal raid uses a shorter authoritative clock");
+    assert.ok(await evaluate('document.getElementById("raidTimer").textContent.includes("remaining") && !document.getElementById("raidTimer").textContent.includes("until limit")'));
     assert.equal(raid.frozen.teamFocus,1);
     assert.equal(raid.frozen.fightTiming,planningDelay?undefined:1);
     assert.equal(raid.frozen.arenaTactics,planningDelay?3:4);

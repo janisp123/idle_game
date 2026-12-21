@@ -8,7 +8,7 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 - **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. [PR #347](https://github.com/janisp123/idle_game/pull/347) tracks the single game download, raid pursuit and boss playback fixes. Check its release receipt before selecting work. [PR #345](https://github.com/janisp123/idle_game/pull/345) tracks public file revalidation. Long offline returns must still preserve exact progress. The owner revised the target to 5 seconds or less to usable controls on 2026-12-21 (the task ID remains for continuity); do not delay independent gameplay releases for this target. The last comparable one-day, seven-character result (6.56 seconds) does not meet it.
 
-- **VIGIL-BASE-CLASS-KITS — ACTIVATION CANDIDATE.** Three role-fitting replacements, no added debuffs; keep saved Arena fights unchanged. Activate only after a verified compatible release. [Checkpoint](WORK_CHECKPOINT.md).
+- **VIGIL-PERSONAL-RAID-CLOCK — ACTIVATION CANDIDATE.** New personal raids should use paced action waves rather than a fixed five-second wait per round. Keep legacy resumes exact and only activate after the compatible reader is live. [Checkpoint](WORK_CHECKPOINT.md).
 
 - **VIGIL-DEFEAT-VISUAL-001 — LIVE.** [#361 signed release](https://github.com/janisp123/server-infrastructure/actions/runs/50789147585/job/156735023631) verified five-second labelled bodies and blood in Arena, personal raids and World Boss. Combat is unchanged.
 
@@ -25,6 +25,10 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 3. **VIGIL-CLAN-INACTIVITY-001 — TODO, not enabled.** The clan setting exists; automated seven-day inactivity cleanup has not been enabled on the VPS. The current clan directory, member lists, and applications do not depend on it. Do not treat the setting as an active cleanup job. **Added by:** Owner. **Implemented by:** Timer not deployed.
 
 - **Arena readability — HOLD, draft only.** [PR #334](https://github.com/janisp123/idle_game/pull/334) is open and GitHub reports it cannot merge against current `main`. Do not select or merge this stale candidate automatically. If separately resumed, reconcile with current Arena code and recheck the new head before proposing integration.
+
+### Recently delivered
+
+- **VIGIL-BASE-CLASS-KITS:** [#364 verified live](https://github.com/janisp123/server-infrastructure/actions/runs/50800458039/job/156773302184), with unchanged saved encounters and no added debuffs.
 
 ### Separate maintenance
 
