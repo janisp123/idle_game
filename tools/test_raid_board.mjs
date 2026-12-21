@@ -1,3 +1,4 @@
+import "./test_raid_paced_clock.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newArenaManager,enterArena,readArenaManager,enterArenaWithoutTestClan,settleArenaLive} from "../site/play/arena-manager.mjs";
