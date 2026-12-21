@@ -2,7 +2,7 @@
 
 ## Personal raid pursuit and frozen attempts
 
-[New attempts](../../site/play/raid-session.mjs) use personal raid version 2. This version is separate from group combat rule 5. A team-focus fighter on **either side**, except a healer, counts each turn that reaches the out-of-range approach step without a taunt. An approach counts even when terrain or another fighter prevents a step. Changing targets does not clear the count.
+[New attempts](../../site/play/raid-session.mjs) currently default to personal raid version 1 while a rollback-compatible release is established. The game still replays and settles saved version 2 attempts with their original rules, independently of group combat rule 5. The pursuit changes below apply to version 2. A team-focus fighter on **either side**, except a healer, counts each turn that reaches the out-of-range approach step without a taunt. An approach counts even when terrain or another fighter prevents a step. Changing targets does not clear the count.
 
 After [two approaches](../../site/play/raid-rules.mjs), the next eligible [focus choice](../../site/play/team-focus.mjs) ranks reachable foes by the shortest route to a legal attack. Ties use the original focus priorities. A live taunt still takes precedence and disrupted focus still falls back to normal targeting. The counter resets when the actor chooses a target it can strike with its active weapon and recovery is zero. It need not land a hit. Movement, range, cooldowns and the round limit still apply.
 

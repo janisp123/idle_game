@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **2026-12-21, raid release safety:** Before exposing new v2 pursuit attempts, publish and verify a release that continues to create v1 attempts and can replay and settle both saved versions. Keep that exact build as the rollback baseline for a later enablement. This source change is not proof of live publication.
+
 - **2026-12-20, VIGIL-BOSS-PLAY and VIGIL-PLAYABLE-2500** — [PR #347](https://github.com/janisp123/idle_game/pull/347) follows the deployed #346. Check its tested head and release receipt before resuming. Keep the v1 and v2 personal raid readers together. Source and bundle must move together. See [measurements and rebuild instructions](CHANGELOG.md). Current Queen Ant movement and the long-return budget are separate.
 
 - **2026-12-20, VIGIL-PLAYABLE-2500** — [PR #346](https://github.com/janisp123/idle_game/pull/346) tracks the reviewed startup increment and release evidence. Source comparison matched the original replays and payouts. See [measurements](CHANGELOG.md) for the open long-return budget. Reuse verified steps and check the current production revision before resuming. No change to account code or save formats.
