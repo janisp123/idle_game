@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-21 — VIGIL-RAID-MOTION-750 STARTED (cw)
+
+Owner requested grouped personal raid and World Boss steps at least 750 ms apart per fighter, with independent hit and healing cues. Branch `fix/raid-movement-750` from `790d4861d11e30a4221111b42a25e74cfcb0f45e`. Source review confirmed the shared 180 ms transition, 500 ms personal sample and 140 ms World Boss event schedule. Implementation and browser checks pending. Next separate foreground movement from effects without changing combat, saved clocks, settlement or the attack request.
+
 ## 2026-12-21 — VIGIL-UPDATES-001 release notes STARTED (codex)
 
 Owner requested dated notes for the shipped lantern, raid movement and effects, and planning countdown removal. [#356](https://github.com/janisp123/idle_game/pull/356) on `docs/signed-in-update-notes` from `0a5163906ab2301b972f477e414b727264c946ee`. STARTED at `5dab5d9`. Added three 21 December entries above the two existing notes and recorded the release rule in the checkpoint.
