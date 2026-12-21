@@ -7,6 +7,8 @@ import {GROUP_IDS} from "./battle-group.mjs?v=group-001";
 import {teamArenaWidth} from "./team-combat.mjs?v=raid-002";
 import {raidUnlocked,towerProgress} from "./endless-tower.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
+// Match the manager's visible sample interval. No independent playback timer.
+const RAID_SAMPLE_MS=500;
 const pct=n=>Math.round(n*100)+"%";
 const time=ms=>{const sec=Math.max(0,Math.ceil(ms/1000));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");};
 const blessingTime=ms=>{const minutes=Math.max(0,Math.ceil(ms/60000));return Math.floor(minutes/60)+"h "+String(minutes%60).padStart(2,"0")+"m";};
@@ -15,7 +17,7 @@ const rewards=d=>"+10% Fighting XP"+(d.bonus.damage?" · +"+pct(d.bonus.damage)+
 // Leave it unchanged: two display tiles between cell centers give the large
 // token room without covering neighboring 1×1 units.
 export function raidBoardModel(run,result){
- const phases=[];
+ const phases=[],finalRound=result.durationMs/RAID_ROUND_MS;
  const formation=[],names={},rounds=[];
  for(const [side,team] of [["player",GROUP_IDS.map(id=>run.frozen.players[id])],["enemy",result.enemies]]){
   team.forEach((unit,i)=>{
@@ -32,13 +34,13 @@ export function raidBoardModel(run,result){
   }));
   return {...event,vitals};
  });
- for(const [round,indices] of rounds.entries())if(indices)phases[round]=raidPhases(events,indices);
- return {formation,names,rounds,phases,events,boardWidth:2*teamArenaWidth(result.terrain,run.frozen.groupCombatRules)+1,
+ for(const [round,indices] of rounds.entries())if(indices)phases[round]=raidPhases(events,indices,round===finalRound);
+ return {formation,names,rounds,phases,finalRound,events,boardWidth:2*teamArenaWidth(result.terrain,run.frozen.groupCombatRules)+1,
   boardHeight:2*Math.max(GROUP_IDS.length,result.enemies.length)+1};
 }
 // End indices into the original log. A movement phase includes all steps
 // between impacts, unless the same unit steps again. Keep each step's path.
-function raidPhases(events,indices){
+function raidPhases(events,indices,final){
  const ends=[],moving=new Set();
  const cut=i=>{ends.push(i);moving.clear();};
  for(const i of indices){
@@ -54,9 +56,10 @@ function raidPhases(events,indices){
  const last=indices.at(-1);
  if(moving.size||!ends.length)cut(last);
  else ends[ends.length-1]=last; // trailing status records
- // At least two ordinary 500 ms UI ticks per phase. On busy rounds
- // combine adjacent spans, retaining every intervening event in order.
- const count=Math.min(ends.length,Math.max(1,Math.floor(RAID_ROUND_MS/1000)));
+ // Live rounds can catch up on the next tick. Settlement closes the board,
+ // so leave one sample in reserve for the last real round only.
+ const slots=Math.floor(RAID_ROUND_MS/RAID_SAMPLE_MS)-(final?1:0);
+ const count=Math.min(ends.length,Math.max(1,slots));
  return Array.from({length:count},(_,i)=>ends[Math.ceil((i+1)*ends.length/count)-1]);
 }
 export function raidBoardFrame(board,elapsed){
@@ -70,8 +73,12 @@ export function raidBoardFrame(board,elapsed){
    if(board.rounds[i]?.length)return board.rounds[i].at(-1);
   return 0;
  }
- const within=(elapsed%RAID_ROUND_MS)/RAID_ROUND_MS;
- return frames[Math.floor(within*frames.length)];
+ // Leave sparse rounds at their original offsets. Busy final rounds
+ // must reach their last span even if the last visible tick is skipped.
+ const busyFinal=round===board.finalRound&&frames.length*2*RAID_SAMPLE_MS>RAID_ROUND_MS;
+ const windowMs=busyFinal?RAID_ROUND_MS-RAID_SAMPLE_MS:RAID_ROUND_MS;
+ const slot=Math.floor((elapsed%RAID_ROUND_MS)*frames.length/windowMs);
+ return frames[Math.min(slot,frames.length-1)];
 }
 // A seek reconstructs just the destination span. A late live tick also
 // includes skipped spans, without replaying the previously painted event.
@@ -80,9 +87,9 @@ export function raidBoardSlice(board,elapsed,previous){
  const phases=board.phases[round];
  const slot=phases?.indexOf(index)??-1;
  let first=slot<0?index+1:slot?phases[slot-1]+1:board.rounds[round][0];
- if(Number.isFinite(previous)&&elapsed>previous&&elapsed-previous<=RAID_ROUND_MS){
+ if(Number.isFinite(previous)&&elapsed>=previous&&elapsed-previous<=RAID_ROUND_MS){
   const painted=raidBoardFrame(board,previous);
-  if(painted<index)first=Math.min(first,painted+1);
+  first=painted+1;
  }
  return {index,first};
 }

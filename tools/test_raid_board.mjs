@@ -108,3 +108,58 @@ test("recorded raid cues survive tick sampling, terminal stays on the recorded b
  assert.deepEqual(cues,expected(r.events));
  assert.equal(project(board,run.durationMs).index,r.events.length-1);
 });
+
+test("busy raid rounds draw every 500 ms and keep the last cue before settlement",()=>{
+ const recorded=raidResult(run),events=[structuredClone(recorded.events[0])];
+ // Two normal busy rounds separated by silence, then a busy final round.
+ for(const round of [2,4,5])for(let i=0;i<12;i++){
+  const vitals=structuredClone(events.at(-1).vitals);
+  const actor="player:"+i%2;
+  if(i%3===0)vitals[actor].x+=i<6?1:-1;
+  events.push({round,type:"hit",actor,target:"enemy:0",damage:i+1,vitals});
+ }
+ events.push({round:6,type:"victory",vitals:events.at(-1).vitals});
+ const board=raidBoardModel(run,{...recorded,rounds:5,durationMs:25000,events});
+ const regular=Array.from({length:50},(_,i)=>i*500);
+ const collect=ticks=>{
+  const cues=[];let previous=null;
+  for(const t of ticks){
+   const f=project(board,t,previous);
+   previous=t;
+   cues.push(...f.arrows.map(signature));
+  }
+  return cues;
+ };
+ const all=arenaReplaySpan(board.events,1,events.length-2).arrows.map(signature);
+ assert.deepEqual(collect(regular),all);
+ // Lose the last sample into silence, into another busy round, and at exit.
+ for(const skip of [9500,19500,24500]){
+  assert.deepEqual(collect(regular.filter(t=>t!==skip)),all,"missed tick "+skip);
+ }
+ assert.equal(new Set(regular.slice(10,20).map(t=>raidBoardFrame(board,t))).size,10);
+ assert.equal(raidBoardFrame(board,24000),events.length-2);
+ assert.equal(raidBoardFrame(board,25000),events.length-1);
+ assert.deepEqual(project(board,10500).arrows,[]);
+ assert.deepEqual(project(board,20000,20000).arrows,[]);
+ const reload=structuredClone(board);
+ assert.deepEqual(project(reload,20000,19000),project(board,20000,19000));
+ assert.deepEqual(project(reload,20000,5000),project(board,20000));
+ assert.deepEqual(project(reload,20000,21000),project(board,20000));
+});
+
+test("Ironjaw seed 2 round 24 exposes ten distinct samples and carries the last move across reload",()=>{
+ const attempt=beginRaid(state,10,2).raidRun;
+ const board=raidBoardModel(attempt,raidResult(attempt));
+ const start=23*RAID_ROUND_MS;
+ const frames=Array.from({length:10},(_,i)=>project(board,start+i*500,start+i*500-500));
+ assert.deepEqual(frames.map(f=>f.index),[380,385,387,388,389,392,394,396,397,398]);
+ const lastMove=frames.at(-1).arrows.find(a=>a.kind==="move");
+ assert.equal(lastMove.eventIndex,398);
+ const resumed=raidBoardModel(structuredClone(attempt),raidResult(attempt));
+ const boundary=start+RAID_ROUND_MS;
+ const next=project(resumed,boundary);
+ const catchup=project(resumed,boundary,boundary-1000);
+ assert.deepEqual(catchup.arrows,[...frames.at(-1).arrows,...next.arrows]);
+ assert.deepEqual(project(resumed,boundary,boundary-500).arrows,next.arrows);
+ assert.deepEqual(project(resumed,boundary,boundary).arrows,[]);
+});
