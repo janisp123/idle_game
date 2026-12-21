@@ -20,8 +20,8 @@ from .world_boss_combat import V2_SEED_BIT, CombatBudgetExceeded, attack, raid_p
 VIEW_PATH = "/api/world-boss/"
 SLUG = "queen-ant-alpha-1"
 COINS = 500
-# Deploy and verify the compatible reader before this can be enabled.
-V2_WRITE_ENABLED = False
+# Rollback requires the verified #359 reader, which understands both seed versions.
+V2_WRITE_ENABLED = True
 V2_REPLAY_CLIENT = "vitals-delta-1"
 
 
@@ -122,13 +122,18 @@ def write_v2_attempt(owner, day, utc_now, party, failure):
     """Simulate outside the shared spawn lock; commit only a current result."""
     seed = V2_SEED_BIT + randbits(32)
     for _ in range(2):
-        spawn = WorldBossSpawn.objects.filter(slug=SLUG).first()
-        if not spawn or spawn.rules_version != 1:
-            return failure("boss_not_spawned", 409)
-        existing = WorldBossAttempt.objects.filter(spawn=spawn, account_id=owner, day=day).first()
+        # Snapshot HP and the daily receipt together to avoid mixing a
+        # concurrent winner's replay with the boss's pre-kill HP.
+        with transaction.atomic():
+            spawn = WorldBossSpawn.objects.select_for_update().filter(slug=SLUG).first()
+            if not spawn or spawn.rules_version != 1:
+                return failure("boss_not_spawned", 409)
+            existing = WorldBossAttempt.objects.filter(spawn=spawn, account_id=owner, day=day).first()
+            if existing:
+                replay_args = existing.party, existing.seed, existing.starting_hp, spawn.max_hp
+                replay_status = status(spawn, owner, day, existing)
         if existing:
-            return replay_attempt((existing.party, existing.seed, existing.starting_hp, spawn.max_hp),
-                                  status(spawn, owner, day, existing), failure)
+            return replay_attempt(replay_args, replay_status, failure)
         start_hp, max_hp = spawn.remaining_hp, spawn.max_hp
         if not start_hp:
             return failure("boss_defeated", 409)

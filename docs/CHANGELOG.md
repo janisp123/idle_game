@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-21 — VIGIL-WORLD-END-001 activation candidate (cw)
+
+The shared Queen Ant candidate enables natural endings for compatible clients. The v2 path takes the spawn and daily receipt under one short lock and runs combat and replay outside it; the legacy path is unchanged. The deterministic two-client regression covers a victory receipt with stale 791 HP and checks 0 HP, one attempt and one reward. The round-30 and signed-in Chromium fixtures passed during preparation. Final PostgreSQL and browser acceptance remain release checks. See the [verified reader and rollback floor](WORK_CHECKPOINT.md).
+
 ## 2026-12-21 — VIGIL-WORLD-END-001 reader bridge STARTED
 
 Owner requested natural World Boss endings instead of an arbitrary 24-round cutoff. This change only prepares the compatible reader: ordinary production attempts still use the frozen legacy writer. Existing attempts replay from their saved seed, party and starting HP and must match their credited damage. Tagged trials continue beyond 24 rounds using a deterministic engine, with a reason for natural defeat or a genuinely actionless stalemate. Opening a long replay does not hold the shared spawn lock. Work- or size-budget errors are not combat results and cannot consume an attempt.
