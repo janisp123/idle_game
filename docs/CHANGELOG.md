@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-21 — VIGIL-STARTUP-LANTERN-001 STARTED (codex)
+
+Owner requested a decorative lantern while signed-in offline progress is applied. Branch `ui/signed-in-lantern` from `ba54eb8d5e36e55a3e4252adfcf0ffef4492d738`. Confirmed the existing status, readiness and Retry states. Next add the indicator and verify delayed startup, reduced motion, request counts and exit states in the disposable browser fixture. No change to settlement or access.
+
 ## 2026-12-20 — VIGIL-BOSS-PLAY and VIGIL-PLAYABLE-2500 STARTED (cw)
 
 Owner requested fixes for boss pursuit, fight playback, World Boss feedback and slow starts. Branch `fix/boss-combat-startup` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. The 2500 ms target remains open. Next compare deterministic encounters and startup against the released game. Keep already started encounters, rewards, saved data and all release protections intact. Stage any server-side work separately.
