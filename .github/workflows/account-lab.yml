@@ -4,6 +4,8 @@ on:
     paths:
       - account_lab/**
       - tools/vigil_account_ui_check.py
+      - tools/vigil_loading_budget.py
+      - tools/loading-budget-fixture.mjs
       - site/play/**
       - .github/workflows/account-lab.yml
 permissions:
@@ -27,6 +29,12 @@ jobs:
       - run: python -m django test vigil_lab
       - run: python -m playwright install --with-deps chromium --only-shell
       - run: python -m django test tools.vigil_account_ui_check
+      - name: Measure and assert the signed cold mobile loading budget
+        if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'perf/signed-startup-budget'
+        run: |
+          node --version
+          git rev-parse HEAD^{tree}
+          python -m django test tools.vigil_loading_budget --noinput
   postgres-lab:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
