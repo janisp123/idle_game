@@ -1,5 +1,9 @@
 // RAID-001: provisional encounter and reward tuning. No dependencies on saves.
-export const RAID_RULES_VERSION=1;
+// Keep both decoders available even if new attempts are rolled back to v1.
+export const RAID_PURSUIT_VERSION=2;
+export const RAID_RULES_VERSION=RAID_PURSUIT_VERSION;
+export const validRaidVersion=version=>version===1||version===RAID_PURSUIT_VERSION;
+export const RAID_FOCUS_APPROACHES=2;
 export const RAID_BUFF_MS=24*60*60*1000;
 export const RAID_ROUND_MS=5000;
 export const RAID_MAX_ROUNDS=120;

@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **2026-12-20, VIGIL-BOSS-PLAY and VIGIL-PLAYABLE-2500** — [PR #347](https://github.com/janisp123/idle_game/pull/347) follows the deployed #346. Check its tested head and release receipt before resuming. Keep the v1 and v2 personal raid readers together. Source and bundle must move together. See [measurements and rebuild instructions](CHANGELOG.md). Current Queen Ant movement and the long-return budget are separate.
+
 - **2026-12-20, VIGIL-PLAYABLE-2500** — [PR #346](https://github.com/janisp123/idle_game/pull/346) tracks the reviewed startup increment and release evidence. Source comparison matched the original replays and payouts. See [measurements](CHANGELOG.md) for the open long-return budget. Reuse verified steps and check the current production revision before resuming. No change to account code or save formats.
 
 - **2026-12-11, VIGIL-STARTUP-LOADING-001 (LIVE):** [PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Signed-in controls stay inactive until the save is restored and the game is ready. Online combat starts after reveal; offline progress and rewards remain on the existing path. Five disposable browser journeys passed. Public health, the exact account app and game release, and startup code were independently verified at 13:03 Riga. No database migration or live timing benchmark.
