@@ -13,16 +13,14 @@ import {chooseTeamFocus,TEAM_FOCUS_VERSION} from "./team-focus.mjs";
 import {validCombatAttributes,statAttack,statInitiative} from "./stat-combat.mjs";
 import {validClanCombat} from "./alpha-clan.mjs";
 import {RAID_PURSUIT_VERSION,RAID_FOCUS_APPROACHES,validRaidVersion,RAID_MAX_ROUNDS,RAID_MONSTER_BALANCE,raidDefinition} from "./raid-rules.mjs";
-import {ARENA_TACTICS_VERSION,TEAM_INSTINCTS_VERSION,arenaAttackRange,arenaTile,solidArenaTile,inArenaReach,arenaTargetValue,arenaHealPriority,arenaTauntTargets,backlineThreat,instinctTauntTargets,instinctThreat,shelterValue,guardValue} from "./arena-tactics.mjs";
+import {ARENA_TACTICS_VERSION,TEAM_INSTINCTS_VERSION,arenaZoneDamageFactor,arenaAttackRange,arenaTile,solidArenaTile,inArenaReach,arenaTargetValue,arenaHealPriority,arenaTauntTargets,backlineThreat,instinctTauntTargets,instinctThreat,shelterValue,guardValue} from "./arena-tactics.mjs";
 const alive=a=>a.hp>0;
 const canStrike=(a,b,range,at=a)=>a.arenaMap?inArenaReach(a.arenaMap,at,b,range+1):distance(at,b)<=range;
 const gap=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const distance=(a,b)=>Math.max(0,gap(a,b)-1);
 const classProfile=Symbol(),focusPower=Symbol(),initiativeBase=Symbol();
 const activeWeapon=a=>{if(a[classProfile])return a[classProfile];const w=(a.classId&&classWeapon(a))||(a.loadout==="bow"&&(!a.arrows||!a.weapon.hp)?WEAPONS.dagger:WEAPONS[a.loadout]);if(a.arenaMap){
-  const reach=a.arenaMap.layoutRevision===1&&w.ranged?
-    a.arenaMap.id==="dense_forest"?2:["ranged","mage","summoner"].includes(a.role)?
-      ({open_field:5,marshland:4}[a.arenaMap.id]):undefined:undefined;
+  const reach=a.arenaMap.layoutRevision===1&&a.arenaMap.id==="dense_forest"&&w.ranged?2:undefined;
   return {...w,...(reach===undefined?{}:{arenaReach:reach}),range:(reach??arenaAttackRange(w))-1};
 }return geometryActor(a)&&a.engagementRange>w.range&&w.ranged?{...w,range:a.engagementRange}:w;};
 const bowActive=a=>geometryActor(a)?activeWeapon(a).move==="shot":activeWeapon(a)===WEAPONS.bow;
@@ -409,6 +407,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
     for(const a of team){
       if(!layout)a.x+=shift;
       a.arenaMap=arenaMap;
+      if(layoutRevision===1)a.arenaZoneDamage=arenaZoneDamageFactor(terrain.id,a.role);
       // Class weapon definitions and base stats stay fixed throughout a
       // bout. Keep wear, buffs, control effects and mobility dynamic.
       if(search&&a.classId){
@@ -561,10 +560,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       if(silenced(a)&&active.type==="magic"){record(a,null,"silenced");continue;}
       const actual=intercept(a,target,actors,round,chance[target.side],decision);
       if(actual!==target)record(actual,a,"intercept",{protected:target.id});
-      const rangedTerrain=arenaMap?.layoutRevision===1&&["open_field","narrow_bridge","marshland"].includes(arenaMap.id);
-      const shot=gap(a,actual),arenaDamageScale=rangedTerrain&&active.ranged&&["ranged","mage","summoner"].includes(a.role)?
-        shot<=1?.90:shot===2?1:shot===3?1.15:1.30:1;
-      resolveStrike(a,actual,{active,bow,distance:Math.min(2,distance(a,actual)),terrain,roll,speedRoll,record,explainStrikes:ctx.explainStrikes,arenaDamageScale,
+      resolveStrike(a,actual,{active,bow,distance:Math.min(2,distance(a,actual)),terrain,roll,speedRoll,record,explainStrikes:ctx.explainStrikes,
         interruptApproach:b=>{b.approach=0;},onBleed:(source,b)=>{b.bleedSource=source.id;}});
     }
     if(buffTimeline){buffTimeline.push(partySupportReadout(actors));enemyBuffTimeline.push(partySupportReadout(actors,"enemy"));}

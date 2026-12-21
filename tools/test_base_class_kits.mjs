@@ -184,7 +184,7 @@ test("the rollback reader keeps terrain for a frozen Arena fight without activat
  }
 });
 
-import {arenaTile,solidArenaTile} from "../site/play/arena-tactics.mjs";
+import {arenaTile,solidArenaTile,arenaZoneDamageFactor} from "../site/play/arena-tactics.mjs";
 import {resolveTeamBattle} from "../site/play/team-combat.mjs";
 const arena=id=>GROUP_ARENAS.find(x=>x.id===id);
 const layoutRoster=Object.values(groupSnapshots(initialBattleGroup(),{str:141,dex:141,end:129,skill:52,difficulty:7},10));
@@ -216,5 +216,15 @@ test("seven-fighter teams spawn distinctly on open tiles for the trial layouts",
    assert.equal(related.arenaMap.height,4);
    assert.ok(!related.events.some(e=>e.tactic==="maintain_range"));
   }
+ }
+});
+
+test("only matching damage roles get the same flat bonus in the six specialized zones",()=>{
+ const ranged=["open_field","narrow_bridge","marshland"];
+ const melee=["ruined_streets","gatehouse_chamber","dense_forest"];
+ const roles=["ranged","mage","summoner","melee","tank","support","healer"];
+ for(const id of [...ranged,...melee,"grand_hall","walled_courtyard"]){
+  const wanted=ranged.includes(id)?roles.slice(0,3):melee.includes(id)?["melee"]:[];
+  for(const role of roles) assert.equal(arenaZoneDamageFactor(id,role),wanted.includes(role)?1.15:1,id+"/"+role);
  }
 });

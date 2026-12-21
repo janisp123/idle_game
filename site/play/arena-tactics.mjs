@@ -4,6 +4,12 @@ export const ARENA_LAYOUT_REVISION=1;
 export const ARENA_LAYOUT_FENCE=13;
 // Reader only: do not mark new fights until this build is the verified rollback floor.
 export const NEW_ARENA_LAYOUT=undefined;
+const rangedZones=new Set(["open_field","narrow_bridge","marshland"]);
+const meleeZones=new Set(["ruined_streets","gatehouse_chamber","dense_forest"]);
+const rangedRoles=new Set(["ranged","mage","summoner"]);
+export const arenaZoneDamageFactor=(id,role)=>
+ rangedZones.has(id)&&rangedRoles.has(role)||meleeZones.has(id)&&role==="melee"?1.15:1;
+
 
 export const arenaGap=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export const arenaAttackRange=weapon=>weapon.arenaReach??(weapon.ranged?3:1);

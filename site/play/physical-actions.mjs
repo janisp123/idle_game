@@ -118,7 +118,7 @@ export function vitals(target) {
 
 
 // Shared physical strike. Geometry and turn policy belong to the caller.
-export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,speedRoll,record,interruptApproach,onBleed=()=>{},explainStrikes=false,arenaDamageScale=1}){
+export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,speedRoll,record,interruptApproach,onBleed=()=>{},explainStrikes=false}){
   const attack = actor.counter && actor.shield.hp > 0 ? BASH : active;
   const kit=kitStrikeModifiers(actor,target,attack,distance);
   const counter = actor.counter;
@@ -188,9 +188,8 @@ export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,spe
     if(actor.role==="support")matchup*=COUNTERS.supportAttack;
     if(actor.role==="summoner")matchup*=COUNTERS.summonerAttack;
   }
-  if(attack.ranged)matchup*=arenaDamageScale;
   const attackBuff=partyBuffPower(actor),ward=partyGuardPower(target),weaken=actor.classWeaken??0;
-  const classScale=(attack.damageScale??1)*matchup*kit.impact*(1+attackBuff)*(1-weaken)*(1-ward);
+  const classScale=(attack.damageScale??1)*matchup*kit.impact*(1+attackBuff)*(1-weaken)*(1-ward)*(actor.arenaZoneDamage??1);
   const impact = Math.max(1, Math.round(base * classScale * shotImpact * (vital ? 1+Math.max(0,.65+kit.crit+(equipped?activePiece.critDamage:0)-intactArmourSum(target,"critReduction")) : 1) *
     (block ? blockImpact : parry ? (kit.parryImpact??0.35) : 1) *
     (1 - Math.min(80, materialProtection) / 100) /
