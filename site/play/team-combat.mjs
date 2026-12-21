@@ -386,9 +386,10 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
     gatehouse_chamber:{width:6,height:4,rows:[1,2,0,3],near:2},
     dense_forest:{width:11,height:7,rows:[3,2,4,1,5,0,6],near:1},
   }[terrain.id]):null;
-  const height=layout?.height??Math.max(players.length,enemies.length),
-    width=layout?.width??teamArenaWidth(terrain,rules),roll=seededRandom(seed),speedRoll=seededRandom((seed^0x85ebca6b)>>>0),
+  let height=Math.max(players.length,enemies.length),
+    width=teamArenaWidth(terrain,rules),roll=seededRandom(seed),speedRoll=seededRandom((seed^0x85ebca6b)>>>0),
     initiative=seededRandom((seed^0x9e3779b9)>>>0),decision=seededRandom((seed^0x517cc1b7)>>>0);
+  if(layout){height=layout.height;width=layout.width;}
   const tactical=seededRandom((seed^0x4f7b3241)>>>0);
   const arenaTactics=levels.arenaTactics===ARENA_TACTICS_VERSION;
   const arenaMap=arenaTactics||teamInstincts?{id:terrain.id,width,height,...(layoutRevision===undefined?{}:{layoutRevision})}:null;
