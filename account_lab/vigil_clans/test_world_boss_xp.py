@@ -13,7 +13,9 @@ from vigil_lab.test_world_boss import Accounts
 from vigil_lab.world_boss import VIEW_PATH
 from vigil_lab.world_boss_combat import CombatBudgetExceeded
 
-from .models import Clan, ClanMember
+from vigil_lab.player_names import claim_player_name
+
+from .models import Clan, ClanApplication, ClanMember
 
 
 @override_settings(ROOT_URLCONF="vigil_lab.urls", VIGIL_WORLD_BOSS=True, VIGIL_WORLD_BOSS_CLAN_XP=True)
@@ -122,7 +124,7 @@ class WorldBossClanXPTest(Accounts, TestCase):
 @skipUnless(connection.vendor == "postgresql", "requires disposable PostgreSQL")
 @override_settings(ROOT_URLCONF="vigil_lab.urls", VIGIL_WORLD_BOSS=True, VIGIL_WORLD_BOSS_CLAN_XP=True)
 class WorldBossClanXPPostgresTest(Accounts, TransactionTestCase):
-    def parallel_attempts(self, same_account):
+    def parallel_attempts(self, same_account, starting_xp=0):
         from vigil_lab.world_boss_combat import attack
 
         owner, left = self.make_account(91)
@@ -132,7 +134,7 @@ class WorldBossClanXPPostgresTest(Accounts, TransactionTestCase):
             other = owner
         else:
             other, right = self.make_account(92)
-        clan = Clan.objects.create(name="Concurrent", owner=owner)
+        clan = Clan.objects.create(name="Concurrent", owner=owner, world_boss_xp=starting_xp)
         for account in {owner, other}:
             ClanMember.objects.create(clan=clan, account=account)
         boss = WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=80025, remaining_hp=80025)
@@ -167,9 +169,10 @@ class WorldBossClanXPPostgresTest(Accounts, TransactionTestCase):
         clan.refresh_from_db()
         boss.refresh_from_db()
         attempts = list(WorldBossAttempt.objects.filter(spawn=boss))
-        self.assertEqual(clan.world_boss_xp, 1 if same_account else 2)
-        self.assertEqual(len(attempts), clan.world_boss_xp)
+        self.assertEqual(len(attempts), 1 if same_account else 2)
+        self.assertEqual(clan.world_boss_xp, starting_xp + len(attempts))
         self.assertEqual(boss.remaining_hp, 80025 - sum(row.damage for row in attempts))
+        return clan
 
     def test_membership_leave_serializes_before_clan_credit(self):
         owner, client = self.make_account(93)
@@ -231,3 +234,73 @@ class WorldBossClanXPPostgresTest(Accounts, TransactionTestCase):
 
     def test_two_accounts_do_not_lose_an_increment(self):
         self.parallel_attempts(same_account=False)
+
+
+    @override_settings(
+        ROOT_URLCONF="vigil_lab.clan_lab_urls", VIGIL_CLAN_BARRACKS=True,
+        VIGIL_CLAN_BARRACKS_VERSION="linear-v1", VIGIL_CLAN_BARRACKS_BASE_CAP="10",
+        VIGIL_CLAN_BARRACKS_XP_STEP="10",
+    )
+    def test_two_awards_cross_barracks_threshold_once(self):
+        clan = self.parallel_attempts(False, starting_xp=9)
+        client = Client()
+        client.force_login(clan.owner)
+        summary = client.get("/clans/mine/").json()["clan"]
+        self.assertEqual(
+            (summary["worldBossXP"], summary["level"], summary["barracksLevel"],
+             summary["memberCapacity"], summary["xpToNextLevel"]),
+            (11, 2, 1, 15, 9),
+        )
+
+    @override_settings(
+        ROOT_URLCONF="vigil_lab.clan_lab_urls", VIGIL_CLAN_BARRACKS=True,
+        VIGIL_CLAN_BARRACKS_VERSION="linear-v1", VIGIL_CLAN_BARRACKS_BASE_CAP="10",
+        VIGIL_CLAN_BARRACKS_XP_STEP="10",
+    )
+    def test_last_slot_auto_join_contends_with_manual_approval(self):
+        leader, leader_client = self.make_account(301)
+        applicant, applicant_client = self.make_account(302)
+        candidate, _ = self.make_account(303)
+        claim_player_name(applicant.pk, "LastSlotApplicant")
+        claim_player_name(candidate.pk, "LastSlotCandidate")
+        clan = Clan.objects.create(name="LastSlot", owner=leader, recruitment=Clan.Recruitment.ANY)
+        ClanMember.objects.create(clan=clan, account=leader)
+        for number in range(304, 312):
+            member, _ = self.make_account(number)
+            ClanMember.objects.create(clan=clan, account=member)
+        self.assertEqual(clan.members.count(), 9)
+        application = ClanApplication.objects.create(
+            clan=clan, account=candidate, player_name="LastSlotCandidate",
+        )
+        barrier = Barrier(2, timeout=8)
+
+        def post(client, path, data):
+            def meet_at_clan_lock(execute, sql, params, many, ctx):
+                if 'FROM "vigil_clans_clan"' in sql and "FOR UPDATE" in sql:
+                    barrier.wait()
+                return execute(sql, params, many, ctx)
+
+            try:
+                database = connections["default"]
+                with database.cursor() as cursor:
+                    cursor.execute("SET lock_timeout = '8s'")
+                    cursor.execute("SET statement_timeout = '10s'")
+                with database.execute_wrapper(meet_at_clan_lock):
+                    return client.post(path, data).status_code
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            join = pool.submit(post, applicant_client, f"/clans/{clan.pk}/apply/", {})
+            approve = pool.submit(
+                post, leader_client, f"/clans/{clan.pk}/applications/{application.pk}/",
+                {"decision": "accept"},
+            )
+            self.assertEqual((join.result(timeout=12), approve.result(timeout=12)), (302, 302))
+        self.assertEqual(clan.members.count(), 10)
+        winners = set(clan.members.filter(account__in=[applicant, candidate]).values_list("account_id", flat=True))
+        self.assertEqual(len(winners), 1)
+        self.assertEqual(
+            ClanApplication.objects.filter(pk=application.pk, state=ClanApplication.State.PENDING).exists(),
+            applicant.pk in winners,
+        )

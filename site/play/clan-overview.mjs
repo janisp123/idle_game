@@ -8,6 +8,10 @@ export function renderClanOverview(view,result){
  view.join.hidden=!!clan;
  view.name.textContent=clan?.name??"";
  view.level.textContent=clan?"Lv "+clan.level:"";
+ if(clan?.activeBuilding==="barracks"&&Number.isSafeInteger(clan.barracksLevel)&&clan.barracksLevel>=0&&
+   Number.isSafeInteger(clan.memberCapacity)&&clan.memberCapacity>0){
+  view.level.textContent+=" · Barracks Lv "+clan.barracksLevel+" · "+clan.memberCapacity+" member slots";
+ }
  const rank=rankNumber(clan?.rank)?clan.rank:null;
  view.rank.hidden=rank===null;
  view.rank.textContent=rank===null?"":"Clan Wars #"+rank;

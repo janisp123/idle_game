@@ -83,3 +83,11 @@ if VIGIL_PUBLIC_SIGNUP:
         "LOCATION": "/tmp/vigil-auth-cache",
         "OPTIONS": {"MAX_ENTRIES": 4096},
     }}
+
+# Fixed approved linear-v1 rules. Changing the curve after activation
+# requires preserving earned levels under the clan row lock.
+# Stopping XP awards or the boss must not lift an already enabled clan cap.
+VIGIL_CLAN_BARRACKS = VIGIL_PUBLIC_CLANS and os.environ.get("VIGIL_CLAN_BARRACKS") == "1"
+VIGIL_CLAN_BARRACKS_VERSION = "linear-v1"
+VIGIL_CLAN_BARRACKS_BASE_CAP = "10"
+VIGIL_CLAN_BARRACKS_XP_STEP = "10"

@@ -53,7 +53,7 @@ class RaidMotionCheck(LiveServerTestCase):
               // Put the healer next to the tank for a real Queen Ant heal.
               const ids=Object.keys(s.battleGroup), party=[1,0,4,3,2,5,6];
               const battleGroup=Object.fromEntries(ids.map((id,i)=>[id,s.battleGroup[ids[party[i]]]]));
-              const v1=beginRaid(s,50,42),v2=structuredClone(v1);
+              const v1=beginRaid(s,50,42,undefined,1),v2=structuredClone(v1);
               const run=v2.raidRun,f=run.frozen;
               run.version=2;
               run.durationMs=resolveRaid(GROUP_IDS.map(id=>f.players[id]),run.level,f.seed,f.teamworkLevel,
@@ -107,11 +107,13 @@ class RaidMotionCheck(LiveServerTestCase):
                 page.get_by_role("button", name="Updates", exact=True).click()
                 dialog = page.get_by_role("dialog", name="What’s new")
                 entries = dialog.locator("li")
-                expect(entries.first).to_contain_text("stay on the board for about five seconds")
+                expect(entries.first).to_contain_text("New personal raids play actions at Arena pace")
+                expect(entries.filter(has_text="Flameweaver can burn groups with Fire Ring")).to_have_count(1)
+                expect(entries.filter(has_text="stay on the board for about five seconds")).to_have_count(1)
                 expect(entries.filter(has_text="shared Queen Ant fight can now continue past round 24")).to_have_count(1)
                 expect(entries.first.locator("time")).to_have_attribute("datetime", "2026-12-21")
                 expect(entries.filter(has_text="0.75 seconds")).to_have_count(1)
-                self.assertTrue(9 <= entries.count() <= 10)
+                self.assertTrue(entries.count() == 10)
                 page.keyboard.press("Escape")
                 game = page.locator("#game").element_handle().content_frame()
                 game.get_by_text("World Bosses", exact=True).click()
