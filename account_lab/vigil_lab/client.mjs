@@ -159,6 +159,9 @@ function enqueue(fn) {
   queue = queue.then(fn).catch(error => {
     if (game.hidden) showStartupFailure();
     status.textContent = error.message;
+    const informational = error.name === "SaveRefreshNotice";
+    alert.setAttribute("role", informational ? "status" : "alert");
+    alert.classList.toggle("vigil-save-info", informational);
     alert.textContent = error.message;
     alert.hidden = false;
   });
@@ -176,7 +179,12 @@ async function request(method, body, surviveClose = false) {
     game.inert = true;
     save.disabled = true;
     clearInterval(timer);
-    throw Error("Session or save changed. This tab has not overwritten the account save.");
+    const message = response.status === 409
+      ? "Your save changed. Refresh the page (F5) to load it. Progress from this tab hasn’t synced."
+      : "Session ended. Refresh the page (F5).";
+    const notice = new Error(message);
+    notice.name = "SaveRefreshNotice";
+    throw notice;
   }
   if (!response.ok) throw Error("Account save is unavailable. Progress remains in this tab.");
   return response.json();
