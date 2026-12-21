@@ -2,8 +2,8 @@
 export const ARENA_TACTICS_VERSION=1;
 export const ARENA_LAYOUT_REVISION=1;
 export const ARENA_LAYOUT_FENCE=13;
-// Reader only: do not mark new fights until this build is the verified rollback floor.
-export const NEW_ARENA_LAYOUT=undefined;
+// New Arena fights adopt the layout only after the current fight is settled.
+export const NEW_ARENA_LAYOUT=ARENA_LAYOUT_REVISION;
 const rangedZones=new Set(["open_field","narrow_bridge","marshland"]);
 const meleeZones=new Set(["ruined_streets","gatehouse_chamber","dense_forest"]);
 const rangedRoles=new Set(["ranged","mage","summoner"]);

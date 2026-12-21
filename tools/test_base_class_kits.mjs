@@ -148,7 +148,7 @@ test("an Arena class revision cannot be loaded as Tower or Clan Raid",async()=>{
  assert.equal(validTower({...tower,run:{...tower.run,frozen:tagged}},now),false);
 });
 
-test("the rollback reader keeps terrain for a frozen Arena fight without activating it",async()=>{
+test("activation keeps the current fight, marks the next, and is readable by the rollback build",async()=>{
  const app=await import("../site/play/arena-manager.mjs");
  const {buildBattlePreview}=await import("../site/play/arena-presentation.mjs");
  const now=1800000000000;
@@ -156,6 +156,11 @@ test("the rollback reader keeps terrain for a frozen Arena fight without activat
  assert.equal(legacy.combatSession.arenaLayoutRevision,undefined);
  const normal={...legacy.combatSession,arenaFavorites:["narrow_bridge","marshland","gatehouse_chamber"]};
  const revised={...normal,arenaTactics:13,arenaLayoutRevision:1};
+ const part=app.settleArenaLive({...legacy,combatSession:normal},now+4500,()=>.5).state;
+ assert.equal(part.combatSession.arenaLayoutRevision,undefined);
+ const completed=app.settleArenaLive(part,now+10001,()=>.5).state;
+ assert.equal(completed.combatSession.arenaLayoutRevision,1);
+
  assert.equal(validGroupSession(revised),true);
  assert.equal(validGroupSession({...revised,arenaTactics:12}),false);
  assert.equal(validGroupSession({...revised,arenaFavorites:undefined}),false);
@@ -173,10 +178,12 @@ test("the rollback reader keeps terrain for a frozen Arena fight without activat
  assert.equal(live.combatSession.arenaTactics,13);
  assert.equal(live.combatSession.arenaLayoutRevision,1);
  assert.ok(app.readArenaManager(JSON.stringify(live)));
- if(process.env.VIGIL_PREVIOUS_LAYOUT_ASSETS){
-  const root=process.env.VIGIL_PREVIOUS_LAYOUT_ASSETS+"/site/play/";
+ if(process.env.VIGIL_LAYOUT_ROLLBACK_ASSETS){
+  const root=process.env.VIGIL_LAYOUT_ROLLBACK_ASSETS+"/site/play/";
   const prior=await import(root+"arena-manager.mjs"),timeline=await import(root+"battle-group-timeline.mjs");
-  assert.equal(prior.readArenaManager(JSON.stringify(tagged)),null);
+  assert.ok(prior.readArenaManager(JSON.stringify(tagged)));
+  assert.deepEqual(timeline.groupCombatAtTime(revised),groupCombatAtTime(revised));
+  assert.deepEqual(timeline.settleGroupSession(revised,30000),settleGroupSession(revised,30000));
   for(const time of [0,10000,30000]){
    assert.deepEqual(groupCombatAtTime(normal,time),timeline.groupCombatAtTime(normal,time));
   }
