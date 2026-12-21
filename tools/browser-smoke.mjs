@@ -361,7 +361,7 @@ try{
         events:[{vitals:frame(10)},{actor:"player:0",target:"enemy:0",damage:10,vitals:frame(0)},{actor:"player:0",target:"player:0",healing:3,vitals:frame(0,10)}]};
       const run=mode=>{
         const holder=document.createElement("section"),board=document.createElementNS(ns,"svg");
-        board.style.width="120px";holder.append(board);document.body.append(holder);
+        holder.dataset.vigilTheme="grim";board.style.width="120px";holder.append(board);document.body.append(holder);
         const screen=createBattleScreen(holder,board);screen.activate(mode);
         const port=screen.port(mode);port.open(fight);port.draw(0);
         if(mode==="arena"){port.draw(2);port.draw(2);}else{port.draw(2,1);port.draw(2,1);}
@@ -377,11 +377,20 @@ try{
       };
       const cases=["arena","raid","world"].map(run);
       await new Promise(resolve=>setTimeout(resolve,450));
-      return cases.map(({holder,board,before})=>{const left=board.querySelectorAll("[data-death-event]").length;
-        holder.remove();return {...before,left};});
+      const lingering=cases.map(({board})=>{
+        const corpse=board.querySelector('[data-death-event]');
+        return {count:board.querySelectorAll('[data-death-event]').length,
+          corpse:!!corpse&&Number(getComputedStyle(corpse.querySelector(".arena-death-fall")).opacity)>.5,
+          blood:!!corpse&&Number(getComputedStyle(corpse.querySelector(".arena-death-trace")).opacity)>.5,
+          label:corpse?.querySelector("[data-death-label]").textContent,
+          below:!!corpse&&!!(corpse.compareDocumentPosition(board.querySelector('[data-fighter]'))&Node.DOCUMENT_POSITION_FOLLOWING)};
+      });
+      await new Promise(resolve=>setTimeout(resolve,4800));
+      return cases.map(({holder,board,before},i)=>{const left=board.querySelectorAll("[data-death-event]").length;
+        holder.remove();return {...before,lingering:lingering[i],left};});
     })()`);
-    for(const cue of defeat)assert.deepEqual({count:cue.count,hidden:cue.hidden,animation:cue.animation,left:cue.left},
-      {count:1,hidden:true,animation:"arena-death-fall",left:0});
+    for(const cue of defeat)assert.deepEqual({count:cue.count,hidden:cue.hidden,animation:cue.animation,lingering:cue.lingering,left:cue.left},
+      {count:1,hidden:true,animation:"arena-death-fall",lingering:{count:1,corpse:true,blood:true,label:"E1",below:true},left:0});
     assert.deepEqual(defeat[0].cues,[]);
     const cueSize=width<=500?24:21;
     for(const view of defeat.slice(1))assert.deepEqual(view.cues,[
