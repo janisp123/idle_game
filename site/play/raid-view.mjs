@@ -15,6 +15,7 @@ const rewards=d=>"+10% Fighting XP"+(d.bonus.damage?" · +"+pct(d.bonus.damage)+
 // Leave it unchanged: two display tiles between cell centers give the large
 // token room without covering neighboring 1×1 units.
 export function raidBoardModel(run,result){
+ const phases=[];
  const formation=[],names={},rounds=[];
  for(const [side,team] of [["player",GROUP_IDS.map(id=>run.frozen.players[id])],["enemy",result.enemies]]){
   team.forEach((unit,i)=>{
@@ -31,13 +32,37 @@ export function raidBoardModel(run,result){
   }));
   return {...event,vitals};
  });
- return {formation,names,rounds,events,boardWidth:2*teamArenaWidth(result.terrain,run.frozen.groupCombatRules)+1,
+ for(const [round,indices] of rounds.entries())if(indices)phases[round]=raidPhases(events,indices);
+ return {formation,names,rounds,phases,events,boardWidth:2*teamArenaWidth(result.terrain,run.frozen.groupCombatRules)+1,
   boardHeight:2*Math.max(GROUP_IDS.length,result.enemies.length)+1};
+}
+// End indices into the original log. A movement phase includes all steps
+// between impacts, unless the same unit steps again. Keep each step's path.
+function raidPhases(events,indices){
+ const ends=[],moving=new Set();
+ const cut=i=>{ends.push(i);moving.clear();};
+ for(const i of indices){
+  const e=events[i],prior=events[i-1].vitals;
+  const moved=Object.keys(e.vitals).filter(id=>{
+   const a=prior[id],b=e.vitals[id];return a&&(a.x!==b.x||a.y!==b.y);
+  });
+  const impact=e.damage>0||e.healing>0;
+  if((impact&&moving.size)||moved.some(id=>moving.has(id)))cut(i-1);
+  for(const id of moved)moving.add(id);
+  if(impact)cut(i);
+ }
+ const last=indices.at(-1);
+ if(moving.size||!ends.length)cut(last);
+ else ends[ends.length-1]=last; // trailing status records
+ // At least two ordinary 500 ms UI ticks per phase. On busy rounds
+ // combine adjacent spans, retaining every intervening event in order.
+ const count=Math.min(ends.length,Math.max(1,Math.floor(RAID_ROUND_MS/1000)));
+ return Array.from({length:count},(_,i)=>ends[Math.ceil((i+1)*ends.length/count)-1]);
 }
 export function raidBoardFrame(board,elapsed){
  if(elapsed<=0)return 0;
  const round=Math.floor(elapsed/RAID_ROUND_MS)+1;
- const frames=board.rounds[round];
+ const frames=board.phases[round];
  // A quiet round can have no recorded action. Hold the last known state
  // until a new event happens, including across consecutive quiet rounds.
  if(!frames?.length){
@@ -48,13 +73,36 @@ export function raidBoardFrame(board,elapsed){
  const within=(elapsed%RAID_ROUND_MS)/RAID_ROUND_MS;
  return frames[Math.floor(within*frames.length)];
 }
+// A seek reconstructs just the destination span. A late live tick also
+// includes skipped spans, without replaying the previously painted event.
+export function raidBoardSlice(board,elapsed,previous){
+ const index=raidBoardFrame(board,elapsed),round=Math.floor(elapsed/RAID_ROUND_MS)+1;
+ const phases=board.phases[round];
+ const slot=phases?.indexOf(index)??-1;
+ let first=slot<0?index+1:slot?phases[slot-1]+1:board.rounds[round][0];
+ if(Number.isFinite(previous)&&elapsed>previous&&elapsed-previous<=RAID_ROUND_MS){
+  const painted=raidBoardFrame(board,previous);
+  if(painted<index)first=Math.min(first,painted+1);
+ }
+ return {index,first};
+}
+// Even a full round of approach charges can leave every coordinate unchanged.
+// Show recorded activity without inventing steps, hits or a second game clock.
+function raidActivity(model,elapsed,frame){
+ if(!elapsed||frame.arrows.length)return "";
+ const indices=model.rounds[Math.floor(elapsed/RAID_ROUND_MS)+1];
+ if(!indices)return " · No action this round";
+ const slot=Math.floor(elapsed%RAID_ROUND_MS/RAID_ROUND_MS*indices.length);
+ const label=model.events[indices[slot]].type.replaceAll("_"," ");
+ return " · "+label[0].toUpperCase()+label.slice(1)+" "+(slot+1)+"/"+indices.length;
+}
 export function createRaidView(onStart,board){
  const buttons=RAID_LEVELS.map(level=>{
   const d=RAID_CATALOG[level],b=node("button");b.type="button";b.dataset.raidLevel=String(level);
   b.append(node("strong","Lv "+level+" · "+d.boss.name),node("small","Resists "+d.resistance+" ("+pct(d.resistFraction)+")"),node("small",rewards(d)+" · "+d.coins.toLocaleString()+" coins"));
   b.addEventListener("click",()=>onStart(level));$("raidChoices").append(b);return b;
  });
- let current=null,model=null;
+ let current=null,model=null,previous=null,terrain="";
  return {render(s,unavailable=false){
   const now=s.settledAtMs,run=s.raidRun,buff=activeRaidBuff(s.raidBuff??null,now);
   $("raidBuff").textContent=buff?"Blessing · Lv "+buff.level+" · "+rewards(RAID_CATALOG[buff.level])+" · "+blessingTime(buff.expiresAtMs-now)+" remaining":"No active raid blessing";
@@ -65,16 +113,21 @@ export function createRaidView(onStart,board){
    if(current){board.close();current=null;model=null;}
    return;
   }
+  // A reloaded copy of the same frozen attempt is not a new playback.
+  if(current&&current!==run&&JSON.stringify(current)===JSON.stringify(run))current=run;
   if(current!==run){
    const r=raidPlaybackResult(run);
    if(!r){board.close();current=null;model=null;$("raidBattle").hidden=true;return;}
-   current=run;model=raidBoardModel(run,r);board.open(model);
+   current=run;previous=null;model=raidBoardModel(run,r);board.open(model);
    $("raidHeading").textContent="Raid · "+RAID_CATALOG[run.level].boss.name;
-   $("raidTerrain").textContent=r.terrain.name+" · Lv "+run.level;
+   terrain=r.terrain.name+" · Lv "+run.level;
   }
   const combatTime=now-run.startedAtMs-planningMs(run.frozen);
   const elapsed=Math.min(run.durationMs,Math.max(0,combatTime));
-  const frame=raidBoardFrame(model,elapsed),{positions}=board.draw(frame),boss=positions["enemy:0"];
+  const {index,first}=raidBoardSlice(model,elapsed,previous);
+  const frame=board.draw(index,first),{positions}=frame,boss=positions["enemy:0"];
+  $("raidTerrain").textContent=terrain+raidActivity(model,elapsed,frame);
+  previous=elapsed;
   const alive=model.formation.filter(unit=>unit.side==="enemy"&&positions[unit.id].hp>0).length;
   const phase=combatTime<0?"Planning":"Round "+(Math.floor(elapsed/RAID_ROUND_MS)+1)+" / "+RAID_MAX_ROUNDS;
   $("raidBossHealth").textContent=boss.hp.toLocaleString()+" / "+boss.maxHP.toLocaleString()+" boss HP · "+alive+(alive===1?" enemy left":" enemies left");

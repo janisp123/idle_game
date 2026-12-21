@@ -2,17 +2,30 @@ import {arenaRoleIcon} from "./arena-role-icons.mjs";
 import {arenaTile} from "./arena-tactics.mjs";
 // Display only. The live Arena and archived replay share this projection of
 // recorded snapshots; neither changes combat, rewards, or saves.
-export function arenaReplayFrame(events,requested){
+export function arenaReplayFrame(events,requested,identifyMoves=false){
  const index=Math.max(0,Math.min(events.length-1,Number.isFinite(requested)?Math.trunc(requested):0));
  const event=events[index],positions=event?.vitals??{},before=events[index-1]?.vitals??positions,arrows=[];
  for(const [id,to] of Object.entries(positions)){
   const from=before[id];
-  if(from&&(from.x!==to.x||from.y!==to.y))arrows.push({kind:"move",from,to});
+  if(from&&(from.x!==to.x||from.y!==to.y))arrows.push({kind:"move",from,to,...(identifyMoves?{actor:id,target:id}:{})});
  }
  const from=positions[event?.actor],to=positions[event?.target];
  if(from&&to&&event.damage>0)arrows.push({kind:"damage",from,to,amount:event.damage});
  if(from&&to&&event.healing>0)arrows.push({kind:"heal",from,to,amount:event.healing});
  return {index,event,positions,before,arrows};
+}
+// Only the live raid requests a span. Resolve each arrow against its own
+// snapshot (including intercepts, swaps and self-heals), then paint the
+// recorded end positions for the entire phase in one DOM update.
+export function arenaReplaySpan(events,first,index){
+ const frame=arenaReplayFrame(events,index,true),arrows=[];
+ for(let i=first;i<=index;i++){
+  const step=i===index?frame:arenaReplayFrame(events,i,true);
+  for(const arrow of step.arrows){
+   arrows.push({eventIndex:i,actor:step.event.actor,target:step.event.target,...arrow});
+  }
+ }
+ return {...frame,before:events[first-1]?.vitals??frame.before,arrows};
 }
 const NS="http://www.w3.org/2000/svg",TILE=40;
 const colors={move:"#f2d284",damage:"#ff7777",heal:"#78e6a3"};
@@ -24,9 +37,34 @@ const svg=(name,attrs={})=>{
 const tileStyle=kind=>kind==="tree"?"fill:#274537":kind==="wall"?"fill:#575968":kind==="mud"?"fill:#64543b":"";
 const glyph=(role,attrs={})=>svg("path",{d:role.path,fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round",...attrs});
 const center=p=>({x:(p.x+(p.size??1)/2)*TILE,y:(p.y+(p.size??1)/2)*TILE});
-function drawArrow({kind,from,to,amount},prefix){
+function drawArrow({kind,from,to,amount,eventIndex,actor,target},prefix,layout){
  const a=center(from),b=center(to),color=colors[kind],same=a.x===b.x&&a.y===b.y;
- const group=svg("g",{"data-action":kind});
+ const raid=eventIndex!==undefined;
+ const group=svg("g",{"data-action":kind,...(raid?{"data-event":eventIndex,"data-source":actor,"data-target":target}:{})});
+ if(raid&&amount!==undefined){
+  // Separate repeated hits and reciprocal arrows, even for identical amounts.
+  const key=[actor,target].sort().join("/"),lane=layout.lanes.get(key)??0;
+  layout.lanes.set(key,lane+1);
+  const offset=(actor>target?-1:1)*(lane%2?1:-1)*Math.ceil(lane/2)*68;
+  const heal=kind==="heal",r=(to.size===3?66:23)+lane*8;
+  const length=Math.hypot(b.x-a.x,b.y-a.y)||1,dx=(b.x-a.x)/length,dy=(b.y-a.y)/length;
+  const x=(a.x+b.x)/2-dy*offset,y=(a.y+b.y)/2+dx*offset;
+  const stroke={fill:"none",stroke:color,"stroke-width":5,...(heal?{"stroke-dasharray":"10 5"}:{})};
+  if(same)group.append(svg("circle",{cx:b.x,cy:b.y,r,...stroke}));
+  else group.append(svg("path",{d:"M"+(a.x+dx*12)+" "+(a.y+dy*12)+" Q"+x+" "+y+" "+(b.x-dx*18)+" "+(b.y-dy*18),
+    ...stroke,"marker-end":"url(#"+prefix+"-"+kind+")"}));
+  const labelX=Math.max(55,Math.min(layout.width-55,same?b.x:(a.x+b.x+2*x)/4));
+  const ringLabel=b.y-r<46?b.y+r+32:b.y-r-6;
+  const preferred=Math.max(40,Math.min(layout.height-16,same?ringLabel:(a.y+b.y+2*y)/4-12));
+  const nearby=layout.labels.filter(p=>Math.abs(p.x-labelX)<96);
+  const labelY=[preferred,...nearby.flatMap(p=>[p.y-50,p.y+50])]
+   .sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred))
+   .find(y=>y>=40&&y<=layout.height-16&&nearby.every(p=>Math.abs(p.y-y)>=48))??preferred;
+  layout.labels.push({x:labelX,y:labelY});
+  const n=svg("text",{x:labelX,y:labelY,fill:color,class:"arena-replay-amount",style:"font-size:30px;stroke-width:6px"});
+  n.textContent=(heal?"+":"−")+amount;
+  group.append(n);return group;
+ }
  if(same)group.append(svg("circle",{cx:b.x,cy:b.y,r:16,fill:"none",stroke:color,"stroke-width":3}));
  else{
   const length=Math.hypot(b.x-a.x,b.y-a.y),dx=(b.x-a.x)/length,dy=(b.y-a.y)/length;
@@ -44,10 +82,10 @@ function drawArrow({kind,from,to,amount},prefix){
 let nextBoardId=0;
 export function createArenaBoard(board){
  const prefix="arenaBoardArrow-"+(++nextBoardId),layer=svg("g"),tokens=new Map();
- let fight=null,lastFrame=null;
+ let fight=null,lastFrame=null,lastQuiet=false;
  return {
   open(next){
-   fight=next;lastFrame=null;tokens.clear();
+   fight=next;lastFrame=null;tokens.clear();layer.replaceChildren();
    const d=svg("defs"),tiles=svg("g"),units=svg("g");
    for(const [kind,color] of Object.entries(colors)){
     const marker=svg("marker",{id:prefix+"-"+kind,viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:5,markerHeight:5,orient:"auto"});
@@ -85,10 +123,12 @@ export function createArenaBoard(board){
    board.setAttribute("viewBox","0 0 "+fight.boardWidth*TILE+" "+fight.boardHeight*TILE);
    board.replaceChildren(d,tiles,units,layer);
   },
-  draw(requested){
+  draw(requested,first){
    if(!fight)return null;
-   if(lastFrame?.index===requested)return lastFrame;
-   const frame=arenaReplayFrame(fight.events,requested);
+   const quiet=first>requested;
+   if(lastFrame?.index===requested&&quiet===lastQuiet)return lastFrame;
+   lastQuiet=quiet;
+   const frame=first===undefined?arenaReplayFrame(fight.events,requested):arenaReplaySpan(fight.events,first,requested);
    for(const [id,token] of tokens){
     const spot=frame.positions[id],p=center(spot),ko=!spot.hp;
     token.group.style.transform="translate("+p.x+"px,"+p.y+"px)";
@@ -97,7 +137,8 @@ export function createArenaBoard(board){
     token.hp.setAttribute("width",24*spot.hp/spot.maxHP);
     token.title.textContent=fight.names[id]+(token.role?" · "+token.role.label:"")+": "+spot.hp+"/"+spot.maxHP+" HP";
    }
-   layer.replaceChildren(...frame.arrows.map(arrow=>drawArrow(arrow,prefix)));
+   const layout=first===undefined?null:{lanes:new Map(),labels:[],width:fight.boardWidth*TILE,height:fight.boardHeight*TILE};
+   layer.replaceChildren(...frame.arrows.map(arrow=>drawArrow(arrow,prefix,layout)));
    return lastFrame=frame;
   },
   close(){fight=null;lastFrame=null;tokens.clear();board.replaceChildren();layer.replaceChildren();}
