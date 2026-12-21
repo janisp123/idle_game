@@ -23,9 +23,10 @@ class Accounts:
         client.force_login(user)
         return user, client
 
-    def send(self, client, status, party=("tank", "melee", "ranged"), **extra):
+    def send(self, client, status, party=("tank", "melee", "ranged"), *, replay_v2=True, **extra):
+        headers = {"X-Vigil-World-Replay": "vitals-delta-1"} if replay_v2 else {}
         return client.post(VIEW_PATH, {"context": status["context"], "spawn": status["spawn"],
-                                       "party": party, **extra}, content_type="application/json")
+                                       "party": party, **extra}, content_type="application/json", headers=headers)
 
 @override_settings(ROOT_URLCONF="vigil_lab.urls", VIGIL_WORLD_BOSS=True)
 class WorldBossTest(Accounts, TestCase):
@@ -58,6 +59,61 @@ class WorldBossTest(Accounts, TestCase):
         self.assertEqual(one.get("/api/save/").json(), first)
         self.assertEqual(two.get("/api/save/").json()["snapshot"]["coins"], 510)
         self.assertEqual(PlayerSave.objects.get(owner=spectator).snapshot["coins"], 10)
+
+    def test_reader_bridge_replays_tagged_attempt_without_starting_or_charging_it(self):
+        owner, client = self.make_account(5)
+        day = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
+        boss = WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=80025, remaining_hp=0)
+        party = ["healer"] * 7
+        attempt = WorldBossAttempt.objects.create(spawn=boss, account=owner, day=day.date(),
+                                                damage=791, starting_hp=791, seed=1 << 32, party=party)
+        with patch("vigil_lab.world_boss.now", return_value=day):
+            ctx = client.get(VIEW_PATH).json()
+            stale = self.send(client, ctx, replay_v2=False)
+            self.assertEqual((stale.status_code, stale.json()["error"]), (409, "boss_refresh_required"))
+            first = self.send(client, ctx)
+            self.assertEqual(first.status_code, 200)
+            result = first.json()
+            self.assertEqual(result["damage"], 791)
+            self.assertEqual(result["board"]["encoding"], "vitals-delta-1")
+            self.assertEqual(result["board"]["outcome"], "boss_defeated")
+            self.assertEqual(result["board"]["events"][-1]["vitals"]["enemy:0"]["hp"], 0)
+            self.assertEqual(len(result["board"]["events"]), 158)
+            self.assertEqual(self.send(client, ctx).json(), result)
+            with patch("vigil_lab.world_boss_combat.V2_EVENT_BUDGET", 10):
+                self.assertEqual(self.send(client, ctx).status_code, 503)
+        self.assertEqual(WorldBossAttempt.objects.filter(spawn=boss).count(), 1)
+        attempt.refresh_from_db()
+        boss.refresh_from_db()
+        self.assertEqual((attempt.damage, boss.remaining_hp), (791, 0))
+
+    def test_v2_finishes_beyond_24_rounds_and_rejected_work_is_not_charged(self):
+        owner, client = self.make_account(6)
+        day = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
+        boss = WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=80025, remaining_hp=791)
+        party = ["healer"] * 7
+        with (patch("vigil_lab.world_boss.now", return_value=day),
+              patch("vigil_lab.world_boss.randbits", return_value=0),
+              patch("vigil_lab.world_boss.V2_WRITE_ENABLED", True)):
+            ctx = client.get(VIEW_PATH).json()
+            stale = self.send(client, ctx, party, replay_v2=False)
+            self.assertEqual((stale.status_code, stale.json()["error"]), (409, "boss_refresh_required"))
+            with patch("vigil_lab.world_boss_combat.V2_EVENT_BUDGET", 10):
+                out = self.send(client, ctx, party)
+                self.assertEqual((out.status_code, out.json()["error"]), (503, "boss_attack_budget"))
+            boss.refresh_from_db()
+            self.assertEqual(boss.remaining_hp, 791)
+            self.assertFalse(WorldBossAttempt.objects.filter(spawn=boss).exists())
+            response = self.send(client, ctx, party)
+            self.assertEqual(response.status_code, 200)
+            result = response.json()
+            self.assertEqual((result["damage"], result["board"]["outcome"]), (791, "boss_defeated"))
+            self.assertEqual(len(result["board"]["events"]), 158)
+            self.assertEqual(self.send(client, ctx, party).json(), result)
+        attempt = WorldBossAttempt.objects.get(spawn=boss, account=owner)
+        self.assertEqual(attempt.seed, 1 << 32)
+        boss.refresh_from_db()
+        self.assertEqual(boss.remaining_hp, 0)
 
     def test_signed_in_private_response_and_disabled_mode(self):
         self.assertEqual(Client().get(VIEW_PATH).status_code, 401)
@@ -97,3 +153,45 @@ class WorldBossRaceTest(Accounts, TransactionTestCase):
         self.assertEqual(WorldBossAttempt.objects.filter(spawn=boss).count(), 1)
         saves = simultaneous(lambda client, _: client.get("/api/save/"))
         self.assertEqual([(s["revision"], s["snapshot"]["coins"]) for s in saves], [(3, 510)] * 2)
+
+    def test_v2_two_devices_still_share_one_attack_and_one_reward(self):
+        with patch("vigil_lab.world_boss.V2_WRITE_ENABLED", True):
+            self.test_two_devices_share_one_attack_and_one_reward()
+
+
+    def test_v2_concurrent_accounts_recompute_on_updated_shared_hp(self):
+        from .world_boss_combat import attack
+
+        a, one = self.make_account(1)
+        b, two = self.make_account(2)
+        start = 1720
+        boss = WorldBossSpawn.objects.create(slug="queen-ant-alpha-1", max_hp=start, remaining_hp=start)
+        contexts = [one.get(VIEW_PATH).json(), two.get(VIEW_PATH).json()]
+        barrier = Barrier(2, timeout=6)
+
+        def simulate(party, seed, hp, maximum):
+            if hp == start:
+                barrier.wait()
+            return attack(party, seed, hp, maximum)
+
+        def call(client, ctx):
+            try:
+                response = self.send(client, ctx, ("melee",))
+                return response.status_code, response.json()
+            finally:
+                connections.close_all()
+
+        with (patch("vigil_lab.world_boss.V2_WRITE_ENABLED", True),
+              patch("vigil_lab.world_boss.randbits", return_value=0),
+              patch("vigil_lab.world_boss.attack", side_effect=simulate)):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                tasks = [pool.submit(call, c, ctx) for c, ctx in zip((one, two), contexts)]
+                receipts = [task.result(timeout=15) for task in tasks]
+        self.assertEqual([status for status, _ in receipts], [200, 200])
+        attempts = list(WorldBossAttempt.objects.filter(spawn=boss).order_by("-starting_hp"))
+        self.assertEqual({row.account_id for row in attempts}, {a.pk, b.pk})
+        self.assertGreater(attempts[0].damage, 0)
+        self.assertGreater(attempts[1].damage, 0)
+        self.assertEqual([row.starting_hp for row in attempts], [start, start - attempts[0].damage])
+        boss.refresh_from_db()
+        self.assertEqual(boss.remaining_hp + sum(row.damage for row in attempts), start)

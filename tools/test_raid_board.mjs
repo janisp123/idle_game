@@ -5,7 +5,7 @@ import {beginRaid,raidResult,raidAttemptMs} from "../site/play/raid-session.mjs"
 import {RAID_ROUND_MS} from "../site/play/raid-rules.mjs";
 import {arenaReplaySpan} from "../site/play/arena-board.mjs";
 import {raidBoardModel,raidBoardFrame,raidBoardSlice,raidMotion} from "../site/play/raid-view.mjs";
-import {worldPlayback} from "../site/play/world-boss-view.mjs";
+import {worldPlayback,readWorldReplay} from "../site/play/world-boss-view.mjs";
 import {resolveRaid} from "../site/play/raid-encounters.mjs";
 import {GROUP_IDS} from "../site/play/battle-group.mjs";
 
@@ -433,4 +433,24 @@ test("one delayed second step cannot stall an unrelated first step or heal",()=>
  assert.deepEqual(draw(939,8).ids,[]);
  assert.deepEqual(draw(940,8).ids,[6,8]);
  assert.deepEqual(draw(941,8).ids,[]);
+});
+
+
+test("the World Boss reader keeps legacy boards and reconstructs every compact cue",()=>{
+ const a="player:0",b="enemy:0",a10={x:1,y:0,size:1,hp:10,maxHP:10},
+  a8={...a10,hp:8},b10={x:2,y:0,size:3,hp:10,maxHP:10},b0={...b10,hp:0};
+ const board={encoding:"vitals-delta-1",outcome:"boss_defeated",
+  formation:[{id:a,side:"player"},{id:b,side:"enemy"}],events:[
+   {actor:null,target:null,damage:0,healing:0,vitals:{[a]:a10,[b]:b10}},
+   {actor:b,target:a,damage:2,healing:0,vitals:{[a]:a8}},
+   {actor:a,target:a,damage:0,healing:2,vitals:{[a]:a10}},
+   {actor:a,target:b,damage:10,healing:0,vitals:{[b]:b0}}]};
+ const expanded=readWorldReplay(board);
+ const legacy={events:[{vitals:{[a]:a10,[b]:b10}}]};
+ assert.equal(readWorldReplay(legacy),legacy);
+ assert.deepEqual(expanded.events.map(({actor,target,damage,healing,vitals})=>[actor,target,damage,healing,vitals[a].hp,vitals[b].hp]),
+  [[null,null,0,0,10,10],[b,a,2,0,8,10],[a,a,0,2,10,10],[a,b,10,0,10,0]]);
+ assert.deepEqual(Object.keys(board.events[3].vitals),[b]);
+ assert.throws(()=>readWorldReplay({...board,encoding:"unknown-v3"}),/Unknown/);
+ assert.throws(()=>readWorldReplay({...board,events:[board.events[1]]}),/snapshot/);
 });
