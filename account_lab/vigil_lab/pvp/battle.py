@@ -16,6 +16,7 @@ from .worker_slot import child_fds
 
 ROOT = Path(__file__).resolve().parents[3]
 RESULT_TIMEOUT = timedelta(seconds=20)
+ELIMINATION_MAX_ROUNDS = 1024  # Rules 10, site/play/group-counter-rules.mjs
 MAX_INPUT = 512 * 1024
 MAX_OUTPUT = 256 * 1024
 
@@ -119,7 +120,7 @@ def invoke(operation, **fields):
 
 def freeze(snapshot):
     roster = invoke("freeze", snapshot=snapshot)
-    if not isinstance(roster, dict) or set(roster) != {"fighters", "teamwork", "favorites"}:
+    if not isinstance(roster, dict) or set(roster) != {"fighters", "teamwork", "favorites", "combat"}:
         raise BattleUnavailable("Invalid frozen roster")
     if len(json.dumps(roster)) > 32 * 1024:
         raise BattleUnavailable("Frozen roster too large")
@@ -139,7 +140,7 @@ def resolve_once(match_id):
         data = invoke("resolve", first=match.first_roster, second=match.second_roster, seed=match.seed)
         if (not isinstance(data, dict) or set(data) != {"arena", "outcome", "reason", "rounds"}
                 or data["outcome"] not in ("victory", "defeat", "double_death")
-                or type(data["rounds"]) is not int or not 1 <= data["rounds"] <= 1000
+                or type(data["rounds"]) is not int or not 1 <= data["rounds"] <= ELIMINATION_MAX_ROUNDS
                 or not all(isinstance(data[k], str) and 1 <= len(data[k]) <= 64 for k in ("arena", "reason"))):
             raise BattleUnavailable("Invalid synthetic result")
         settled = {"state": "finished", **data}

@@ -88,6 +88,23 @@ class QueueTests(TestCase):
             c.force_login(u)
             PlayerSave.objects.create(owner=u, revision=1, snapshot={**self.fixture, "private_marker": "not-combat"})
 
+    def test_full_elimination_round_range(self):
+        for rounds, outcome, reason in ((1001, "victory", "knockout"), (1024, "double_death", "simulation_limit"),
+                                        (1025, "victory", "knockout"), (0, "defeat", "knockout")):
+            with self.subTest(rounds=rounds):
+                match = Match.objects.create(first=self.a, second=self.b, created_at=timezone.now(),
+                                             first_roster={}, second_roster={})
+                result = {"arena": "open_field", "outcome": outcome, "reason": reason, "rounds": rounds}
+                with patch.object(battle, "invoke", return_value=result) as invoke:
+                    battle.resolve_once(match.pk)
+                    battle.resolve_once(match.pk)
+                    invoke.assert_called_once()
+                match.refresh_from_db()
+                expected = {"state": "finished", **result} if 1 <= rounds <= 1024 else {"state": "unavailable"}
+                self.assertEqual(match.result, expected)
+                if rounds == 1024:
+                    self.assertEqual(battle.participant_result(match, self.b.pk), expected)
+
     def test_wait_cancel_expiry_and_no_self_match(self):
         a,b,_ = self.clients
         self.assertEqual(a.post("/api/pvp/queue/").json(), {"state":"waiting"})
@@ -141,7 +158,7 @@ class QueueTests(TestCase):
         a,b,c = self.clients
         self.assertEqual(a.post("/api/pvp/queue/").json(), {"state": "waiting"})
         frozen = Ticket.objects.get(user=self.a).roster
-        self.assertEqual(set(frozen), {"fighters", "teamwork", "favorites"})
+        self.assertEqual(set(frozen), {"fighters", "teamwork", "favorites", "combat"})
         self.assertNotIn("not-combat", str(frozen))
         # Advancing the player's current save cannot replace a queued roster.
         PlayerSave.objects.filter(owner=self.a).update(revision=2, snapshot={"unrelated": True})

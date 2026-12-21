@@ -4,7 +4,9 @@ Owner request, 2026-12-06. Join PvP queues the signed-in player. If there are no
 
 ## Paired release candidate, 21 December 2026
 
-[The integrated draft](https://github.com/janisp123/idle_game/pull/272) includes [clan XP and Barracks](https://github.com/janisp123/idle_game/pull/363). The initial design and earlier lab notes below describe their original milestones. The image now packages the pinned Node runtime and the game resolver. One shared worker slot assumes a single app container. Public casual PvP, clan XP and Barracks start off.
+[The paired change](https://github.com/janisp123/idle_game/pull/272) includes [clan XP and Barracks](https://github.com/janisp123/idle_game/pull/363). The initial design and earlier lab notes below describe their original milestones. The image now packages the pinned Node runtime and the game resolver. One shared worker slot assumes a single app container. Public casual PvP, clan XP and Barracks start off.
+
+Each ticket freezes the current group rules, map layout, class kit, party buffs, team focus and instincts with its combatants. Both sides use the same Arena settings. Neither gets a one-sided raid or clan bonus. The result accepts the full 1–1,024 round range, including a draw at the simulation limit. A mismatch between queued and supported rules stops resolution. Drain or expire waiting tickets and unfinished matches before changing these rules.
 
 Before serving the combined app, verify the approved forward migrations together on a restored copy and retain a tested backup. The clan reader needs the XP column even while the awards switch is off. Keep the queue gate singleton and preserve existing saves. Verify the actual packaged app, waiting and cancellation, reciprocal results, private match access, once-only daily XP and both admission paths. Use a capacity-aware rollback with Barracks still enabled after the first activation. Disabling clan management alone does not stop admissions. Never reverse migrations for an app rollback.
 

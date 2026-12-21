@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {newArenaManager} from "../site/play/manager-lanes.mjs";
-import {chooseOpponent, resolveCasualMatch} from "./pvp-casual.mjs";
+import {resolveTeamBattle} from "../site/play/team-combat.mjs";
+import {choosePreferredGroupArena} from "../site/play/arena-preferences.mjs";
+import {seededCombatRandom} from "../site/play/combat.mjs";
+import {chooseOpponent, freezeCasualRoster, resolveFrozenCasualMatch, resolveCasualMatch} from "./pvp-casual.mjs";
 
 test("empty, same-account, expired and non-waiting tickets never match", () => {
   const tickets = [
@@ -30,4 +33,23 @@ test("one seeded contest uses two fixture rosters without changing either save",
   assert.equal(JSON.stringify([first,second]), before);
   assert.throws(() => resolveCasualMatch(first, {}, 137), RangeError);
   assert.throws(() => resolveCasualMatch(first, second, -1), RangeError);
+});
+
+test("frozen players use the current Arena tactics, class kits and geometry on both sides", () => {
+  const a = freezeCasualRoster(newArenaManager(1770000000000, true));
+  const b = freezeCasualRoster(newArenaManager(1770000060000, false));
+  const before = JSON.stringify([a, b]);
+  assert.ok([...a.fighters, ...b.fighters].every(f => f.tactic === "balanced" && f.tacticLevel === 1));
+  assert.throws(() => resolveFrozenCasualMatch(a, {...b, combat:{...b.combat, classKitRevision: 0}}, 1),
+    /Incompatible casual combat rules/);
+  for (const seed of [137, 1, 21, 95]) {
+    const arena = choosePreferredGroupArena(a.favorites, seededCombatRandom((seed ^ 0x749ae237) >>> 0), b.favorites);
+    const {outcome, reason, rounds} = resolveTeamBattle(a.fighters, b.fighters, seed, arena, {
+      player: a.teamwork, enemy: b.teamwork, groupCombatRules: 10,
+      partyWideBuffs: true, classInstincts: true, teamInstincts: 1, teamFocus: 1,
+      arenaTactics: 1, classKitRevision: 1, arenaLayoutRevision: 1,
+    });
+    assert.deepEqual(resolveFrozenCasualMatch(a, b, seed), {arena: arena.id, outcome, reason, rounds});
+  }
+  assert.equal(JSON.stringify([a,b]), before);
 });
