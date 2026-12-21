@@ -147,3 +147,84 @@ test("an Arena class revision cannot be loaded as Tower or Clan Raid",async()=>{
  assert.equal(validClanRegistration({...registration,frozen:mark(registration.frozen)}),false);
  assert.equal(validTower({...tower,run:{...tower.run,frozen:tagged}},now),false);
 });
+
+test("the rollback reader keeps terrain for a frozen Arena fight without activating it",async()=>{
+ const app=await import("../site/play/arena-manager.mjs");
+ const {buildBattlePreview}=await import("../site/play/arena-presentation.mjs");
+ const now=1800000000000;
+ const legacy=app.newArenaManager(now,true);
+ assert.equal(legacy.combatSession.arenaLayoutRevision,undefined);
+ const normal={...legacy.combatSession,arenaFavorites:["narrow_bridge","marshland","gatehouse_chamber"]};
+ const revised={...normal,arenaTactics:13,arenaLayoutRevision:1};
+ assert.equal(validGroupSession(revised),true);
+ assert.equal(validGroupSession({...revised,arenaTactics:12}),false);
+ assert.equal(validGroupSession({...revised,arenaFavorites:undefined}),false);
+ assert.equal(validGroupSession({...revised,classKitRevision:undefined}),false);
+ const tagged={...legacy,combatSession:revised};
+ const next=app.readArenaManager(JSON.stringify(tagged));
+ assert.deepEqual(next,tagged);
+ const played=groupCombatAtTime(next.combatSession);
+ const settled=settleGroupSession(next.combatSession,10000);
+ assert.equal(settled.victories,Number(played.outcome==="victory"));
+ assert.equal(settled.defeats,Number(played.outcome==="defeat"));
+ assert.equal(buildBattlePreview(next.combatSession).board.boardWidth,played.arenaMap.width);
+ assert.equal(buildBattlePreview(next.combatSession).board.boardHeight,played.arenaMap.height);
+ const live=app.settleArenaLive(next,now+10001,()=>.5).state;
+ assert.equal(live.combatSession.arenaTactics,13);
+ assert.equal(live.combatSession.arenaLayoutRevision,1);
+ assert.ok(app.readArenaManager(JSON.stringify(live)));
+ if(process.env.VIGIL_PREVIOUS_LAYOUT_ASSETS){
+  const root=process.env.VIGIL_PREVIOUS_LAYOUT_ASSETS+"/site/play/";
+  const prior=await import(root+"arena-manager.mjs"),timeline=await import(root+"battle-group-timeline.mjs");
+  assert.equal(prior.readArenaManager(JSON.stringify(tagged)),null);
+  for(const time of [0,10000,30000]){
+   assert.deepEqual(groupCombatAtTime(normal,time),timeline.groupCombatAtTime(normal,time));
+  }
+  assert.deepEqual(settleGroupSession(normal,30000),timeline.settleGroupSession(normal,30000));
+ }
+});
+
+import {arenaTile,solidArenaTile,arenaZoneDamageFactor} from "../site/play/arena-tactics.mjs";
+import {resolveTeamBattle} from "../site/play/team-combat.mjs";
+const arena=id=>GROUP_ARENAS.find(x=>x.id===id);
+const layoutRoster=Object.values(groupSnapshots(initialBattleGroup(),{str:141,dex:141,end:129,skill:52,difficulty:7},10));
+const rules={player:50,enemy:50,groupCombatRules:10,arenaTactics:1,teamInstincts:1,teamFocus:1,classInstincts:true};
+test("the extended bridge has exactly two lanes across ten corridor tiles",()=>{
+ const map={id:"narrow_bridge",width:14,height:6,layoutRevision:1};
+ for(let x=2;x<12;x++) assert.deepEqual(Array.from({length:6},(_,y)=>y).filter(y=>!solidArenaTile(map,x,y)),[2,3]);
+});
+test("the revised marsh surface slows movement beyond the old middle strip",()=>{
+ const map={id:"marshland",width:12,height:7,layoutRevision:1};
+ for(let x=0;x<map.width;x++)for(let y=0;y<map.height;y++)assert.equal(arenaTile(map,x,y),"mud");
+ assert.equal(arenaTile({id:map.id,width:12,height:7},0,0),"floor");
+});
+test("seven-fighter teams spawn distinctly on open tiles for the trial layouts",()=>{
+ for(const id of ["narrow_bridge","gatehouse_chamber","dense_forest"]){
+  const legacy=resolveTeamBattle(layoutRoster,layoutRoster,811081,arena(id),rules);
+  const related=resolveTeamBattle(layoutRoster,layoutRoster,811081,arena(id),{...rules,arenaLayoutRevision:1});
+  assert.equal(related.arenaMap.layoutRevision,1);
+  assert.equal(legacy.arenaMap.layoutRevision,undefined);
+  assert.deepEqual(related.arenaMap.id,id);
+  const points=Object.values(related.events[0].vitals).filter(p=>p.hp>0);
+  assert.equal(new Set(points.map(p=>p.x+":"+p.y)).size,14);
+  for(const p of points){
+   assert.ok(p.x>=0&&p.x<related.arenaMap.width&&p.y>=0&&p.y<related.arenaMap.height);
+   assert.equal(solidArenaTile(related.arenaMap,p.x,p.y),false);
+  }
+  if(id==="gatehouse_chamber"){
+   assert.equal(related.arenaMap.width,6);
+   assert.equal(related.arenaMap.height,4);
+   assert.ok(!related.events.some(e=>e.tactic==="maintain_range"));
+  }
+ }
+});
+
+test("only matching damage roles get the same flat bonus in the six specialized zones",()=>{
+ const ranged=["open_field","narrow_bridge","marshland"];
+ const melee=["ruined_streets","gatehouse_chamber","dense_forest"];
+ const roles=["ranged","mage","summoner","melee","tank","support","healer"];
+ for(const id of [...ranged,...melee,"grand_hall","walled_courtyard"]){
+  const wanted=ranged.includes(id)?roles.slice(0,3):melee.includes(id)?["melee"]:[];
+  for(const role of roles) assert.equal(arenaZoneDamageFactor(id,role),wanted.includes(role)?1.15:1,id+"/"+role);
+ }
+});

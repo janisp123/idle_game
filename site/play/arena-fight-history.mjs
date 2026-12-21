@@ -50,7 +50,7 @@ export function readArenaFight({session,index}){
   const finalHit=result.events.slice(0,-1).reverse().find(e=>e.damage>0&&e.target?.startsWith(result.outcome==="victory"?"enemy:":"player:")&&e.vitals[e.target]?.hp===0);
   explanation=who+" won by knocking out every opponent."+(finalHit?" In round "+finalHit.round+", "+names[finalHit.actor]+" knocked out "+names[finalHit.target]+".":"");
  }else explanation="Draw: neither team had a fighter left standing.";
- return {...result,names,skills,formation,explanation,boardWidth:teamArenaWidth(result.terrain,session.groupCombatRules??1),boardHeight:Math.max(Object.keys(session.players).length,result.enemies.length)};
+ return {...result,names,skills,formation,explanation,boardWidth:result.arenaMap?.layoutRevision?result.arenaMap.width:teamArenaWidth(result.terrain,session.groupCombatRules??1),boardHeight:result.arenaMap?.layoutRevision?result.arenaMap.height:Math.max(Object.keys(session.players).length,result.enemies.length)};
 }
 const pct=n=>Math.round(n*100)+"%";
 const decimal=n=>Math.round(n*10)/10;

@@ -13,13 +13,16 @@ import {chooseTeamFocus,TEAM_FOCUS_VERSION} from "./team-focus.mjs";
 import {validCombatAttributes,statAttack,statInitiative} from "./stat-combat.mjs";
 import {validClanCombat} from "./alpha-clan.mjs";
 import {RAID_PURSUIT_VERSION,RAID_FOCUS_APPROACHES,validRaidVersion,RAID_MAX_ROUNDS,RAID_MONSTER_BALANCE,raidDefinition} from "./raid-rules.mjs";
-import {ARENA_TACTICS_VERSION,TEAM_INSTINCTS_VERSION,arenaAttackRange,arenaTile,solidArenaTile,inArenaReach,arenaTargetValue,arenaHealPriority,arenaTauntTargets,backlineThreat,instinctTauntTargets,instinctThreat,shelterValue,guardValue} from "./arena-tactics.mjs";
+import {ARENA_TACTICS_VERSION,TEAM_INSTINCTS_VERSION,arenaZoneDamageFactor,arenaAttackRange,arenaTile,solidArenaTile,inArenaReach,arenaTargetValue,arenaHealPriority,arenaTauntTargets,backlineThreat,instinctTauntTargets,instinctThreat,shelterValue,guardValue} from "./arena-tactics.mjs";
 const alive=a=>a.hp>0;
 const canStrike=(a,b,range,at=a)=>a.arenaMap?inArenaReach(a.arenaMap,at,b,range+1):distance(at,b)<=range;
 const gap=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const distance=(a,b)=>Math.max(0,gap(a,b)-1);
 const classProfile=Symbol(),focusPower=Symbol(),initiativeBase=Symbol();
-const activeWeapon=a=>{if(a[classProfile])return a[classProfile];const w=(a.classId&&classWeapon(a))||(a.loadout==="bow"&&(!a.arrows||!a.weapon.hp)?WEAPONS.dagger:WEAPONS[a.loadout]);if(a.arenaMap)return {...w,range:arenaAttackRange(w)-1};return geometryActor(a)&&a.engagementRange>w.range&&w.ranged?{...w,range:a.engagementRange}:w;};
+const activeWeapon=a=>{if(a[classProfile])return a[classProfile];const w=(a.classId&&classWeapon(a))||(a.loadout==="bow"&&(!a.arrows||!a.weapon.hp)?WEAPONS.dagger:WEAPONS[a.loadout]);if(a.arenaMap){
+  const reach=a.arenaMap.layoutRevision===1&&a.arenaMap.id==="dense_forest"&&w.ranged?2:undefined;
+  return {...w,...(reach===undefined?{}:{arenaReach:reach}),range:(reach??arenaAttackRange(w))-1};
+}return geometryActor(a)&&a.engagementRange>w.range&&w.ranged?{...w,range:a.engagementRange}:w;};
 const bowActive=a=>geometryActor(a)?activeWeapon(a).move==="shot":activeWeapon(a)===WEAPONS.bow;
 const other=(actors,a)=>actors.filter(b=>b.side!==a.side&&alive(b));
 const allies=(actors,a)=>actors.filter(b=>b.side===a.side&&b!==a&&alive(b));
@@ -70,7 +73,7 @@ function adjacent(a,actors,height,width,side,terrain={}){
 // keep all scratch private to a single bout and reset on every search.
 const layouts=new Map(),routeBoard=Symbol();
 function prepareArenaSearch(map){
-  const {width,height}=map,cells=width*height,key=JSON.stringify([map.id,width,height]);
+  const {width,height}=map,cells=width*height,key=JSON.stringify([map.id,width,height,map.layoutRevision??0]);
   let layout=layouts.get(key);
   if(!layout){
     const tiles=Array.from({length:cells},(_,i)=>({x:i%width,y:Math.floor(i/width)}));
@@ -200,8 +203,23 @@ function chooseTarget(a,actors,coordinated,roll,terrain){
     return {b,score:score+bonus+counter+(reachable?1:0),tie:roll()};
   }).sort((a,b)=>b.score-a.score||a.tie-b.tie)[0]?.b;
 }
+const noKite=a=>a.arenaMap?.layoutRevision===1&&a.arenaMap.id==="gatehouse_chamber";
+const revisedMarsh=a=>a.arenaMap?.layoutRevision===1&&a.arenaMap.id==="marshland";
+function voluntaryStep(a,p,terrain){
+  if(revisedMarsh(a)){
+    if(a.mudSpent===a.actions)return false;
+    if(a.mudAction!==a.actions){
+      a.mudAction=a.actions;
+      a.mudCredit=Math.min(200,(a.mudCredit??0)+Math.round(100*terrainApproachFactor(terrain,a)));
+    }
+    if(a.mudCredit<200)return false;
+    a.mudCredit=0;a.mudSpent=a.actions;
+  }
+  Object.assign(a,p);markKitMovement(a);return true;
+}
+
 function move(a,target,actors,height,width,retreat,roll,terrain,heal=false){
-  if(rooted(a))return false;
+  if(rooted(a)||retreat&&noKite(a))return false;
   const steps=adjacent(a,actors,height,width,a.side,terrain);
   if(retreat){
     const opponents=other(actors,a);
@@ -209,7 +227,7 @@ function move(a,target,actors,height,width,retreat,roll,terrain,heal=false){
     const before=nearest(a);
     const best=steps.map(p=>({p,score:nearest(p)-before,tie:roll()}))
       .filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.tie-b.tie)[0];
-    if(!best)return false;Object.assign(a,best.p);markKitMovement(a);return true;
+    return Boolean(best)&&voluntaryStep(a,best.p,terrain);
   }
   // Find the shortest walkable route to a legal attack tile, including
   // lateral detours around either team. Small bounded grid; no teleport.
@@ -228,8 +246,7 @@ function move(a,target,actors,height,width,retreat,roll,terrain,heal=false){
     for(let i=0;i<tail;i++){
       const index=queue[i];
       if(goals[index]){
-        a.x=first[index]%width;a.y=Math.floor(first[index]/width);
-        markKitMovement(a);return true;
+        return voluntaryStep(a,{x:first[index]%width,y:Math.floor(first[index]/width)},terrain);
       }
       for(const next of neighbors[index])if(!distance[next]){
         distance[next]=1;first[next]=first[index];queue[tail++]=next;
@@ -243,7 +260,7 @@ function move(a,target,actors,height,width,retreat,roll,terrain,heal=false){
   const range=activeWeapon(a).range;
   for(let i=0;i<queue.length;i++){
     const {p,first}=queue[i];
-    if(canStrike(a,target,heal?2:range,p)){Object.assign(a,first);markKitMovement(a);return true;}
+    if(canStrike(a,target,heal?2:range,p))return voluntaryStep(a,first,terrain);
     for(const next of adjacent({...p,classId:a.classId,groupCombatRules:a.groupCombatRules,arenaMap:a.arenaMap},actors,height,width,a.side,terrain)){
       const k=key(next);if(seen.has(k))continue;seen.add(k);queue.push({p:next,first});
     }
@@ -254,11 +271,12 @@ function instinctStep(a,candidates,score,roll,terrain){
   const best=candidates.map(p=>({p,score:score(p),tie:roll()})).filter(x=>x.score>score(a))
     .sort((b,c)=>c.score-b.score||b.tie-c.tie)[0];
   if(!best)return false;
-  if(arenaTile(a.arenaMap,best.p.x,best.p.y)==="mud"){
+  if(!revisedMarsh(a)&&arenaTile(a.arenaMap,best.p.x,best.p.y)==="mud"){
     a.approach+=terrainApproachFactor(terrain,a);
     if(a.approach<2)return true;
   }
-  Object.assign(a,best.p);markKitMovement(a);a.approach=0;return true;
+  if(!voluntaryStep(a,best.p,terrain))return false;
+  a.approach=0;return true;
 }
 const liveHealerThreat=(a,actors,map)=>allies(actors,a).filter(x=>x.role==="healer")
   .flatMap(ward=>other(actors,a).filter(foe=>foe.role!=="healer"&&inArenaReach(map,foe,ward,arenaAttackRange(activeWeapon(foe))))
@@ -302,6 +320,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   const rules=levels.groupCombatRules??GROUP_COMBAT_RULES_VERSION;
   if(!SUPPORTED_GROUP_COMBAT_RULES.includes(rules))throw new RangeError("Unknown group combat rules");
   if([4,5,6,7,8,9,10].includes(rules)&&![...players,...enemies].every(a=>a.classId&&validCombatAttributes(a.attributes)&&a.str===a.attributes.STR&&a.dex===a.attributes.DEX&&a.end===a.attributes.CON&&a.skill===a.classLevel))throw new RangeError("Invalid individual combat attributes");
+  if(levels.arenaLayoutRevision===1&&terrain.id==="walled_courtyard")terrain={...terrain,approachSteps:2,retreatSpace:2};
   const actors=[...makeActors(players,"player",terrain,rules),...makeActors(enemies,"enemy",terrain,rules)];
   // The encounter snapshot opts in; old freezes keep their original result.
   const teamInstincts=levels.teamInstincts===TEAM_INSTINCTS_VERSION;
@@ -352,18 +371,43 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   }
   const elimination=rules===ELIMINATION_RULES_VERSION;
   const maxRounds=raid||encounter?RAID_MAX_ROUNDS:elimination?ELIMINATION_MAX_ROUNDS:TEAM_COMBAT_BALANCE.maxRounds;
-  const height=Math.max(players.length,enemies.length),width=teamArenaWidth(terrain,rules),roll=seededRandom(seed),speedRoll=seededRandom((seed^0x85ebca6b)>>>0),
+  // Scratch qualifier only; no saved-game path writes or reads a layout marker yet.
+  const layoutRevision=levels.arenaLayoutRevision;
+  if(layoutRevision!==undefined&&(layoutRevision!==1||rules!==10||raid||encounter||
+      levels.towerFactor!==undefined||levels.arenaTactics!==ARENA_TACTICS_VERSION||!teamInstincts))
+    throw new RangeError("Invalid trial Arena layout");
+  const layout=layoutRevision===1?({
+    open_field:{width:15,height:7,rows:[3,2,4,1,5,0,6],near:1},
+    marshland:{width:13,height:7,rows:[3,2,4,1,5,0,6],near:1},
+    walled_courtyard:{width:11,height:7,rows:[3,2,4,1,5,0,6],near:1},
+    narrow_bridge:{width:14,height:6,rows:[2,3,1,4,0,5],near:1},
+    gatehouse_chamber:{width:6,height:4,rows:[1,2,0,3],near:2},
+    dense_forest:{width:11,height:7,rows:[3,2,4,1,5,0,6],near:1},
+  }[terrain.id]):null;
+  let height=Math.max(players.length,enemies.length),
+    width=teamArenaWidth(terrain,rules),roll=seededRandom(seed),speedRoll=seededRandom((seed^0x85ebca6b)>>>0),
     initiative=seededRandom((seed^0x9e3779b9)>>>0),decision=seededRandom((seed^0x517cc1b7)>>>0);
+  if(layout){height=layout.height;width=layout.width;}
   const tactical=seededRandom((seed^0x4f7b3241)>>>0);
   const arenaTactics=levels.arenaTactics===ARENA_TACTICS_VERSION;
-  const arenaMap=arenaTactics||teamInstincts?{id:terrain.id,width,height}:null;
+  const arenaMap=arenaTactics||teamInstincts?{id:terrain.id,width,height,...(layoutRevision===undefined?{}:{layoutRevision})}:null;
   const search=levels.settlementOnly===true&&arenaMap&&!raid&&!encounter&&levels.towerFactor===undefined?
     prepareArenaSearch(arenaMap):null;
   if(arenaMap)for(const side of ["player","enemy"]){
     const team=actors.filter(a=>a.side===side);
     const shift=!arenaTactics?0:side==="player"?-Math.min(...team.map(a=>a.x)):width-1-Math.max(...team.map(a=>a.x));
+    if(layout){
+      const ordered=[...team].sort((a,b)=>(side==="player"?b.x-a.x:a.x-b.x)||a.y-b.y);
+      for(const [index,a] of ordered.entries()){
+        const col=layout.near-Math.floor(index/layout.rows.length);
+        a.x=side==="player"?col:width-1-col;
+        a.y=layout.rows[index%layout.rows.length];
+      }
+    }
     for(const a of team){
-      a.x+=shift;a.arenaMap=arenaMap;
+      if(!layout)a.x+=shift;
+      a.arenaMap=arenaMap;
+      if(layoutRevision===1)a.arenaZoneDamage=arenaZoneDamageFactor(terrain.id,a.role);
       // Class weapon definitions and base stats stay fixed throughout a
       // bout. Keep wear, buffs, control effects and mobility dynamic.
       if(search&&a.classId){
@@ -467,7 +511,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
         }
         const threats=other(actors,a).filter(e=>!activeWeapon(e).ranged);
         const distance=p=>Math.min(...threats.map(e=>gap(p,e)));
-        if(distance(a)<3&&instinctStep(a,steps.filter(p=>canStrike(a,target,active.range,p)),distance,tactical,terrain)){
+        if(!noKite(a)&&distance(a)<3&&instinctStep(a,steps.filter(p=>canStrike(a,target,active.range,p)),distance,tactical,terrain)){
           a.recovery--;record(a,target,"retreat",{tactic:"maintain_range"});continue;
         }
       }
@@ -475,7 +519,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
         const foes=other(actors,a),ward=allies(actors,a).filter(b=>b.hp/b.maxHP<.75&&round>=(b.nextHealRound??0)&&!inArenaReach(arenaMap,a,b,3))
           .sort((b,c)=>arenaHealPriority(c,foes,arenaMap)-arenaHealPriority(b,foes,arenaMap))[0];
         if(ward){const previous={x:a.x,y:a.y};if(move(a,ward,actors,height,width,false,decision,terrain,true)){
-          if(arenaTile(arenaMap,a.x,a.y)==="mud"){a.approach+=terrainApproachFactor(terrain,a);if(a.approach<2)Object.assign(a,previous);else a.approach=0;}else a.approach=0;
+          if(!revisedMarsh(a)&&arenaTile(arenaMap,a.x,a.y)==="mud"){a.approach+=terrainApproachFactor(terrain,a);if(a.approach<2)Object.assign(a,previous);else a.approach=0;}else a.approach=0;
           record(a,ward,"approach",{tactic:"find a clear healing line"});continue;
         }}
       }
@@ -487,7 +531,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
         if(ward&&gap(a,ward)>1&&threats.length&&(a.recovery>0||!other(actors,a).some(e=>canStrike(a,e,active.range)))){
           const candidates=adjacent(a,actors,height,width,a.side,terrain).filter(p=>gap(p,ward)<gap(a,ward))
             .map(p=>({p,d:gap(p,ward),threat:Math.min(...threats.map(e=>gap(p,e))),tie:tactical()})).sort((b,c)=>b.d-c.d||b.threat-c.threat||b.tie-c.tie);
-          if(candidates.length){Object.assign(a,candidates[0].p);markKitMovement(a);a.approach=0;a.recovery=Math.max(0,a.recovery-1);record(a,ward,"approach",{tactic:"escort"});continue;}
+          if(candidates.length&&voluntaryStep(a,candidates[0].p,terrain)){a.approach=0;a.recovery=Math.max(0,a.recovery-1);record(a,ward,"approach",{tactic:"escort"});continue;}
         }
       }
       // Defensive reach weapons preserve space at the cost of a ready turn.
@@ -505,8 +549,10 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       if(!canStrike(a,target,active.range)){
         if(a.raidApproaches!==undefined&&!a.tauntBy)a.raidApproaches++;
         const pursuit=tacticalActor(a)&&a.role==="melee"?(a.trainingKit?.armour?.torso==="leather"?COUNTERS.lightMeleeApproach:COUNTERS.heavyMeleeApproach):1;
-        a.approach+=(mobility(a)>=TACTICS.quickMobility?1:TACTICS.slowApproach)*pursuit*kitApproach(a)*(arenaMap&&arenaTile(arenaMap,a.x,a.y)!=="mud"?1:terrainApproachFactor(terrain,a))*(a.activeTactic==="aggressive"?TACTIC_BALANCE.aggressiveApproach:1);
-        if(a.approach>=(terrain.approachSteps??1)){
+        a.approach+=(mobility(a)>=TACTICS.quickMobility?1:TACTICS.slowApproach)*pursuit*kitApproach(a)*(revisedMarsh(a)||arenaMap&&arenaTile(arenaMap,a.x,a.y)!=="mud"?1:terrainApproachFactor(terrain,a))*(a.activeTactic==="aggressive"?TACTIC_BALANCE.aggressiveApproach:1);
+        if(revisedMarsh(a)){
+          if(a.approach>=1&&move(a,target,actors,height,width,false,decision,terrain))a.approach=0;
+        }else if(a.approach>=(terrain.approachSteps??1)){
           a.approach=0;move(a,target,actors,height,width,false,decision,terrain);
         }
         record(a,target,"approach",arenaMap?{tactic:a.tauntBy?"drawn by taunt":gap(a,target)<=active.range+1?"find a clear line":"close to attack range"}:{});continue;
@@ -526,7 +572,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
     timeout&&e.hp/e.maxHP>p.hp/p.maxHP&&e.inflicted>0?"defeat":"double_death";
   if(deathRounds){
     record(null,null,outcome);
-    return {outcome,rounds:Math.min(round-1,maxRounds),deathRounds};
+    return {outcome,rounds:Math.min(round-1,maxRounds),deathRounds,...(layoutRevision===1?{reason:timeout?(elimination?"simulation_limit":"timeout"):"knockout"}:{})};
   }
   const survivors=Object.fromEntries(actors.map(a=>[a.id,a.hp]));
   const reason=timeout?(elimination?"simulation_limit":"timeout"):"knockout";
