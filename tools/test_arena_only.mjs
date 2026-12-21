@@ -170,6 +170,7 @@ test("staff-era saves use a new manager version even if the roster has no magica
  const previous=newArenaManager(now,true);
  previous.managerVersion=4;
  delete previous.combatSession.staffEquipment;
+ delete previous.combatSession.classKitRevision;
  if(previous.combatSession.teamFocus){
   delete previous.combatSession.teamFocus;delete previous.combatSession.fightTiming;
   previous.combatSession.arenaTactics=2;
@@ -252,6 +253,7 @@ test("frozen legacy stance finishes unchanged; new bouts do not train stances",(
  const start=settleArenaLive(newArenaManager(now,true),now+3000,rand).state;
  const old=structuredClone(start);
  delete old.combatSession.classInstincts;
+ delete old.combatSession.classKitRevision;
  delete old.combatSession.teamInstincts;delete old.combatSession.teamFocus;delete old.combatSession.fightTiming;old.combatSession.arenaTactics=1;
  const halfway=settleArenaLive(old,now+5000,rand).state;
  assert.equal(halfway.combatSession.classInstincts,undefined);
