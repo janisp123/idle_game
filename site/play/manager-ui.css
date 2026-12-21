@@ -107,6 +107,19 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 [data-vigil-theme="grim"] .arena-replay-tile.dark-tile{fill:#302722}
 .arena-replay-token{transition:transform 180ms ease-out}
 .arena-replay-token.knocked-out{opacity:.42}
+.arena-death-trace{animation:arena-death-trace .36s ease-out both}
+.arena-death-fall{animation:arena-death-fall .36s ease-out both}
+@keyframes arena-death-trace{0%{opacity:0}32%{opacity:.86}100%{opacity:0}}
+@keyframes arena-death-fall{
+  0%{opacity:.95;transform:rotate(0)}
+  60%{opacity:.72;transform:translate(1px,5px) rotate(63deg)}
+  100%{opacity:0;transform:translate(2px,6px) rotate(70deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  .arena-death-fall{display:none}
+  .arena-death-trace{animation:arena-death-trace-still .18s steps(1,end) both}
+}
+@keyframes arena-death-trace-still{from{opacity:.72}to{opacity:0}}
 .arena-replay-label,.arena-replay-amount{text-anchor:middle;font:700 13px system-ui,sans-serif;pointer-events:none}
 .arena-replay-label{fill:#fff}
 .arena-replay-amount{paint-order:stroke;stroke:#10151d;stroke-width:3}

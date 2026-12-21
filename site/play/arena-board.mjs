@@ -1,5 +1,6 @@
 import {arenaRoleIcon} from "./arena-role-icons.mjs";
 import {arenaTile} from "./arena-tactics.mjs";
+import {ARENA_SAMPLE_MS} from "./arena-display.mjs";
 // Display only. The live Arena and archived replay share this projection of
 // recorded snapshots; neither changes combat, rewards, or saves.
 export function arenaReplayFrame(events,requested,identifyMoves=false){
@@ -91,13 +92,35 @@ function drawArrow({kind,from,to,amount,eventIndex,actor,target},prefix,layout){
  }
  return group;
 }
+const DEATH_MS=360;
+function deathEffect(id,index,spot){
+ const p=center(spot),size=spot.size??1;
+ const marker=svg("g",{"data-death-fighter":id,"data-death-event":index,transform:"translate("+p.x+" "+p.y+")"});
+ const effect=svg("g",{transform:"scale("+Math.min(size,2)+")"});
+ const trace=svg("g",{class:"arena-death-trace"});
+ trace.append(svg("ellipse",{cx:1,cy:7,rx:14,ry:4,fill:"#5b171e"}),
+  svg("path",{d:"M-19 6l4-3 3 2-1 3zM15 5l5 2-1 2-4-1zM-2 12l4 1-2 2-4-1z",fill:"#94303a"}));
+ const fall=svg("g",{class:"arena-death-fall"});
+ fall.append(svg("path",{d:"M-10 7L-8-4-3-7H4L9-4 11 7 3 11H-3Z",fill:"#2a1e22",stroke:"#b17b62","stroke-width":1.5}),
+  svg("circle",{cy:-10,r:4,fill:"#372a2b",stroke:"#b17b62","stroke-width":1.5}));
+ effect.append(trace,fall);marker.append(effect);return marker;
+}
 let nextBoardId=0;
-export function createArenaBoard(board){
+export function createArenaBoard(board,clock=()=>performance.now()){
  const prefix="arenaBoardArrow-"+(++nextBoardId),layer=svg("g"),tokens=new Map();
- let fight=null,lastFrame=null,lastQuiet=false,lastBeat,kept;
+ const deathLayer=svg("g",{"aria-hidden":"true","pointer-events":"none"}),deathTimers=new Map(),seenDeaths=new Set();
+ let fight=null,lastFrame=null,lastQuiet=false,lastBeat,kept,deathMode=false,resuming=false,lastDrawAt;
+ const clearDeaths=()=>{
+  for(const timer of deathTimers.values())clearTimeout(timer);
+  deathTimers.clear();deathLayer.replaceChildren();
+ };
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){resuming=true;clearDeaths();}
+ });
  return {
-  open(next){
-   fight=next;lastFrame=null;tokens.clear();layer.replaceChildren();
+  open(next,showDeaths=false){
+   fight=next;deathMode=showDeaths;lastFrame=null;tokens.clear();layer.replaceChildren();
+   clearDeaths();seenDeaths.clear();
    const d=svg("defs"),tiles=svg("g"),units=svg("g");
    for(const [kind,color] of Object.entries(colors)){
     const marker=svg("marker",{id:prefix+"-"+kind,viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:5,markerHeight:5,orient:"auto"});
@@ -135,10 +158,16 @@ export function createArenaBoard(board){
     tokens.set(fighter.id,{group,title,hp,role});units.append(group);
    }
    board.setAttribute("viewBox","0 0 "+fight.boardWidth*TILE+" "+fight.boardHeight*TILE);
-   board.replaceChildren(d,tiles,units,layer);
+   board.replaceChildren(d,tiles,units,layer,deathLayer);
   },
-  draw(requested,first,motion){
+  draw(requested,first,motion,playing=false){
    if(!fight)return null;
+   const now=clock(),longGap=lastDrawAt!==undefined&&now-lastDrawAt>3*ARENA_SAMPLE_MS;
+   lastDrawAt=now;
+   // Reconstruct rather than replay old deaths after a long foreground stall.
+   const reconstruct=deathMode&&(!playing||motion?.seek||!lastFrame||requested<lastFrame.index||resuming||document.hidden||longGap);
+   if(reconstruct)clearDeaths();
+   if(!document.hidden)resuming=false;
    const quiet=first>requested&&(!motion?.extra?.length||motion.seek);
    const keep=Boolean(motion?.keepCues);
    if(!motion?.extra?.length&&lastFrame?.index===requested&&quiet===lastQuiet&&motion?.coords===lastBeat&&keep===kept)return lastFrame;
@@ -151,7 +180,7 @@ export function createArenaBoard(board){
     if(motion)token.group.style.transition=motion.seek||motion.relocations?.includes(id)?"none":"";
     token.group.style.transform="translate("+p.x+"px,"+p.y+"px)";
     token.group.setAttribute("class","arena-replay-token"+(ko?" knocked-out":""));
-    token.group.style.visibility=ko&&!(frame.before[id]?.hp>0)?"hidden":"visible";
+    token.group.style.visibility=ko&&(deathMode||!(frame.before[id]?.hp>0))?"hidden":"visible";
     token.hp.setAttribute("width",24*spot.hp/spot.maxHP);
     token.title.textContent=fight.names[id]+(token.role?" · "+token.role.label:"")+": "+spot.hp+"/"+spot.maxHP+" HP";
    }
@@ -159,8 +188,22 @@ export function createArenaBoard(board){
    // An intervening status snapshot must not erase a raid impact. Keep
    // the original nodes until expiry instead of creating duplicate cues.
    if(!keep||frame.arrows.length)layer.replaceChildren(...frame.arrows.map(arrow=>drawArrow(arrow,prefix,layout)));
+   if(deathMode&&!reconstruct){
+    const showDeaths=i=>{
+     const prior=fight.events[i-1]?.vitals;
+     for(const [id,p] of Object.entries(fight.events[i]?.vitals??{})){
+      const key=i+":"+id,spot=frame.positions[id];
+      if(!(prior?.[id]?.hp>0)||p.hp!==0||spot?.hp!==0||seenDeaths.has(key))continue;
+      seenDeaths.add(key);
+      const effect=deathEffect(id,i,spot);deathLayer.append(effect);
+      deathTimers.set(effect,setTimeout(()=>{effect.remove();deathTimers.delete(effect);},DEATH_MS));
+     }
+    };
+    for(let i=Math.max(1,first??lastFrame.index+1);i<=frame.index;i++)showDeaths(i);
+    for(const i of motion?.extra??[])showDeaths(i);
+   }
    return lastFrame=frame;
   },
-  close(){fight=null;lastFrame=null;tokens.clear();board.replaceChildren();layer.replaceChildren();}
+  close(){fight=null;lastFrame=null;tokens.clear();board.replaceChildren();layer.replaceChildren();clearDeaths();seenDeaths.clear();}
  };
 }

@@ -5,13 +5,14 @@ const labels={arena:"Current Arena fight",raid:"Live raid battle board",tower:"C
 // with its own view so returning to a fight doesn't reuse the other view's frame.
 export function createBattleScreen(root,host,renderer=createArenaBoard(host)){
  const views=new Map();
+ const paintsDeaths=mode=>mode==="arena"||mode==="raid"||mode==="world";
  let active=null;
  const refresh=()=>{
   const entry=views.get(active);
   for(const name of ["frame","bout","floor"])delete host.dataset[name];
   root.hidden=!entry?.model;
   if(entry?.model){
-   renderer.open(entry.model);
+   renderer.open(entry.model,paintsDeaths(active));
    Object.assign(host.dataset,entry.data);
    // Opening the physical board discards its SVG state. Restore only the
    // latest raid snapshot, even if its painter last ran on an inactive port.
@@ -39,7 +40,7 @@ export function createBattleScreen(root,host,renderer=createArenaBoard(host)){
      if(!entry.model)return null;
      if(motion&&(mode==="raid"||mode==="world"))entry.snapshot={index,motion};
      if(active!==mode)return null;
-     const frame=renderer.draw(index,first,motion);
+     const frame=renderer.draw(index,first,motion,paintsDeaths(mode));
      host.dataset.frame=String(index);
      return frame;
     },

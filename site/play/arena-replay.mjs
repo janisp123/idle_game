@@ -20,9 +20,9 @@ export function createArenaReplay(get,caption){
   if(timer!==null)clearInterval(timer);
   timer=null;get("arenaReplayPlay").textContent="Play";
  }
- function draw(requested){
+ function draw(requested,playing=false){
   if(!fight)return;
-  const frame=renderer.draw(requested);
+  const frame=renderer.draw(requested,undefined,undefined,playing);
   index=frame.index;
   const last=fight.events.length-1;
   seek.value=index;seek.setAttribute("aria-valuetext",index===0?"Starting formation":"Step "+index+" of "+last);
@@ -38,13 +38,13 @@ export function createArenaReplay(get,caption){
  get("arenaReplayPlay").addEventListener("click",()=>{
   if(timer!==null){stop();return;}
   if(!fight)return;
-  if(index===fight.events.length-1)draw(0);
-  get("arenaReplayPlay").textContent="Pause";timer=setInterval(()=>draw(index+1),750);
+  if(index===fight.events.length-1){renderer.open(fight,true);draw(0);}
+  get("arenaReplayPlay").textContent="Pause";timer=setInterval(()=>draw(index+1,true),750);
  });
  return {
   open(next){
    stop();fight=next;
-   renderer.open(next);seek.max=fight.events.length-1;draw(0);
+   renderer.open(next,true);seek.max=fight.events.length-1;draw(0);
   },
   close(){stop();fight=null;renderer.close();}
  };
