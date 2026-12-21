@@ -18,7 +18,7 @@
 </head>
 <body>
 <main>
- <small>THE LONG VIGIL · DISPOSABLE TEST</small>
+ <small>THE LONG VIGIL · {% if public_casual_pvp %}CASUAL PVP{% else %}DISPOSABLE TEST{% endif %}</small>
  <h1>Casual PvP</h1>
  <p>Join to fight another waiting player. No bots, rewards, or changes to your save.</p>
  <form id="match-controls">{% csrf_token %}

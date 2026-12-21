@@ -1,7 +1,7 @@
 // Team geometry and decisions; all damage and durability use physical-actions.
 import { PHYSICAL_RULES,WEAPONS,TACTICS,seededRandom,fighter,wound,vitals,mobility,resolveStrike } from "./physical-actions.mjs?v=kits-001";
 import {COUNTERS,GROUP_COMBAT_RULES_VERSION,SUPPORTED_GROUP_COMBAT_RULES,tacticalActor,intactTank,tankPriorityActor,tankFirstTargets,geometryActor,engagementGeometry,RANGED_GEOMETRY_RULES_VERSION,terrainTileBlocked,terrainApproachFactor,ELIMINATION_RULES_VERSION,ELIMINATION_MAX_ROUNDS} from "./group-counter-rules.mjs";
-import {kitActor,pilotKit,mainClassSkill} from "./class-kits.mjs";
+import {kitActor,pilotKit,mainClassSkill,BASE_CLASS_KIT_REVISION} from "./class-kits.mjs";
 import {prepareKitActor,expireKitEffects,markKitMovement,kitApproach,kitTargetDisrupted,rooted,silenced,incapacitated,partySupportReadout} from "./class-effects.mjs";
 import {openPartySupport,tryGroupMend,tryKitAction} from "./class-ability-policy.mjs";
 import { coordinationChance } from "./teamwork.mjs?v=team-002";
@@ -311,6 +311,12 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
     if(teamInstincts&&levels.teamFocus===TEAM_FOCUS_VERSION)actor.teamFocus=TEAM_FOCUS_VERSION;
   }
   const raid=levels.raid,bonus=levels.playerBonus;
+  if(levels.classKitRevision!==undefined){
+    if(levels.classKitRevision!==BASE_CLASS_KIT_REVISION||rules!==10||raid||levels.clanEncounter||levels.towerFactor!==undefined||
+      !teamInstincts||levels.teamFocus!==TEAM_FOCUS_VERSION||levels.arenaTactics!==ARENA_TACTICS_VERSION||levels.classInstincts!==true)
+      throw new RangeError("Invalid frozen Arena class kit");
+    for(const actor of actors)actor.classKitRevision=BASE_CLASS_KIT_REVISION;
+  }
   if(raid){
     if(![4,5].includes(rules)||!validRaidVersion(raid.version)||enemies.length!==7)throw new RangeError("Invalid raid rules");
     // Both sides use the same pursuit rule. Rebuild counters on replay from the frozen seed.

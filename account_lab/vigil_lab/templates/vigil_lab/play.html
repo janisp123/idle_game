@@ -37,6 +37,8 @@
         {% if clan_directory %}<p><a href="{{ clan_directory }}" data-clan-presence="{{ clan_presence }}">Clans</a></p>{% endif %}
         {% url 'fighting_leaderboard' as fighting_board %}
         {% if fighting_board %}<p><a href="{{ fighting_board }}">Fighting leaderboard</a></p>{% endif %}
+        {% url 'vigil_casual_pvp' as casual_pvp %}
+        {% if casual_pvp %}<p><a id="accountCasualPvp" href="{{ casual_pvp }}" target="_blank" rel="noopener">Play casual PvP (opens in a new tab)</a></p>{% endif %}
         <p id="accountStatus" role="status">Loading account save…</p>
         <div class="vigil-row">
           <button id="saveAccount" type="button" disabled>Sync save</button>
@@ -51,6 +53,10 @@
     <h2 id="updatesTitle">What’s new</h2>
     {# Verified live releases only. Keep the ten most recent, newest first. #}
     <ol>
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        New personal raids play actions at Arena pace and skip the old waits between rounds.</li>
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        In new Arena fights, Flameweaver can burn groups with Fire Ring, Linebreaker can sweep from farther away, and Bloodsage can help melee allies recover with Blood Pact.</li>
       <li><time datetime="2026-12-21">21 December 2026</time>
         Defeated fighters stay on the board for about five seconds so you can see who fell.</li>
       <li><time datetime="2026-12-21">21 December 2026</time>
@@ -67,8 +73,6 @@
         New Arena, Tower and personal raid fights start without the planning countdown.</li>
       <li><time datetime="2026-12-11">11 December 2026</time>
         When you sign in, the Arena now waits for your save to load before fighting starts.</li>
-      <li><time datetime="2026-12-09">9 December 2026</time>
-        Personal raids now save when they start so you can pick up where you left off in the same browser.</li>
     </ol>
     <form method="dialog"><button autofocus>Close</button></form>
   </dialog>
@@ -122,6 +126,6 @@
     <noscript><p>Enable JavaScript and reload to play.</p></noscript>
   </section>
   <iframe id="game" title="The Long Vigil game" hidden inert></iframe>
-  <script type="module" src="/account-lab/client.mjs?v=updates-001"></script>
+  <script type="module" src="/account-lab/client.mjs?v=casual-entry-001"></script>
 </body>
 </html>

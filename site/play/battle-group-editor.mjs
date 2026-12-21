@@ -1,3 +1,4 @@
+import {NEW_BASE_CLASS_KIT} from "./class-kits.mjs";
 // Button-only three-step selection. A race/main-class draft never spends
 // coins or changes the active class until the player chooses a specialization.
 import {GROUP_IDS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,mainClassUnlocked,specializationUnlocked,basicRace,basicClass,raceSelection} from "./battle-group.mjs?v=individual-stats-001";
@@ -30,7 +31,7 @@ function choices(host,entries,value,onChoice,decorate){
  for(const b of host.children){b.setAttribute("aria-pressed",String(b.dataset.choice===value));b.onclick=()=>onChoice(b.dataset.choice);}
 }
 function openClassInfo(id){
- const c=classTacticalInfo(id,8,Boolean(NEW_TEAM_INSTINCTS)),dialog=$("classInfoDialog");
+ const c=classTacticalInfo(id,8,Boolean(NEW_TEAM_INSTINCTS),NEW_BASE_CLASS_KIT),dialog=$("classInfoDialog");
  $("classInfoHeading").textContent=c.name;
  $("classInfoEquipment").textContent=c.race+" · "+c.role+" · "+c.weapon+" · "+c.armour+" armour";
  $("classInfoAction").textContent=c.instinct??"Abilities activate automatically when conditions and cooldowns permit.";
@@ -93,7 +94,7 @@ function openMainInfo(race,id){
  $("mainInfoCooldown").textContent=NEW_TEAM_INSTINCTS&&a.type==="support_buff"?"Battle opening":a.cooldown+" combat rounds";
  $("mainInfoPaths").replaceChildren(...paths.map(c=>{
   const row=node("div");row.className="specialization-option main-path";
-  const detail=node("div"),name=node("strong",c.name+" · "+c.role),summary=node("p",classTacticalInfo(c.id,8,Boolean(NEW_TEAM_INSTINCTS)).summary);
+  const detail=node("div"),name=node("strong",c.name+" · "+c.role),summary=node("p",classTacticalInfo(c.id,8,Boolean(NEW_TEAM_INSTINCTS),NEW_BASE_CLASS_KIT).summary);
   detail.append(name,summary);
   const info=classInfoButton();info.dataset.pathInfo=c.id;info.setAttribute("aria-label","Information about "+c.name);info.onclick=()=>openClassInfo(c.id);
   row.append(detail,info);return row;

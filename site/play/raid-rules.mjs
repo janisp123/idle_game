@@ -6,6 +6,12 @@ export const validRaidVersion=version=>version===1||version===RAID_PURSUIT_VERSI
 export const RAID_FOCUS_APPROACHES=2;
 export const RAID_BUFF_MS=24*60*60*1000;
 export const RAID_ROUND_MS=5000;
+// Persistence and playback only. The current v1 battle is still resolved.
+export const RAID_PACED_ATTEMPT_VERSION=3;
+export const RAID_PACED_TAIL_MS=1500;
+export const validRaidAttemptVersion=version=>validRaidVersion(version)||version===RAID_PACED_ATTEMPT_VERSION;
+export const raidAttemptRules=version=>version===RAID_PACED_ATTEMPT_VERSION?1:version;
+
 export const RAID_MAX_ROUNDS=120;
 const member=(name,classId)=>Object.freeze({name,classId});
 const boss=(name,classId)=>member(name,classId);

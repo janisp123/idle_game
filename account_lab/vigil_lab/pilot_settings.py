@@ -34,6 +34,18 @@ DATABASES = {"default": {
 # Closed stays the default. Do not start a broken public registration flow.
 VIGIL_PUBLIC_SIGNUP = os.environ.get("VIGIL_PUBLIC_SIGNUP", "0") == "1"
 VIGIL_WORLD_BOSS = os.environ.get("VIGIL_WORLD_BOSS") == "1" and VIGIL_PUBLIC_SIGNUP
+# Stays off until the exact app image, single-container worker bounds and
+# additive PvP database receipt have been independently approved.
+_pvp_flag = os.environ.get("VIGIL_PUBLIC_PVP", "0")
+if _pvp_flag not in {"0", "1"}:
+    raise RuntimeError("Invalid public casual PvP switch.")
+VIGIL_PUBLIC_PVP = _pvp_flag == "1"
+if VIGIL_PUBLIC_PVP:
+    if not VIGIL_PUBLIC_SIGNUP:
+        raise RuntimeError("Casual PvP requires the public game settings.")
+    VIGIL_PVP_NODE = "/opt/vigil-pvp/bin/node"
+    INSTALLED_APPS = [*INSTALLED_APPS, "vigil_lab.pvp"]  # noqa: F405
+
 _clan_flag = os.environ.get("VIGIL_PUBLIC_CLANS", "0")
 if _clan_flag not in {"0", "1"}:
     raise RuntimeError("Invalid public clans switch.")

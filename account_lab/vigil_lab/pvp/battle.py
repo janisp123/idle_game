@@ -94,9 +94,15 @@ def _bounded_exchange(argv, body, *, cwd, env, timeout=8, pass_fds=()):
 def invoke(operation, **fields):
     # This runtime exists only in the synthetic settings. The command is
     # fixed; saved data can supply JSON inputs, never a command or file.
-    node = shutil.which("node")
-    if not getattr(settings, "VIGIL_PVP_LAB_RUNNER", False) or not node:
-        raise BattleUnavailable("Synthetic battle runner unavailable")
+    live = getattr(settings, "VIGIL_PUBLIC_PVP", False)
+    if live:
+        node = getattr(settings, "VIGIL_PVP_NODE", None)
+        if node != "/opt/vigil-pvp/bin/node" or operation not in {"freeze", "resolve"}:
+            raise BattleUnavailable("Casual battle runner unavailable")
+    else:
+        node = shutil.which("node")
+        if not getattr(settings, "VIGIL_PVP_LAB_RUNNER", False) or not node:
+            raise BattleUnavailable("Synthetic battle runner unavailable")
     try:
         body = json.dumps({"operation": operation, **fields}, allow_nan=False).encode()
         output = _bounded_exchange(

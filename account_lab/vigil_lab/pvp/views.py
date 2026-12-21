@@ -1,4 +1,5 @@
 from allauth.account.decorators import verified_email_required
+from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -82,4 +83,6 @@ def acknowledge(request, match_id):
 @require_GET
 @verified_email_required
 def lab_page(request):
-    return render(request, "vigil_pvp/index.html")
+    return render(request, "vigil_pvp/index.html", {
+        "public_casual_pvp": getattr(settings, "VIGIL_PUBLIC_PVP", False),
+    })

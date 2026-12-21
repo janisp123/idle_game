@@ -14,7 +14,8 @@ printf 'VIGIL_PILOT_SECRET=%s\nVIGIL_DB_PASSWORD=%s\n' "$app_key" "$app_password
 compose() { docker compose -f account_lab/compose.pilot.yml "$@"; }
 cleanup() {
   compose down -v --timeout 10 >/dev/null 2>&1 || true
-  rm -f -- "$VIGIL_PILOT_CONFIG_DIR/app.env" "$VIGIL_PILOT_CONFIG_DIR/database.env"
+  rm -f -- "$VIGIL_PILOT_CONFIG_DIR/app.env" "$VIGIL_PILOT_CONFIG_DIR/database.env" \
+    "$VIGIL_PILOT_CONFIG_DIR/pvp-acceptance.yml"
   rmdir -- "$VIGIL_PILOT_CONFIG_DIR"
 }
 trap cleanup EXIT
@@ -44,3 +45,63 @@ if [[ "$ready" != 1 ]]; then
   exit 1
 fi
 printf '%s\n' "$owner_password" | python account_lab/pilot_http_check.py
+# Exercise the exact pinned worker in the existing cgroup; public PvP stays off.
+compose exec -T app python - < tools/vigil_pvp_runtime_check.py
+
+# Exercise the packaged public path with synthetic settings in the same service.
+# The transient file is not sent to the build or the release artifact.
+export VIGIL_PVP_CI_OVERRIDE="$VIGIL_PILOT_CONFIG_DIR/pvp-acceptance.yml"
+cat > "$VIGIL_PVP_CI_OVERRIDE" <<'YAML'
+services:
+  app:
+    environment:
+      VIGIL_PUBLIC_SIGNUP: "1"
+      VIGIL_PUBLIC_PVP: "1"
+      VIGIL_TURNSTILE_SITE_KEY: "synthetic-no-signup"
+      VIGIL_TURNSTILE_SECRET: "synthetic-no-signup"
+      VIGIL_SMTP_HOST: "127.0.0.1"
+      VIGIL_SMTP_USER: "unused@example.test"
+      VIGIL_SMTP_PASSWORD: "synthetic-no-mail"
+      VIGIL_SMTP_FROM: "unused@example.test"
+YAML
+pvp_compose() { docker compose -f account_lab/compose.pilot.yml -f "$VIGIL_PVP_CI_OVERRIDE" "$@"; }
+default_container=$(compose ps -q app)
+[[ -n "$default_container" ]]
+default_image=$(docker inspect -f '{{.Image}}' "$default_container")
+[[ -n "$default_image" ]]
+pvp_compose up --no-deps --force-recreate --no-build -d app
+[[ "$(docker inspect -f '{{.Image}}' "$(pvp_compose ps -q app)")" == "$default_image" ]]
+pvp_compose exec -T app python -m django migrate vigil_pvp --noinput
+printf '%s\n' "$owner_password" | pvp_compose exec -T app python -c "$(cat tools/vigil_pvp_runtime_check.py)" --seed-http
+# Fresh cgroup: excludes DB migration and synthetic fixture generation from peak.
+pvp_compose up --no-deps --force-recreate --no-build -d app
+[[ "$(docker inspect -f '{{.Image}}' "$(pvp_compose ps -q app)")" == "$default_image" ]]
+ready=0
+for attempt in $(seq 1 12); do
+  if curl --silent --fail --max-time 2 -H 'Host: idlegame.paegle.dev' -H 'X-Forwarded-Proto: https' http://127.0.0.1:18085/health/ >/dev/null; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+[[ "$ready" == 1 ]]
+[[ "$(pvp_compose exec -T app cat /sys/fs/cgroup/memory.max)" == 268435456 ]]
+read -r quota period <<< "$(pvp_compose exec -T app cat /sys/fs/cgroup/cpu.max)"
+[[ "$quota" =~ ^[0-9]+$ && "$quota" == "$period" ]]
+oom() { pvp_compose exec -T app cat /sys/fs/cgroup/memory.events | awk '$1=="oom" || $1=="oom_kill"'; }
+measured_container=$(pvp_compose ps -q app)
+[[ -n "$measured_container" ]]
+identity() {
+  docker inspect -f '{{.Id}} {{.Image}} {{.State.Running}} {{.State.OOMKilled}} {{.RestartCount}} {{.State.StartedAt}}' "$1"
+}
+start=$(identity "$measured_container")
+[[ "$start" == "$measured_container $default_image true false 0 "* ]]
+before=$(oom)
+[[ "$before" == $'oom 0\noom_kill 0' ]]
+printf '%s\n' "$owner_password" | python account_lab/pilot_http_check.py --pvp-enabled
+peak=$(pvp_compose exec -T app cat /sys/fs/cgroup/memory.peak)
+[[ "$peak" =~ ^[0-9]+$ && "$peak" -le 241172480 && "$(oom)" == "$before" ]]
+[[ "$(pvp_compose ps -q app)" == "$measured_container" && "$(identity "$measured_container")" == "$start" ]]
+pvp_compose exec -T app python -m django shell -c 'from vigil_lab.pvp.models import Match; assert Match.objects.count() == 1'
+printf 'PILOT_PVP_RESOURCE_PASS peak_bytes=%s checked_tree=%s image=%s\n' "$peak" "$(git rev-parse HEAD^{tree})" "$default_image"
+compose up --no-deps --force-recreate --no-build -d app
