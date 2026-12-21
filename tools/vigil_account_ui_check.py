@@ -371,19 +371,20 @@ class AccountBrowserCheck(LiveServerTestCase):
 
 from django.test import override_settings
 from django.conf import settings
-from vigil_lab.models import PlayerSave, WorldBossSpawn
+from vigil_lab.models import PlayerSave, WorldBossAttempt, WorldBossSpawn
+from vigil_lab.world_boss_combat import V2_SEED_BIT
 
 
 @override_settings(VIGIL_WORLD_BOSS=True)
 class QueenAntMobileCheck(LiveServerTestCase):
     def test_mobile_attack_uses_real_csrf_and_draws_the_shared_boss(self):
-        self.check_mobile_attack(version2=False)
-
-    def test_mobile_reconstructs_compact_world_boss_replay(self):
         from unittest.mock import patch
 
-        with patch("vigil_lab.world_boss.V2_WRITE_ENABLED", True):
-            self.check_mobile_attack(version2=True)
+        with patch("vigil_lab.world_boss.V2_WRITE_ENABLED", False):
+            self.check_mobile_attack(version2=False)
+
+    def test_mobile_reconstructs_compact_world_boss_replay(self):
+        self.check_mobile_attack(version2=True)
 
     def check_mobile_attack(self, *, version2):
         user = account("queen-mobile@example.test")
@@ -398,6 +399,9 @@ class QueenAntMobileCheck(LiveServerTestCase):
             with browser.new_context(**runtime.devices["Pixel 7"]) as context:
                 context.add_cookies([{"name": session.key, "value": session.value, "url": self.live_server_url}])
                 page = context.new_page()
+                posts = []
+                page.on("request", lambda r: posts.append(r) if r.method == "POST"
+                        and r.url.endswith("/api/world-boss/") else None)
                 self.assertEqual(page.goto(self.live_server_url + "/account-lab/").status, 200)
                 rules = page.get_by_role("button", name="Close", exact=True)
                 if rules.count():
@@ -412,9 +416,11 @@ class QueenAntMobileCheck(LiveServerTestCase):
                     button.click()
                 response = receipt.value
                 self.assertEqual(response.status, 200)
-                payload = response.json()["board"]
+                self.assertEqual(response.request.headers.get("x-vigil-world-replay"), "vitals-delta-1")
+                receipt_data = response.json()
+                payload = receipt_data["board"]
                 if version2:
-                    self.assertEqual(payload["encoding"], "vitals-delta-1")
+                    self.assertEqual(payload.get("encoding"), "vitals-delta-1")
                     self.assertIn(payload["outcome"], ("boss_defeated", "party_defeated", "stalemate"))
                 else:
                     self.assertNotIn("encoding", payload)
@@ -440,7 +446,12 @@ class QueenAntMobileCheck(LiveServerTestCase):
                     expect(game.locator("#worldBossFightStatus")).not_to_contain_text("24-round")
                 expect(button).to_be_disabled()
                 self.assertTrue(game.locator("#worldBossesPanel").evaluate("el => el.scrollWidth <= el.clientWidth"))
+                self.assertEqual(len(posts), 1)
             browser.close()
+        attempt = WorldBossAttempt.objects.get(account=user)
+        self.assertEqual(attempt.seed >= V2_SEED_BIT, version2)
+        self.assertEqual(attempt.damage, receipt_data["damage"])
+
 
 class RaidAutosaveMobileCheck(LiveServerTestCase):
     def test_tab_closed_before_raid_upload_reopens_and_catches_up_to_arena(self):

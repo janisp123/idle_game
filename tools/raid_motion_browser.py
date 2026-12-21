@@ -106,16 +106,20 @@ class RaidMotionCheck(LiveServerTestCase):
                 expect(page.locator("#accountStatus")).to_contain_text("Saved to account")
                 page.get_by_role("button", name="Updates", exact=True).click()
                 dialog = page.get_by_role("dialog", name="What’s new")
-                expect(dialog.locator("li").first).to_contain_text("0.75 seconds")
-                expect(dialog.locator("time").first).to_have_attribute("datetime", "2026-12-21")
-                self.assertTrue(6 <= dialog.locator("li").count() <= 10)
+                entries = dialog.locator("li")
+                expect(entries.first).to_contain_text("shared Queen Ant fight can now continue past round 24")
+                expect(entries.first.locator("time")).to_have_attribute("datetime", "2026-12-21")
+                expect(entries.filter(has_text="0.75 seconds")).to_have_count(1)
+                self.assertTrue(8 <= entries.count() <= 10)
                 page.keyboard.press("Escape")
                 game = page.locator("#game").element_handle().content_frame()
                 game.get_by_text("World Bosses", exact=True).click()
                 with page.expect_response(lambda r: r.request.method == "POST" and
                                           r.url.endswith("/api/world-boss/")) as receipt:
                     game.locator("#worldBossAttack").click()
-                events = receipt.value.json()["board"]["events"]
+                board = receipt.value.json()["board"]
+                self.assertEqual(board.get("encoding"), "vitals-delta-1")
+                events = board["events"]
                 wanted = [[i, kind, e["actor"], e["target"], sign + str(e[field])]
                           for i, e in enumerate(events)
                           for field, kind, sign in [("damage", "damage", "−"), ("healing", "heal", "+")]
