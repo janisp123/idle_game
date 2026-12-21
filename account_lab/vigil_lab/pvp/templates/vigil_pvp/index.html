@@ -39,11 +39,20 @@
  const matchId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
  const csrf = byId("match-controls").elements.csrfmiddlewaretoken.value;
  let busy=false, latest=null, resultId=null;
+ let retryAt=0;
  async function call(path, method="GET") {
+   if(path===url && method==="POST" && performance.now()<retryAt) {
+     throw Error("PvP is busy. Try again shortly.");
+   }
    const r=await fetch(path,{method,credentials:"same-origin",cache:"no-store",
      headers:method==="GET"?{}:{"X-CSRFToken":csrf}});
    const d=await r.json().catch(()=>({}));
    if(!r.ok) {
+     if(path===url && method==="POST" && r.status===429) {
+       const seconds=Math.max(1,Math.min(10,Number(r.headers.get("Retry-After"))||1));
+       retryAt=performance.now()+seconds*1000;
+       throw Error("PvP is busy. Try again shortly.");
+     }
      if(d.error==="save_before_joining") throw Error("Save your Battle Group before joining.");
      throw Error("PvP is unavailable right now.");
    }
@@ -80,7 +89,12 @@
    busy=true;
    for(const button of [join,leave,again])button.disabled=true;
    try {await operation(); await refresh();}
-   catch(e){if(showError || latest===null) output.textContent=e.message;}
+   catch(e){
+     if(showError){
+       try {await refresh();} catch {}
+       output.textContent=e.message;
+     } else if(latest===null) output.textContent=e.message;
+   }
    finally {for(const button of [join,leave,again])button.disabled=false;busy=false;}
  }
  join.addEventListener("click",()=>work(()=>call(url,"POST"),true));

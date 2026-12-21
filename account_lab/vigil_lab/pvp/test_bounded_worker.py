@@ -1,4 +1,5 @@
 import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -66,3 +67,29 @@ class BoundedWorkerTests(unittest.TestCase):
             "import os,time; os.close(0); os.close(1); time.sleep(20)",
             b"", 0.3, "timed out",
         )
+
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux worker slot")
+    def test_running_child_holds_fixed_slot_after_owner_closes_descriptor(self):
+        from .worker_slot import WorkerBusy, child_fds, worker_slot
+
+        child = None
+        try:
+            with worker_slot():
+                child = subprocess.Popen(
+                    [sys.executable, "-I", "-c", "import sys; sys.stdin.buffer.read(1)"],
+                    stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    pass_fds=child_fds(), env={},
+                )
+            with self.assertRaises(WorkerBusy):
+                with worker_slot():
+                    self.fail("a concurrent opener acquired a slot with an active child")
+        finally:
+            if child is not None:
+                child.stdin.close()
+                try:
+                    child.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait(timeout=1)
+        with worker_slot():
+            self.assertEqual(len(child_fds()), 1)

@@ -10,6 +10,7 @@ from vigil_lab.models import PlayerSave
 from vigil_lab.tests import account
 from . import battle
 from .models import Match, QueueGate
+from .worker_slot import worker_slot
 
 
 class PvpBrowserTest(LiveServerTestCase):
@@ -57,6 +58,17 @@ class PvpBrowserTest(LiveServerTestCase):
                 join(b)
                 resume = b.get_by_role("button", name="Resume match")
                 expect(resume).to_be_visible()
+            with worker_slot():
+                with b.expect_response(lambda r: r.request.method == "POST" and
+                                       r.url.endswith("/api/pvp/queue/")) as refused:
+                    resume.click()
+                self.assertEqual(refused.value.status, 429)
+                self.assertEqual(refused.value.headers.get("retry-after"), "1")
+                expect(b.get_by_role("status")).to_have_text("PvP is busy. Try again shortly.")
+                expect(resume).to_be_visible()
+                self.assertIsNone(Match.objects.get().started_at)
+            observed_busy_at = b.evaluate("performance.now()")
+            b.wait_for_function("previous => performance.now() >= previous + 1050", arg=observed_busy_at)
             resume.click()
             first,second=result(a),result(b)
             self.assertEqual({"Win":"Loss","Loss":"Win","Draw":"Draw"}[first],second)

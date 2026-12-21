@@ -7,6 +7,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from vigil_lab.models import PlayerSave
 from vigil_lab.views import verified
 from . import battle, queue
+from .worker_slot import WorkerBusy, WorkerUnavailable, worker_slot
 
 
 @never_cache
@@ -18,6 +19,16 @@ def ticket(request):
         return JsonResponse(queue.status(request.user))
     if request.method == "DELETE":
         return JsonResponse(queue.leave(request.user))
+    try:
+        with worker_slot():
+            return _ticket_post(request)
+    except WorkerBusy:
+        return JsonResponse({"error": "worker_busy"}, status=429, headers={"Retry-After": "1"})
+    except WorkerUnavailable:
+        return JsonResponse({"error": "worker_unavailable"}, status=503)
+
+
+def _ticket_post(request):
     current = queue.status(request.user)
     if current["state"] == "matched":
         battle.resolve_once(current["match"])

@@ -12,6 +12,7 @@ from django.db.models.functions import Now
 from django.utils import timezone
 
 from .models import Match
+from .worker_slot import child_fds
 
 ROOT = Path(__file__).resolve().parents[3]
 RESULT_TIMEOUT = timedelta(seconds=20)
@@ -23,7 +24,7 @@ class BattleUnavailable(ValueError):
     pass
 
 
-def _bounded_exchange(argv, body, *, cwd, env, timeout=8):
+def _bounded_exchange(argv, body, *, cwd, env, timeout=8, pass_fds=()):
     if os.name != "posix" or len(body) > MAX_INPUT:
         raise BattleUnavailable("Synthetic battle input or runtime unavailable")
     deadline = monotonic() + timeout
@@ -37,7 +38,7 @@ def _bounded_exchange(argv, body, *, cwd, env, timeout=8):
 
     child = subprocess.Popen(
         argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL, cwd=cwd, env=env, bufsize=0,
+        stderr=subprocess.DEVNULL, cwd=cwd, env=env, bufsize=0, pass_fds=pass_fds,
     )
     try:
         with selectors.DefaultSelector() as selector:
@@ -101,6 +102,7 @@ def invoke(operation, **fields):
         output = _bounded_exchange(
             [node, "--max-old-space-size=96", str(ROOT / "tools" / "pvp-lab-runner.mjs")],
             body, cwd=ROOT, env={"PATH": str(Path(node).parent)},
+            pass_fds=child_fds() if operation in {"freeze", "resolve"} else (),
         )
         return json.loads(output)
     except BattleUnavailable:

@@ -15,6 +15,7 @@ from vigil_lab.models import PlayerSave
 from vigil_lab.tests import account
 from . import battle, queue, retention
 from .models import FreezeAdmission, Match, QueueGate, Ticket
+from .worker_slot import worker_slot
 
 
 # Broad account discovery must not run this optional app without its schema.
@@ -190,6 +191,58 @@ class QueueTests(TestCase):
 
 @pvp_app_required
 class ConcurrentQueueTests(TransactionTestCase):
+    def test_busy_slot_leaves_existing_match_unclaimed_until_resume(self):
+        QueueGate.objects.get_or_create(pk=1)
+        first = account("slot-first@example.test")
+        second = account("slot-second@example.test")
+        fixture = battle.invoke("fixture")
+        with worker_slot():
+            roster = battle.freeze(fixture)
+        self.assertEqual(queue.join(first, roster=roster), {"state": "waiting"})
+        pair = queue.join(second, roster=roster)
+        client = Client()
+        client.force_login(first)
+        endpoint = "/api/pvp/queue/"
+        match_path = f"/api/pvp/match/{pair['match']}/"
+        newcomer = account("slot-new@example.test")
+        new_client = Client()
+        new_client.force_login(newcomer)
+        locked, release = Event(), Event()
+
+        def occupied():
+            with worker_slot():
+                locked.set()
+                if not release.wait(5):
+                    raise AssertionError("slot was not released by test")
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            holding = pool.submit(occupied)
+            try:
+                self.assertTrue(locked.wait(5))
+                self.assertEqual(client.get(endpoint).json(), pair)
+                self.assertEqual(client.delete(endpoint).json(), pair)
+                self.assertEqual(client.get(match_path).json()["state"], "ready")
+                refused = client.post(endpoint)
+                self.assertEqual(refused.status_code, 429)
+                self.assertEqual(new_client.post(endpoint).status_code, 429)
+                self.assertFalse(FreezeAdmission.objects.filter(user=newcomer).exists())
+                self.assertFalse(Ticket.objects.filter(user=newcomer).exists())
+                self.assertEqual(refused.headers["Retry-After"], "1")
+                self.assertIsNone(Match.objects.get(pk=pair["match"]).started_at)
+                self.assertEqual(Ticket.objects.filter(match_id=pair["match"]).count(), 2)
+            finally:
+                release.set()
+            holding.result(timeout=5)
+
+        original = battle.invoke
+        with patch.object(battle, "invoke", wraps=original) as runner:
+            self.assertEqual(client.post(endpoint).json(), pair)
+            self.assertEqual(client.post(endpoint).json(), pair)
+            self.assertEqual([x.args[0] for x in runner.call_args_list], ["resolve"])
+        self.assertEqual(client.get(match_path).json()["state"], "finished")
+        with worker_slot():
+            self.assertEqual(client.post(match_path+"ack/").json(), {"state": "not_queued"})
+
     def test_same_account_inflight_freeze_is_bounded_and_leave_fences_completion(self):
         if connection.vendor != "postgresql":
             self.skipTest("Run independent request interleaving on disposable PostgreSQL.")
@@ -291,7 +344,8 @@ class ConcurrentQueueTests(TransactionTestCase):
         late = timezone.now() - 2 * battle.RESULT_TIMEOUT
         summary = {"arena": "open_field", "outcome": "victory", "reason": "elimination", "rounds": 2}
         with patch.object(battle.timezone, "now", return_value=late), patch.object(battle, "invoke", return_value=summary) as worker:
-            battle.resolve_once(pair["match"])
+            with worker_slot():
+                battle.resolve_once(pair["match"])
             worker.assert_called_once()
         expired = Match.objects.get()
         self.assertEqual(expired.started_at, late)
