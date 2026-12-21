@@ -234,3 +234,45 @@ test("late intercept cannot compress two steps or animate a seek",()=>{
  assert.ok(at(0,two,2500).seek);
  assert.ok(at(10000,two,10000).seek);
 });
+
+test("level 50 seed 42 v1 event 40 shows both Swiftblade dash steps before settlement",()=>{
+ const attempt=beginRaid(state,50,42).raidRun,result=raidResult(attempt);
+ const id="enemy:6",point=p=>[(p.x-1)/2,(p.y-1)/2];
+ assert.equal(attempt.version,1);
+ const dash=result.events[40];
+ assert.deepEqual([dash.type,dash.actor,dash.tiles,dash.round],["dash",id,2,3]);
+ const board=raidBoardModel(attempt,result),path=[],cues=[],relocations=[];
+ let motion=null;
+ for(let t=0;t<attempt.durationMs;t+=500){
+  const {index,first}=raidBoardSlice(board,t,motion?.elapsed);
+  const next=raidMotion(board,t,index,motion,t);
+  const frame=arenaReplaySpan(board.events,first,index,next);
+  cues.push(...frame.arrows.map(signature));
+  const occupied=new Set();
+  for(const [unit,p] of Object.entries(frame.positions)){
+   const a=motion?.coords[unit]??p;
+   const distance=Math.abs(p.x-a.x)+Math.abs(p.y-a.y);
+   if(next.relocations?.includes(unit))relocations.push([unit,...point(p)]);
+   else assert.ok(distance===0||distance===board.gridPitch);
+   // Reserve every rendered cell of the boss, not just its centre.
+   if(p.hp)for(let x=p.x;x<p.x+p.size;x++)for(let y=p.y;y<p.y+p.size;y++){
+    const cell=x+","+y;
+    assert.ok(!occupied.has(cell),unit+" overlaps at "+t);
+    occupied.add(cell);
+   }
+  }
+  if(t===10000||t>10000&&t<15000&&next.coords[id]!==motion.coords[id])
+   path.push([t,...point(next.coords[id])]);
+  motion=next;
+ }
+ assert.deepEqual(path,[[10000,6,1],[10500,6,2],[11500,6,3]]);
+ // Event 142 also records two steps, but both corners are legal.
+ assert.equal(result.events[142].type,"dash");
+ assert.deepEqual(relocations,[[id,1,4]]);
+ assert.deepEqual(cues,expected(result.events));
+ assert.equal(motion.next,board.beats.length);
+ assert.equal(raidBoardFrame(board,attempt.durationMs),result.events.length-1);
+ for(const [unit,p] of Object.entries(board.events.at(-1).vitals)){
+  assert.deepEqual([motion.coords[unit].x,motion.coords[unit].y],[p.x,p.y]);
+ }
+});

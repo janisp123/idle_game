@@ -1,3 +1,4 @@
+import {solidArenaTile} from "./arena-tactics.mjs";
 import {planningMs} from "./team-focus.mjs";
 // Read-only raid display; all outcomes come from the persisted combat attempt.
 import {RAID_LEVELS,RAID_CATALOG,RAID_ROUND_MS,RAID_MAX_ROUNDS,activeRaidBuff} from "./raid-rules.mjs?v=raid-002";
@@ -36,37 +37,61 @@ export function raidBoardModel(run,result){
  });
  for(const [round,indices] of rounds.entries())if(indices){
   phases[round]=raidPhases(events,indices,round===finalRound);
-  if(round<=finalRound)movementBeats(events,indices,round,beats);
+  if(round<=finalRound)movementBeats(events,indices,round,beats,result);
  }
  return {formation,names,rounds,phases,beats,gridPitch:2,finalRound,events,boardWidth:2*teamArenaWidth(result.terrain,run.frozen.groupCombatRules)+1,
   boardHeight:2*Math.max(GROUP_IDS.length,result.enemies.length)+1};
 }
+// Dash records the endpoint of two cardinal moves. Only reconstruct a
+// midpoint when the frozen board and occupancy leave exactly one route.
+function dashMiddle(result,i,id){
+ const e=result.events[i],map=result.arenaMap;
+ if(e.type!=="dash"||e.actor!==id||e.tiles!==2||!map)return null;
+ const before=result.events[i-1].vitals,a=before[id],p=e.vitals[id];
+ const free=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:a.x+dx,y:a.y+dy}))
+  .filter(({x,y})=>x>=0&&x<map.width&&y>=0&&y<map.height&&
+   Math.abs(p.x-x)+Math.abs(p.y-y)===1&&!solidArenaTile(map,x,y)&&
+   !Object.values(before).some(v=>v.hp>0&&v.x===x&&v.y===y));
+ return free.length===1?free[0]:null;
+}
 // A beat is a group of recorded coordinate changes, independent of impacts.
 // Keep swaps atomic. A second step by the same fighter needs another beat.
 // Do not fill a fallen fighter's square before its knockout is visible.
-function movementBeats(events,indices,round,beats){
+function movementBeats(events,indices,round,beats,result){
  const batches=[],ready=new Map(),vacated=new Map();
- for(const i of indices){
-  const before=events[i-1].vitals,moves=[];
+ function place(moves){
   let slot=0,after=0;
-  for(const [id,p] of Object.entries(events[i].vitals)){
-   const a=before[id];
-   if(a.hp&&!p.hp)vacated.set(cell(a),{slot:batches.length,after:i});
-   if(a.x===p.x&&a.y===p.y)continue;
-   const free=vacated.get(cell(p));
+  for(const {id,to} of moves){
+   const free=vacated.get(cell(to));
    slot=Math.max(slot,ready.get(id)??0,free?.slot??0);
    after=Math.max(after,free?.after??0);
-   moves.push([id,p]);
   }
-  if(!moves.length)continue;
   // Later independent steps can join the first beat even after an intercept.
   const beat=batches[slot]??={after:0,steps:{}};
   beat.after=Math.max(beat.after,after);
-  for(const [id,p] of moves){
-   beat.steps[id]={x:p.x,y:p.y};
+  for(const {id,from,to,relocate} of moves){
+   beat.steps[id]={x:to.x,y:to.y};
+   if(relocate)(beat.relocations??=[]).push(id);
    ready.set(id,slot+1);
-   vacated.set(cell(before[id]),{slot});
+   vacated.set(cell(from),{slot});
   }
+ }
+ for(const i of indices){
+  const before=events[i-1].vitals,moves=[];
+  for(const [id,to] of Object.entries(events[i].vitals)){
+   const from=before[id];
+   if(from.hp&&!to.hp)vacated.set(cell(from),{slot:batches.length,after:i});
+   const distance=Math.abs(from.x-to.x)+Math.abs(from.y-to.y);
+   if(!distance)continue;
+   if(distance===2){moves.push({id,from,to});continue;}
+   const mid=dashMiddle(result,i,id);
+   if(!mid){moves.push({id,from,to,relocate:true});continue;}
+   const pad=(3-from.size)/2;
+   const via={x:2*mid.x+pad,y:2*mid.y+pad,size:from.size};
+   place([{id,from,to:via}]);
+   moves.push({id,from:via,to});
+  }
+  if(moves.length)place(moves);
  }
  for(const beat of batches){
   const start=(round-1)*RAID_ROUND_MS+RAID_SAMPLE_MS;
@@ -90,7 +115,8 @@ export function raidMotion(model,elapsed,index,previous,now){
   next++;
   if(!seek){last=now;lastElapsed=elapsed;}
  }
- return {elapsed,index,next,last,lastElapsed,coords,seek};
+ const relocations=!seek&&next!==previous.next?model.beats[next-1].relocations:undefined;
+ return {elapsed,index,next,last,lastElapsed,coords,seek,relocations};
 }
 
 // Cue spans index the original event log. They never advance token positions.
@@ -188,7 +214,7 @@ export function createRaidView(onStart,board){
   const {index,first}=raidBoardSlice(model,elapsed,previous);
   motion=raidMotion(model,elapsed,index,motion,performance.now());
   const frame=board.draw(index,first,motion),{positions}=frame,boss=positions["enemy:0"];
-  $("raidTerrain").textContent=terrain+raidActivity(model,elapsed,frame);
+  $("raidTerrain").textContent=terrain+raidActivity(model,elapsed,frame)+(motion.relocations?" · Relocated: "+motion.relocations.map(id=>model.names[id]).join(", "):"");
   previous=elapsed;
   const alive=model.formation.filter(unit=>unit.side==="enemy"&&positions[unit.id].hp>0).length;
   const phase=combatTime<0?"Planning":"Round "+(Math.floor(elapsed/RAID_ROUND_MS)+1)+" / "+RAID_MAX_ROUNDS;

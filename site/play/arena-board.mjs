@@ -138,7 +138,7 @@ export function createArenaBoard(board){
    const frame=first===undefined?arenaReplayFrame(fight.events,requested):arenaReplaySpan(fight.events,first,requested,motion);
    for(const [id,token] of tokens){
     const spot=frame.positions[id],p=center(spot),ko=!spot.hp;
-    if(motion)token.group.style.transition=motion.seek?"none":"";
+    if(motion)token.group.style.transition=motion.seek||motion.relocations?.includes(id)?"none":"";
     token.group.style.transform="translate("+p.x+"px,"+p.y+"px)";
     token.group.setAttribute("class","arena-replay-token"+(ko?" knocked-out":""));
     token.group.style.visibility=ko&&!(frame.before[id]?.hp>0)?"hidden":"visible";
