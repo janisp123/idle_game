@@ -6,6 +6,7 @@ import {newArenaManager,newBattleGroupManager,enableArenaOnly,readManagerGame,se
 import {xpToNextLevel} from "../site/play/engine.mjs";
 import {enterArena, enterArenaWithoutTestClan, readArenaManager, retireTestClan, settleArenaLive, startArenaRaid} from "../site/play/arena-manager.mjs";
 import {groupCoinRatio,groupCombatAtTime} from "../site/play/battle-group-timeline.mjs";
+import {setupWorldBoss} from "../site/play/world-boss-view.mjs";
 const now=2026112700,rand=()=>.5;
 const noWork=s=>{assert.equal(s.arenaOnly,true);assert.equal(s.managerWork,undefined);assert.equal(s.overlapParity,undefined);assert.ok(Object.values(s.items).every(v=>v===0));};
 test("new arena-only game earns only fighting effort, experience and actual prizes",()=>{
@@ -266,4 +267,80 @@ test("frozen legacy stance finishes unchanged; new bouts do not train stances",(
  const baseline=structuredClone(opposite);
  baseline.players.member1.tactic="defensive";baseline.players.member1.tacticLevel=1;
  assert.deepEqual(groupCombatAtTime(opposite).events,groupCombatAtTime(baseline).events);
+});
+
+function queenAntView(t,replies){
+ const button=()=>({addEventListener(name,fn){this[name]=fn;}});
+ const status={},attack=button(),replay=button(),back=button(),result={setAttribute(k,v){this[k]=v;}};
+ const nodes={Status:status,Attack:attack,Replay:replay,Health:{},Note:{}};
+ const panel={...button(),open:true,querySelector:key=>nodes[key.slice("#worldBoss".length)]};
+ const heading={ownerDocument:{createElement:()=>result},after(){},focus(){},scrollIntoView(){},
+  closest:()=>({querySelector:()=>({focus(){}})})};
+ const calls=[],frames=[];
+ let callback;
+ const original={requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame};
+ t.after(()=>{for(const [k,v] of Object.entries(original))if(v===undefined)delete globalThis[k];else globalThis[k]=v;});
+ globalThis.requestAnimationFrame=fn=>{callback=fn;return 1;};
+ globalThis.cancelAnimationFrame=()=>{callback=null;};
+ t.mock.method(globalThis,"fetch",async(url,options)=>{
+  calls.push([url,options.method??"GET"]);
+  const data=replies.shift();
+  if(data instanceof Error)throw data;
+  return {ok:true,json:async()=>data};
+ });
+ const board={open(){},close(){},draw:i=>frames.push(i)};
+ const view=setupWorldBoss(panel,{signedIn:true,getParty:()=>["tank"],board,canEnter:()=>true,
+  onChange:()=>view.renderControls(),back,heading});
+ return {panel,attack,replay,back,status,result,calls,frames,view,
+  advance(ts){const fn=callback;callback=null;fn?.(ts);}};
+}
+const activeAnt={state:"active",hp:100,max_hp:100,attacked_today:false,
+ spawn:"queen-ant-alpha-1",context:"session-one",next_reset:"2026-01-01T00:00:00Z"};
+for(const [field,value] of [["next_reset","2026-01-02T00:00:00Z"],["spawn","queen-ant-alpha-2"],["context","session-two"]]){
+ test("Queen Ant discards a stale replay when another tab has attacked and "+field+" changes",async t=>{
+  const hit={...activeAnt,attacked_today:true,hp:90,damage:10,total_damage:10};
+  const ui=queenAntView(t,[activeAnt,{...hit,board:{events:[{},{}]}},hit,{...hit,[field]:value}]);
+  await ui.panel.toggle();await ui.attack.click();
+  await ui.panel.toggle();
+  assert.equal(ui.replay.hidden,false);
+  assert.equal(ui.view.showing(),true);
+  await ui.panel.toggle();
+  assert.equal(ui.replay.hidden,true);
+  assert.equal(ui.result.textContent,"");
+  assert.equal(ui.attack.disabled,true);
+  ui.replay.click();ui.advance(300);
+  assert.equal(ui.view.showing(),false);assert.deepEqual(ui.frames,[0]);
+  assert.deepEqual(ui.calls.map(([,method])=>method),["GET","POST","GET","GET"]);
+ });
+}
+test("Queen Ant replays end explicitly, draw only changed frames and never submit twice",async t=>{
+ for(const [boss,player,reason] of [[60,30,/24-round limit/],[0,30,/Queen Ant defeated/],[60,0,/team was defeated/]]){
+  const formation=[{id:"player:0",side:"player"},{id:"enemy:0",side:"enemy"}];
+  const events=[{}, {}, {vitals:{"player:0":{hp:player},"enemy:0":{hp:boss}}}];
+  const hit={...activeAnt,state:boss?"active":"defeated",hp:boss,damage:100-boss,total_damage:100-boss,
+   attacked_today:true,next_reset:"2026-01-01T00:00:00Z",board:{formation,events}};
+  const ui=queenAntView(t,[activeAnt,hit]);
+  await ui.panel.toggle();await ui.attack.click();
+  assert.equal(ui.result.role,"status");
+  assert.match(ui.result.textContent,/Replaying your attack/);
+  for(const time of [0,10,110,140,160,280,400])ui.advance(time);
+  assert.deepEqual(ui.frames,[0,1,2]);
+  assert.match(ui.result.textContent,reason);
+  assert.ok(ui.result.textContent.includes(hit.damage+" damage already applied"));
+  ui.replay.click();ui.advance(500);ui.back.click();ui.advance(1000);
+  assert.deepEqual(ui.frames,[0,1,2,0]);
+  assert.equal(ui.view.blocking(),false);assert.equal(ui.attack.disabled,true);
+  assert.deepEqual(ui.calls,[["/api/world-boss/","GET"],["/api/world-boss/","POST"]]);
+ }
+});
+test("Queen Ant keeps failed refresh visible and reconciles uncertain attacks without auto-retry",async t=>{
+ const ui=queenAntView(t,[activeAnt,new Error("offline"),activeAnt,new Error("timeout"),{...activeAnt,attacked_today:true,damage:5,total_damage:5,next_reset:"2026-01-01T00:00:00Z"}]);
+ await ui.panel.toggle();await ui.panel.toggle();
+ assert.match(ui.status.textContent,/Could not load/);assert.equal(ui.attack.disabled,true);
+ await ui.panel.toggle();await ui.attack.click();
+ assert.match(ui.status.textContent,/Attack not confirmed/);
+ assert.equal(ui.view.blocking(),false);assert.equal(ui.attack.disabled,true);
+ await ui.attack.click();await ui.panel.toggle();
+ assert.equal(ui.attack.disabled,true);
+ assert.deepEqual(ui.calls.map(([,method])=>method),["GET","GET","GET","POST","GET"]);
 });

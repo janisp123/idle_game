@@ -1,5 +1,19 @@
 # Changelog and task handoffs
 
+## 2026-12-20 — VIGIL-BOSS-PLAY and VIGIL-PLAYABLE-2500 STARTED (cw)
+
+Owner requested fixes for boss pursuit, fight playback, World Boss feedback and slow starts. Branch `fix/boss-combat-startup` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. The 2500 ms target remains open. Next compare deterministic encounters and startup against the released game. Keep already started encounters, rewards, saved data and all release protections intact. Stage any server-side work separately.
+
+**Reviewed increment** — [PR #347](https://github.com/janisp123/idle_game/pull/347). New personal raids allow a nearby alternative after repeated unsuccessful pursuit. Saved v1 raids stay on the original resolver. Keep both versions on rollback and switch only the new-raid default. Empty rounds now hold the previous frame. Planning, round, remaining enemies and Queen Ant replay outcomes are visible. Replays are cleared for a changed session, day, spawn or recorded result. Server movement is separate.
+
+- 40 focused raid, focus and timeline tests passed. In two synthetic fights the longest stretches with no outgoing damage fell from 24 to 13 rounds and 29 to 11. The second still timed out. Five focused World Boss UI cases passed. No guaranteed victory or damage rate.
+- Replaced 73 startup script requests with one checked first-party bundle. In `tools/play-build`, use `npm ci --ignore-scripts`, then `npm run build` and `npm run check`. The static validator checks for stale source, recipe and asset digests. Source modules remain editable. No runtime packages or external script host.
+- Local Chromium mobile viewport, 5 Mbps down and 80 ms latency, direct game navigation on a local server. A single fresh visit reached the saved frame in 843 ms. A one-day synthetic return took 1481 ms for one character and 6558 ms for seven recruits. The high-rank fixture took 11680 ms. The full long-return budget remains open. See the PR for protected checks and actual deployment.
+
+**Review correction.** [The personal raid guide](mechanics/RAIDS_PLAN.md#personal-raid-pursuit-and-frozen-attempts) explains approach counting, resets, both teams and frozen versions. [The World Boss guide](mechanics/WORLD_BOSS_QUEEN_ANT.md#reading-a-finished-attack) explains end states and replay.
+
+Completed offline Arena bouts reuse terrain routes and fixed class stats. Occupancy, damage, control and tie rolls remain dynamic. Compared 936 seeded bout summaries and aggregate rewards to the preceding implementation. All matched. All 41 focused tests passed, including settlement versus replay on eight terrains with three and seven fighters. Regenerated the single script and checked its inputs. One local Chromium run under the same network settings measured 853 ms fresh, 3941 ms after a day with seven recruits and 10862 ms for the high-rank case. These synthetic returns still exceed the target.
+
 ## 2026-12-20 — VIGIL-PLAYABLE-2500 STARTED (cw)
 
 Owner requested a maximum of 2.5 seconds to playable. Branch `perf/playable-startup` from `6ccdf015211d345a6926266f5f5de0f88d8def16`. One anonymous cold mobile sample reached the ready frame in 2234 ms, with 77 script requests and four duplicate paths. Investigate the module waterfall first and verify cold startup, including signed-in readiness in a synthetic lab. Keep save settlement and the existing deployment gates intact.

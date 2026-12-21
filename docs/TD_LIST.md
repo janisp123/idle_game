@@ -6,7 +6,7 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
-- **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) covers the initial request chain, offline simulation cost and a 2500 ms signed-in reload budget. Use the PR release receipt before selecting work. The outstanding case is a large party returning after extended offline play. Preserve exact settlement and verify the time to usable controls on mobile.
+- **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. [PR #347](https://github.com/janisp123/idle_game/pull/347) tracks the single game download, raid pursuit and boss playback fixes. Check its release receipt before selecting work. [PR #345](https://github.com/janisp123/idle_game/pull/345) tracks public file revalidation. Long offline returns must still preserve exact progress and reach usable controls in under 2500 ms.
 
 - **VIGIL-UPDATES-001 — IN REVIEW · 2026-12-20.** [#348](https://github.com/janisp123/idle_game/pull/348) adds Updates beside Discord in the signed-in Arena. Keep at most ten verified releases newest first, with a prominent date and one sentence each. Mobile checks passed locally. Next, independent review, required checks and a separately verified release. **Requested by:** Owner. **Added and implemented by:** Codex.
 

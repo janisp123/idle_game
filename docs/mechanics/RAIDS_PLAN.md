@@ -1,5 +1,15 @@
 # RAID-001 — Five raid encounters and blessings
 
+## Personal raid pursuit and frozen attempts
+
+[New attempts](../../site/play/raid-session.mjs) currently default to personal raid version 1 while a rollback-compatible release is established. The game still replays and settles saved version 2 attempts with their original rules, independently of group combat rule 5. The pursuit changes below apply to version 2. A team-focus fighter on **either side**, except a healer, counts each turn that reaches the out-of-range approach step without a taunt. An approach counts even when terrain or another fighter prevents a step. Changing targets does not clear the count.
+
+After [two approaches](../../site/play/raid-rules.mjs), the next eligible [focus choice](../../site/play/team-focus.mjs) ranks reachable foes by the shortest route to a legal attack. Ties use the original focus priorities. A live taunt still takes precedence and disrupted focus still falls back to normal targeting. The counter resets when the actor chooses a target it can strike with its active weapon and recovery is zero. It need not land a hit. Movement, range, cooldowns and the round limit still apply.
+
+The [resolver](../../site/play/team-combat.mjs) reconstructs these counters from the frozen fight. Version 1 saves retain the original focus order for playback, timing and settlement. Neither version changes the payout contract. Empty rounds keep the last known board until another event occurs. See the [resume tests](../../tools/test_raid_resume.mjs) and [team tests](../../tools/test_team_instincts.mjs).
+
+## Original proposal
+
 Approved by owner 2026-11-27. Baseline 6050f9a9147f4bb6dbd8b5ab220cd9e5f62d8ebf (#206; 181 tests, all seven checks passed). Existing arena and class/attribute rules retained. No extra currencies, mana, manual combat or extra player slots.
 
 ## Confirmed requirements

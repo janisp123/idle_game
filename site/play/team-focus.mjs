@@ -19,13 +19,15 @@ function tier(actor,foe) {
   if(defended(foe))return 3;
   return assassin(actor)&&armourOf(foe)==="padded"?1:2;
 }
-export function chooseTeamFocus(actor,foes,{route,threat}) {
+export function chooseTeamFocus(actor,foes,{route,threat,preferNearest=false}) {
   const living=foes.filter(x=>x.hp>0);
   const taunter=living.find(x=>x.id===actor.tauntBy);
   if(taunter)return taunter;
   const rank=living.map(foe=>({foe,tier:tier(actor,foe),cost:route(foe),threat:threat(foe)}))
     .filter(x=>Number.isFinite(x.cost)&&x.cost>=0);
-  rank.sort((a,b)=>a.tier-b.tier||b.threat-a.threat||a.cost-b.cost||
+  // After a prolonged chase, prefer the shortest walk to a legal attack.
+  // Equal routes retain the original healer / threat / boss priorities.
+  rank.sort((a,b)=>(preferNearest?a.cost-b.cost:0)||a.tier-b.tier||b.threat-a.threat||a.cost-b.cost||
     (a.foe.id<b.foe.id?-1:a.foe.id>b.foe.id?1:0));
   return rank[0]?.foe;
 }
