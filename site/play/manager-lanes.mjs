@@ -1,3 +1,5 @@
+import {NEW_TEAM_FOCUS} from "./team-focus.mjs";
+import {ARENA_TACTICS_VERSION,NEW_TEAM_INSTINCTS} from "./arena-tactics.mjs";
 // Public arena-only manager and historical save/fixture compatibility.
 // The retired work lane is isolated in legacy-work-lane.mjs.
 import {settleLegacyWorkPair} from "./legacy-work-lane.mjs";
@@ -10,8 +12,8 @@ import {teamBoutMs,fasterTeamSession} from "./team-timeline.mjs?v=group-004";
 import {GROUP_TIMELINE_VERSION} from "./battle-group-timing.mjs";
 import {startGroupSession} from "./battle-group-timeline.mjs?v=raid-001";
 import {initialBattleGroup,initialRecruitGroup,syncRecruitment,normalizeRecruitChoices,validBattleGroup,migrateGroupAttributes,selectGroupClass,selectGroupStance,upgradeBattleGroup,previewGroupUpgrade} from "./battle-group.mjs?v=group-001";
-import {blankGroupAnalytics,validGroupAnalytics,accumulateGroupAnalytics} from "./battle-group-analytics.mjs?v=group-004";
-import {blankBattleAnalytics,validBattleAnalytics,accumulateBattleAnalytics} from "./battle-analytics.mjs?v=npc-parity-001";
+import {blankGroupAnalytics,validGroupAnalytics} from "./battle-group-analytics.mjs?v=group-004";
+import {blankBattleAnalytics,validBattleAnalytics} from "./battle-analytics.mjs?v=npc-parity-001";
 import {WORK_ROTATION,ingredientReserve,rotateManagerWork,rotationTravelMs} from "./activity-rotation.mjs?v=npc-parity-001";
 import {blankArmourRequests,validArmourRequests,requestArmourSet,selectManagerWeapon,automateManagerEquipment,managerEquipmentPreview} from "./manager-equipment.mjs?v=npc-parity-001";
 
@@ -26,7 +28,7 @@ const count=n=>Number.isSafeInteger(n)&&n>=0;
 const validWork=id=>WORK_ROTATION.includes(id);
 const blankWork=id=>({activity:id,progressMs:0,travelMs:0});
 function validManagerShape(s){
-  return (s?.alphaClan===undefined||s.arenaOnly===true&&validAlphaClan(s.alphaClan))&&(s?.arenaPreferences===undefined||s.arenaOnly===true&&validArenaPreferences(s.arenaPreferences))&&(s?.raidBuff===undefined||s.arenaOnly===true&&validRaidBuff(s.raidBuff))&&s?.managerVersion===MANAGER_LANES_VERSION&&s.activity==="fighting"&&
+  return (s?.retiredTestClan===undefined||s.arenaOnly===true&&validAlphaClan(s.retiredTestClan))&&(s?.alphaClan===undefined||s.arenaOnly===true&&validAlphaClan(s.alphaClan))&&(s?.arenaPreferences===undefined||s.arenaOnly===true&&validArenaPreferences(s.arenaPreferences))&&(s?.raidBuff===undefined||s.arenaOnly===true&&validRaidBuff(s.raidBuff))&&s?.managerVersion===MANAGER_LANES_VERSION&&s.activity==="fighting"&&
     s.transition===null&&s.wagons?.length===1&&s.wagons[0].activity==="fighting"&&
     s.wagons[0].plannedMs===null&&s.fightingRemainderMs===0&&s.productiveElapsedMs===0&&
     (s.arenaOnly===true?Boolean(s.battleGroup&&s.managerWork===undefined&&s.overlapParity===undefined&&Object.values(s.items??{}).every(v=>v===0)):s.arenaOnly===undefined&&validWork(s.managerWork?.activity)&&count(s.managerWork.progressMs)&&
@@ -53,7 +55,7 @@ export function readManagerGame(value){
     const s=readSave(raw);
     if(!s||!s.teamSecond||raw.battleAnalytics!==undefined&&!validBattleAnalytics(raw.battleAnalytics))return null;
     return {...s,combatSession:s.combatSession?.timelineVersion===GROUP_TIMELINE_VERSION?s.combatSession:fasterTeamSession(s.combatSession),managerVersion:MANAGER_LANES_VERSION,
-      ...(raw.alphaClan!==undefined?{alphaClan:structuredClone(raw.alphaClan)}:{}),...(raw.arenaPreferences!==undefined?{arenaPreferences:structuredClone(raw.arenaPreferences)}:{}),...(raw.raidBuff!==undefined?{raidBuff:raw.raidBuff}:{}),battleAnalytics:raw.battleAnalytics??blankBattleAnalytics(),...(raw.battleGroup?{battleGroup:raw.arenaOnly?migrateGroupAttributes(s.battleGroup):s.battleGroup,groupAnalytics:structuredClone(raw.groupAnalytics)}:{}),...(raw.arenaOnly?{arenaOnly:true}:{managerWork:{...raw.managerWork},overlapParity:raw.overlapParity}),armourRequests:{...raw.armourRequests},managerTactics:structuredClone(raw.managerTactics)};
+      ...(raw.alphaClan!==undefined?{alphaClan:structuredClone(raw.alphaClan)}:{}),...(raw.retiredTestClan!==undefined?{retiredTestClan:structuredClone(raw.retiredTestClan)}:{}),...(raw.arenaPreferences!==undefined?{arenaPreferences:structuredClone(raw.arenaPreferences)}:{}),...(raw.raidBuff!==undefined?{raidBuff:raw.raidBuff}:{}),battleAnalytics:raw.battleAnalytics??blankBattleAnalytics(),...(raw.battleGroup?{battleGroup:raw.arenaOnly?migrateGroupAttributes(s.battleGroup):s.battleGroup,groupAnalytics:structuredClone(raw.groupAnalytics)}:{}),...(raw.arenaOnly?{arenaOnly:true}:{managerWork:{...raw.managerWork},overlapParity:raw.overlapParity}),armourRequests:{...raw.armourRequests},managerTactics:structuredClone(raw.managerTactics)};
   }catch{return null;}
 }
 // Internal coordinator hook for Phase 3, never a player-facing action.
@@ -77,7 +79,7 @@ export function enableArenaOnly(s){
  const {managerWork,overlapParity,...next}=enableBattleGroupManager(s);
  return {...next,battleGroup:migrateGroupAttributes(next.battleGroup),arenaOnly:true,items:Object.fromEntries(Object.keys(s.items).map(id=>[id,0]))};
 }
-export function newArenaManager(now=Date.now(),recruit=false){const s=enableArenaOnly(newBattleGroupManager(now));if(!recruit)return s;const battleGroup=initialRecruitGroup();return {...s,battleGroup,combatSession:startGroupSession(battleGroup,desiredArenaPlayer(s),s.teamwork.level,now>>>0,{rules:10,arenaFavorites:[]})};}
+export function newArenaManager(now=Date.now(),recruit=false){const s=enableArenaOnly(newBattleGroupManager(now));if(!recruit)return s;const battleGroup=initialRecruitGroup();return {...s,battleGroup,combatSession:startGroupSession(battleGroup,desiredArenaPlayer(s),s.teamwork.level,now>>>0,{rules:10,arenaFavorites:[],classInstincts:true,partyWideBuffs:true,teamInstincts:NEW_TEAM_INSTINCTS,teamFocus:NEW_TEAM_INSTINCTS?NEW_TEAM_FOCUS:undefined,arenaTactics:ARENA_TACTICS_VERSION})};}
 function managerUpgradePreview(s){
  return s.battleGroup?previewGroupUpgrade(s.battleGroup,s.coins,s.skills.fighting.level):managerEquipmentPreview(s);
 }
@@ -105,7 +107,7 @@ function laneTime(before,after){
 function pair(s,end,random,online){
   if(s.arenaOnly){
     const a=settleManagerLane(s,end,random,online),c=a.state,combatMs=a.report?.productiveMs??0;
-    const next={...c,battleGroup:syncRecruitment(c.battleGroup,c.skills.fighting.level),settledAtMs:online?c.settledAtMs:end,battleAnalytics:accumulateBattleAnalytics(s.battleAnalytics,a.report?.arena?.analytics??[]),groupAnalytics:accumulateGroupAnalytics(s.groupAnalytics,a.report?.arena?.groupAnalytics??[])};
+    const next={...c,battleGroup:syncRecruitment(c.battleGroup,c.skills.fighting.level),settledAtMs:online?c.settledAtMs:end};
     const reports=[a.report].filter(r=>r&&(r.completed||r.arena));
     return {state:next,reports,report:reports.at(-1),effort:{combatMs,workMs:0,overlap:0,combatTime:combatMs,workTime:0}};
   }

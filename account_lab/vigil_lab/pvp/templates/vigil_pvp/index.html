@@ -49,8 +49,9 @@
    }
    return d;
  }
- function show(message, canJoin=false, canLeave=false, canAgain=false) {
+ function show(message, canJoin=false, canLeave=false, canAgain=false, joinLabel="Join PvP") {
    output.textContent=message;
+   join.textContent=joinLabel;
    join.hidden=!canJoin; leave.hidden=!canLeave; again.hidden=!canAgain;
  }
  async function refresh() {
@@ -67,7 +68,10 @@
        const result={victory:"Win",defeat:"Loss",double_death:"Draw"}[info.outcome];
        show(result+" · "+info.rounds+" rounds",false,false,true);
      } else if(info.state==="unavailable") {
-       show("Could not finish this battle. No progress changed.");
+       resultId=state.match;
+       show("Could not finish this battle. No progress changed.",false,false,true);
+     } else if(info.state==="ready") {
+       show("Opponent found. Resume to finish the fight.",true,false,false,"Resume match");
      } else show("Opponent found. Resolving battle…");
    } else show("PvP is unavailable right now.");
  }

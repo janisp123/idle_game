@@ -127,6 +127,106 @@ class QueueTests(TestCase):
 
 
 class ConcurrentQueueTests(TransactionTestCase):
+    def test_pairing_committed_without_claim_can_resume_on_participant_post(self):
+        QueueGate.objects.get_or_create(pk=1)
+        fixture = battle.invoke("fixture")
+        users = [account(f"fixture-unclaimed-{i}@example.test") for i in range(3)]
+        first, second, outsider = [Client() for _ in users]
+        for client, user in zip((first, second, outsider), users):
+            client.force_login(user)
+            PlayerSave.objects.create(owner=user, revision=1, snapshot=fixture)
+        endpoint = "/api/pvp/queue/"
+        first.post(endpoint)
+        with patch.object(battle, "resolve_once", return_value=None):
+            pair = second.post(endpoint).json()
+        old = Match.objects.get()
+        self.assertIsNone(old.started_at)
+        target = f"/api/pvp/match/{old.pk}/"
+        self.assertEqual(first.get(target).json(), {"state": "ready", "match": str(old.pk)})
+        self.assertEqual(outsider.get(target).status_code, 404)
+        self.assertIsNone(Match.objects.get().started_at)
+        self.assertEqual(first.post(endpoint).json(), pair)
+        self.assertEqual(second.get(target).json()["state"], "finished")
+        self.assertEqual(Match.objects.count(), 1)
+        self.assertEqual(list(PlayerSave.objects.values_list("revision", flat=True)), [1, 1, 1])
+
+    def test_late_success_can_only_finalize_as_unavailable(self):
+        QueueGate.objects.get_or_create(pk=1)
+        fixture = battle.invoke("fixture")
+        users = [account(f"fixture-late-{i}@example.test") for i in range(2)]
+        first, second = [Client() for _ in users]
+        for client, user in zip((first, second), users):
+            client.force_login(user)
+            PlayerSave.objects.create(owner=user, revision=1, snapshot=fixture)
+        endpoint = "/api/pvp/queue/"
+        first.post(endpoint)
+        with patch.object(battle, "resolve_once", return_value=None):
+            pair = second.post(endpoint).json()
+        late = timezone.now() - 2 * battle.RESULT_TIMEOUT
+        summary = {"arena": "open_field", "outcome": "victory", "reason": "elimination", "rounds": 2}
+        with patch.object(battle.timezone, "now", return_value=late), patch.object(battle, "invoke", return_value=summary) as worker:
+            battle.resolve_once(pair["match"])
+            worker.assert_called_once()
+        expired = Match.objects.get()
+        self.assertEqual(expired.started_at, late)
+        self.assertEqual(expired.result, {"state": "unavailable"})
+        self.assertIsNone(expired.first_roster)
+        self.assertIsNone(expired.second_roster)
+
+    def test_interrupted_worker_claim_allows_both_participants_to_rejoin(self):
+        self.assertTrue(connection.get_autocommit())
+        QueueGate.objects.get_or_create(pk=1)
+        fixture = battle.invoke("fixture")
+        users = [account(f"fixture-interrupted-{i}@example.test") for i in range(3)]
+        a, b, outsider = [Client() for _ in users]
+        for client, user in zip((a, b, outsider), users):
+            client.force_login(user)
+            PlayerSave.objects.create(owner=user, revision=1, snapshot=fixture)
+        saves = list(PlayerSave.objects.order_by("owner_id").values_list("owner_id", "revision", "snapshot"))
+        endpoint = "/api/pvp/queue/"
+        self.assertEqual(a.post(endpoint).json(), {"state": "waiting"})
+        real_invoke = battle.invoke
+
+        def interrupt(operation, **fields):
+            if operation == "resolve":
+                raise RuntimeError("synthetic interruption after claim")
+            return real_invoke(operation, **fields)
+
+        with patch.object(battle, "invoke", side_effect=interrupt):
+            with self.assertRaisesRegex(RuntimeError, "synthetic interruption after claim"):
+                b.post(endpoint)
+        old = Match.objects.get()
+        self.assertIsNotNone(old.started_at)
+        self.assertIsNone(old.result)
+        url = f"/api/pvp/match/{old.pk}/"
+        ack = f"{url}ack/"
+        self.assertEqual(a.post(ack).status_code, 409)
+        # Simulate lease passage without sleeping or launching a second worker.
+        Match.objects.filter(pk=old.pk).update(started_at=timezone.now() - 2 * battle.RESULT_TIMEOUT)
+        self.assertEqual(a.get(url).json(), {"state": "unavailable", "match": str(old.pk)})
+        self.assertEqual(outsider.post(ack).status_code, 404)
+        with patch.object(battle, "invoke", wraps=real_invoke) as worker:
+            self.assertEqual(b.post(endpoint).json(), {"state": "matched", "match": str(old.pk)})
+            worker.assert_not_called()
+        self.assertEqual(a.post(ack).json(), {"state": "not_queued"})
+        old.refresh_from_db()
+        self.assertEqual(old.result, {"state": "unavailable"})
+        self.assertIsNone(old.first_roster)
+        self.assertIsNone(old.second_roster)
+        self.assertEqual(a.post(endpoint).json(), {"state": "waiting"})
+        self.assertEqual(b.post(ack).json(), {"state": "not_queued"})
+        new = b.post(endpoint).json()
+        self.assertEqual(new["state"], "matched")
+        self.assertNotEqual(new["match"], str(old.pk))
+        self.assertEqual(a.get(endpoint).json(), new)
+        self.assertEqual(b.post(ack).status_code, 409)
+        self.assertEqual(b.get(endpoint).json(), new)
+        self.assertEqual(Match.objects.count(), 2)
+        old.refresh_from_db()
+        self.assertEqual(old.result, {"state": "unavailable"})
+        self.assertEqual(list(PlayerSave.objects.order_by("owner_id").values_list(
+            "owner_id", "revision", "snapshot")), saves)
+
     def test_simultaneous_joins_never_double_assign(self):
         if connection.vendor == "sqlite" and "mode=memory" in str(connection.settings_dict["NAME"]):
             self.skipTest("Run with a file-backed test DB or disposable PostgreSQL.")

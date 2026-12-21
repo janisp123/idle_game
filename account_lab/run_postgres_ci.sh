@@ -17,7 +17,11 @@ trap cleanup EXIT
 "$bin/initdb" -D "$data" -U "$(id -un)" --no-locale --encoding=UTF8 --auth-local=peer --auth-host=reject >/dev/null
 "$bin/pg_ctl" -D "$data" -l "$VIGIL_CI_PG_SOCKET/server.log" -o "$opts" -w -t 20 start
 "$bin/createdb" -h "$VIGIL_CI_PG_SOCKET" -p 54019 vigil_synthetic
-python -m django test vigil_lab.tests vigil_lab.postgres_checks
+python -m django test vigil_lab.tests vigil_lab.postgres_checks vigil_lab.test_leaderboard vigil_lab.test_world_boss
+DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django test vigil_clans vigil_clans.postgres_checks vigil_clans.activation_checks
+# Casual PvP is still laboratory-only; never add its routes to production settings.
+command -v node >/dev/null
+DJANGO_SETTINGS_MODULE=vigil_lab.pvp.lab_settings python -m django test vigil_lab.pvp.tests
 python -m django migrate --noinput
 python -m django shell -c 'from vigil_lab.restart_check import acknowledge; acknowledge()'
 "$bin/pg_ctl" -D "$data" -l "$VIGIL_CI_PG_SOCKET/server.log" -o "$opts" -m fast -w -t 25 restart
@@ -37,3 +41,8 @@ openssl rand -hex 32 >"$key"
 gpg --batch --pinentry-mode loopback --passphrase-file "$key" --decrypt "$archive" |
   "$bin/pg_restore" -h "$VIGIL_CI_PG_SOCKET" -p 54019 --exit-on-error --single-transaction --no-owner --no-acl -d vigil_restored
 VIGIL_CI_PG_RESTORED=1 python -m django shell -c 'from vigil_lab.restart_check import recover; recover(restored=True)'
+
+# Exercise the exact additive clan migrations on an existing restored account/save DB.
+VIGIL_CI_PG_RESTORED=1 DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django migrate vigil_clans 0003 --noinput
+VIGIL_CI_PG_RESTORED=1 DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django shell -c 'from vigil_lab.restart_check import recover; recover(restored=True)'
+VIGIL_CI_PG_RESTORED=1 DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django prune_inactive_clan_members

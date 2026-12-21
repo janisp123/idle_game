@@ -5,6 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
+from django.db.models.functions import Now
 from django.utils import timezone
 
 from .models import Match
@@ -67,9 +68,18 @@ def resolve_once(match_id):
         settled = {"state": "finished", **data}
     except BattleUnavailable:
         settled = {"state": "unavailable"}
-    Match.objects.filter(pk=match_id, started_at=start, result__isnull=True).update(
-        result=settled, first_roster=None, second_roster=None
-    )
+    Match.objects.filter(
+        pk=match_id, started_at=start, result__isnull=True,
+        started_at__gt=Now() - RESULT_TIMEOUT,
+    ).update(result=settled, first_roster=None, second_roster=None)
+    expire_stale_claim(match_id)
+
+
+def expire_stale_claim(match_id):
+    # A worker can die after the durable claim. Expiration is terminal.
+    Match.objects.filter(
+        pk=match_id, result__isnull=True, started_at__lte=Now() - RESULT_TIMEOUT,
+    ).update(result={"state": "unavailable"}, first_roster=None, second_roster=None)
 
 
 def participant_result(match, user_id):
@@ -82,4 +92,4 @@ def participant_result(match, user_id):
         return data
     if match.started_at and match.started_at <= timezone.now() - RESULT_TIMEOUT:
         return {"state": "unavailable"}
-    return {"state": "paired"}
+    return {"state": "ready" if match.started_at is None else "paired"}

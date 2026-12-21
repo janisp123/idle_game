@@ -54,6 +54,7 @@ def acknowledge(request, match_id):
     own = queue.own_match(request.user, match_id)
     if own is None:
         return JsonResponse({"error": "match_not_found"}, status=404)
+    battle.expire_stale_claim(match_id)
     if not queue.acknowledge(request.user, match_id):
         return JsonResponse({"error": "match_already_acknowledged_or_pending"}, status=409)
     return JsonResponse({"state": "not_queued"})

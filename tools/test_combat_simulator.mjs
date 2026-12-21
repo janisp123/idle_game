@@ -95,7 +95,11 @@ test('CLI outputs JSON and remains outside the static website package',()=>{
   assert.equal(output.samples.length,1);
   const workflow=readFileSync('.github/workflows/pages.yml','utf8');
   assert.match(workflow,/path:\s*["']?\.\/site["']?/);
-  assert.match(workflow,/test_combat_simulator\.mjs/);
+  assert.match(workflow,/^  workflow_dispatch:/m);
+  assert.doesNotMatch(workflow,/^  push:/m);
+  assert.match(workflow,/uses:\s*\.\/\.github\/workflows\/website-validation\.yml/);
+  const validation=readFileSync('.github/workflows/website-validation.yml','utf8');
+  assert.match(validation,/run:\s*node --test[^\n]*\btools\/test_combat_simulator\.mjs\b/);
   assert.ok(!readFileSync('site/play/index.html','utf8').includes('combat-simulator.mjs'));
 });
 

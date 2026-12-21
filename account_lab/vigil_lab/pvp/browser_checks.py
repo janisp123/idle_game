@@ -1,5 +1,6 @@
 import os
 import re
+from unittest.mock import patch
 
 from django.conf import settings
 from django.test import Client, LiveServerTestCase
@@ -52,7 +53,11 @@ class PvpBrowserTest(LiveServerTestCase):
             expect(a.get_by_role("status")).to_have_text("Ready to join.")
             join(a)
             wait(a)
-            join(b)
+            with patch.object(battle, "resolve_once", return_value=None):
+                join(b)
+                resume = b.get_by_role("button", name="Resume match")
+                expect(resume).to_be_visible()
+            resume.click()
             first,second=result(a),result(b)
             self.assertEqual({"Win":"Loss","Loss":"Win","Draw":"Draw"}[first],second)
             original=a.evaluate("async ()=> (await (await fetch(\x27/api/pvp/queue/\x27)).json()).match")
@@ -65,12 +70,26 @@ class PvpBrowserTest(LiveServerTestCase):
             }""",str(original))
             self.assertEqual(stale,409)
             wait(a)
+            invoke = battle.invoke
+
+            def unavailable(operation, **fields):
+                if operation == "resolve":
+                    raise battle.BattleUnavailable("synthetic worker failure")
+                return invoke(operation, **fields)
+
+            with patch.object(battle, "invoke", side_effect=unavailable):
+                b.get_by_role("button",name="Play again").click()
+                for page in (a,b):
+                    expect(page.get_by_role("status")).to_have_text("Could not finish this battle. No progress changed.")
+                    expect(page.get_by_role("button", name="Play again")).to_be_visible()
+            a.get_by_role("button",name="Play again").click()
+            wait(a)
             b.get_by_role("button",name="Play again").click()
             result(a)
             result(b)
             replay=a.evaluate("async ()=> (await (await fetch(\x27/api/pvp/queue/\x27)).json()).match")
             self.assertNotEqual(original,replay)
             browser.close()
-        self.assertEqual(Match.objects.count(),2)
+        self.assertEqual(Match.objects.count(),3)
         self.assertEqual([x.snapshot for x in PlayerSave.objects.order_by("owner_id")],[fixture,fixture])
         self.assertEqual(list(PlayerSave.objects.values_list("revision",flat=True)),[1,1])

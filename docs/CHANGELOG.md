@@ -1,5 +1,200 @@
 # Changelog and task handoffs
 
+## 2026-12-21 — VIGIL-WORLD-END-001 activation candidate (cw)
+
+The shared Queen Ant candidate enables natural endings for compatible clients. The v2 path takes the spawn and daily receipt under one short lock and runs combat and replay outside it; the legacy path is unchanged. The deterministic two-client regression covers a victory receipt with stale 791 HP and checks 0 HP, one attempt and one reward. The round-30 and signed-in Chromium fixtures passed during preparation. Final PostgreSQL and browser acceptance remain release checks. See the [verified reader and rollback floor](WORK_CHECKPOINT.md).
+
+## 2026-12-21 — VIGIL-WORLD-END-001 reader bridge STARTED
+
+Owner requested natural World Boss endings instead of an arbitrary 24-round cutoff. This change only prepares the compatible reader: ordinary production attempts still use the frozen legacy writer. Existing attempts replay from their saved seed, party and starting HP and must match their credited damage. Tagged trials continue beyond 24 rounds using a deterministic engine, with a reason for natural defeat or a genuinely actionless stalemate. Opening a long replay does not hold the shared spawn lock. Work- or size-budget errors are not combat results and cannot consume an attempt.
+
+The new replay format keeps an original keyframe and replaces only changed units; the reader reconstructs every frame and hit/heal in order. Old clients never receive the compact format. The guarded write path is disabled by default; after v2 activation this deployed bridge is the oldest rollback target. Do not activate v2 until the compatible release is independently verified, browser and PostgreSQL checks pass and a protected activation is ready.
+
+Owner chose to keep World Boss shared. In v2 only, healing a fighter spends up to 80% of the actual damage the Queen dealt to that same fighter, credited per hit. A healer who reaches them later can still use the remaining credit. Each hit permanently costs some health, so stacked heals support a team without making it immortal. A wounded tank can still receive a full 19-point heal from a single healer. Other game modes and old attempts are unchanged.
+
+Local synthetic evidence: a seven-healer party, seed 0, with 791 boss HP leaves the boss at 1 HP after the legacy limit; the new fight naturally defeats the boss in round 30. At full 80,025 HP across three seeds, seven healers dealt 816–841 HP, tank plus six healers 1,281–1,316 HP, and a mixed tank/healer/ranged/support party 2,306–2,350 HP. All ended naturally; no team soloed the full boss. Exact old replay structure matched independent fixtures. No schema change or gameplay activation.
+
+## 2026-12-21 — VIGIL-DEFEAT-VISUAL-001 STARTED
+
+Owner reported that defeated fighters remained visible for several moves and requested a short fall with blood. Started from protected #357 merge `bd91dd38a2b115cfa79a2d1db28dad706f8cbfe2`. Positive HP to zero hides the ordinary token. A separate one-shot, 360 ms animation survives a held frame; reduced motion uses a short static mark. Quiet reconstruction and long gaps do not replay old defeats. No combat, settlement, reward or World Boss request changes.
+
+The baseline reproduced an already-defeated raid token remaining visible after its last cue expired. Three focused Node regressions verified removal during a frozen frame, an early raid defeat and suppression after a long foreground gap. Existing focused Arena and raid tests passed. Exact generated bundle was rebuilt. The first hosted smoke ran the historical page without the actual stylesheet. Fixed the route to exercise the shipped manager with the animation assertion intact; the corrected run is pending. Raid and World Boss hit lines now use 2.25 instead of 5 SVG units, with smaller signed labels. Casualty, hit, heal and movement timing are unchanged. Not live.
+
+## 2026-12-21 — VIGIL-RAID-MOTION-750 STARTED (cw)
+
+Owner requested grouped personal raid and World Boss steps at least 750 ms apart per fighter, with independent hit and healing cues. Branch `fix/raid-movement-750` from `790d4861d11e30a4221111b42a25e74cfcb0f45e`. Source review confirmed the shared 180 ms transition, 500 ms personal sample and 140 ms World Boss event schedule. [Draft #357](https://github.com/janisp123/idle_game/pull/357) started at `c1582861e3060c4efff972a901ea457103739651`.
+
+### Action pacing and review follow-up
+
+Continued from `2b6e470f4861b24be3f9da983e1ec685a99a123c` in the same draft. The 500 ms foreground sample and proportional Arena cursor now have one source. Both raids group attacks and heals, preserve per-fighter movement limits and wait for actual dependencies. Disjoint effects may appear while another fighter finishes moving. A reactivated raid board restores its latest quiet positions. Queen Ant's last cue survives a status-only update, expires after one sample and clears on close. The single dated Updates entry ships with the matching signed template.
+
+Local PASS on Chromium 138 for bundle `7ba01c5b46ccbcdd`. Matched attack groups on a 390 px phone had median gaps of 500.3 ms in Arena and 500.2 ms in both raids. Desktop medians were 500.4 and 500.2 ms. The same ten Ironjaw effects (level 10, seed 2, round 24) finished 509 ms into the round versus 4,016 ms on the previous draft and 4,358 ms using the base bundle locally. The remaining time has no more impacts. A fixed Queen Ant receipt showed all 49 effects by 3.53 s versus 7.28 s and 7.99 s respectively. No claim of faster progression.
+
+Local PASS for 59 Node checks. The disposable Django selection passed 11 tests with one PostgreSQL concurrency skip. After reserving the first replay paint for formation, both focused Chromium journeys and the existing signed-in Queen Ant phone journey passed again. The final phone run had one attack POST, no POST on replay, 45 cues and a 518.5 ms last cue. The v1/v2 step starts measured 756.3 and 766.1 ms apart. See [#357](https://github.com/janisp123/idle_game/pull/357) for commands, scope and limitations. Next verify independent review and required checks on the revised head. No merge or deployment.
+
+### Earlier movement candidate
+
+The two raid views share a foreground display clock. Independent steps start together, a follower waits for a vacated square and a dependent impact waits for arrival. Effects keep their own ordered slots. No changes to the resolver, save format, settlement, daily reward or attack request. The signed-in template includes one 21 December note with the five earlier entries intact.
+
+Local evidence for bundle `861ee9161fb8d1d1` on Node 24 and Chromium 138 with synthetic saves only.
+
+- PASS for 53 focused Node tests including active v1/v2 reload, timing, shared board, original deadlines and repeat settlement. The local Django selection passed 10 tests. One two-device concurrency test requires disposable PostgreSQL and was skipped.
+- PASS for `node tools/browser-smoke.mjs` at 390 and 1440 px. In `python -m django test tools.raid_motion_browser`, Swiftblade event 40 on level 50 seed 42 used its actual intermediate cell. Measured starts were 765.8 ms apart on desktop v1 and 764.2 ms apart on reduced-motion mobile v2. Normal transitions were 180 ms and reduced transitions 0 ms. Queen Ant mobile measured 769.4 ms, with 45 ordered damage and healing cues through a 625 ms stall. One attack POST and zero replay POSTs.
+- Additional local samples matched the base for 16 frozen replays, reloads, payouts and blessings. All 240 personal playback schedules finished their steps and effects before settlement. An initial Queen Ant sample grouped a follower with the fighter vacating its cell. After the fix, 210 server-generated receipts at two sampling rates had no such grouping, occupied-cell overlap or missing effects.
+
+Next check independent review and required checks on the final head. Regenerate the bundle from combined sources if another change lands first. Release and verify the signed-in template with the matching game, or roll both back together. No deployment.
+
+## 2026-12-21 — VIGIL-UPDATES-001 release notes STARTED (codex)
+
+Owner requested dated notes for the shipped lantern, raid movement and effects, and planning countdown removal. [#356](https://github.com/janisp123/idle_game/pull/356) on `docs/signed-in-update-notes` from `0a5163906ab2301b972f477e414b727264c946ee`. STARTED at `5dab5d9`. Added three 21 December entries above the two existing notes and recorded the release rule in the checkpoint.
+
+Local PASS for the signed-in Updates browser journey with disposable data. Next verify independent review and required checks on the final head, then verify the five entries in production after the approved signed account-app release. The notes are pending release.
+
+## 2026-12-21 — VIGIL-STARTUP-LANTERN-001 STARTED (codex)
+
+Owner requested a decorative lantern while signed-in offline progress is applied. [Draft #355](https://github.com/janisp123/idle_game/pull/355) on `ui/signed-in-lantern` from `ba54eb8d5e36e55a3e4252adfcf0ffef4492d738`. STARTED at `e677baf`. Added inline artwork to the signed-in template and a CSS glow in the account shell. The existing startup client and game remain unchanged.
+
+Local PASS in both disposable Chromium AccountBrowserCheck journeys. Verified delayed start, reduced motion, ready, guest choice, frame failure, failed restore and Retry. Matched signed-in reloads used eight requests through the held frame and fifteen through readiness on both revisions. No speed claim. Next verify the final head independently and check required CI before integration. The signed account app must include the template and reference the matching shell stylesheet. No deployment.
+
+## 2026-12-20 — VIGIL-BOSS-PLAY and VIGIL-PLAYABLE-2500 STARTED (cw)
+
+Owner requested fixes for boss pursuit, fight playback, World Boss feedback and slow starts. Branch `fix/boss-combat-startup` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. The 2500 ms target remains open. Next compare deterministic encounters and startup against the released game. Keep already started encounters, rewards, saved data and all release protections intact. Stage any server-side work separately.
+
+**Reviewed increment** — [PR #347](https://github.com/janisp123/idle_game/pull/347). New personal raids allow a nearby alternative after repeated unsuccessful pursuit. Saved v1 raids stay on the original resolver. Keep both versions on rollback and switch only the new-raid default. Empty rounds now hold the previous frame. Planning, round, remaining enemies and Queen Ant replay outcomes are visible. Replays are cleared for a changed session, day, spawn or recorded result. Server movement is separate.
+
+- 40 focused raid, focus and timeline tests passed. In two synthetic fights the longest stretches with no outgoing damage fell from 24 to 13 rounds and 29 to 11. The second still timed out. Five focused World Boss UI cases passed. No guaranteed victory or damage rate.
+- Replaced 73 startup script requests with one checked first-party bundle. In `tools/play-build`, use `npm ci --ignore-scripts`, then `npm run build` and `npm run check`. The static validator checks for stale source, recipe and asset digests. Source modules remain editable. No runtime packages or external script host.
+- Local Chromium mobile viewport, 5 Mbps down and 80 ms latency, direct game navigation on a local server. A single fresh visit reached the saved frame in 843 ms. A one-day synthetic return took 1481 ms for one character and 6558 ms for seven recruits. The high-rank fixture took 11680 ms. The full long-return budget remains open. See the PR for protected checks and actual deployment.
+
+**Review correction.** [The personal raid guide](mechanics/RAIDS_PLAN.md#personal-raid-pursuit-and-frozen-attempts) explains approach counting, resets, both teams and frozen versions. [The World Boss guide](mechanics/WORLD_BOSS_QUEEN_ANT.md#reading-a-finished-attack) explains end states and replay.
+
+Completed offline Arena bouts reuse terrain routes and fixed class stats. Occupancy, damage, control and tie rolls remain dynamic. Compared 936 seeded bout summaries and aggregate rewards to the preceding implementation. All matched. All 41 focused tests passed, including settlement versus replay on eight terrains with three and seven fighters. Regenerated the single script and checked its inputs. One local Chromium run under the same network settings measured 853 ms fresh, 3941 ms after a day with seven recruits and 10862 ms for the high-rank case. These synthetic returns still exceed the target.
+
+## 2026-12-20 — VIGIL-PLAYABLE-2500 STARTED (cw)
+
+Owner requested a maximum of 2.5 seconds to playable. Branch `perf/playable-startup` from `6ccdf015211d345a6926266f5f5de0f88d8def16`. One anonymous cold mobile sample reached the ready frame in 2234 ms, with 77 script requests and four duplicate paths. Investigate the module waterfall first and verify cold startup, including signed-in readiness in a synthetic lab. Keep save settlement and the existing deployment gates intact.
+
+**Preparation and local review complete.** [PR #346](https://github.com/janisp123/idle_game/pull/346) requests the existing static release path after required checks. A single import URL per module and preloads flatten the initial fetch chain. Offline settlement omits replay frames while tracking the first zero-HP event for each character. Focus search tracks occupied grid cells. Preserve the previous event-only resolver during an asset switch. No save format, combat rules, sign-in or deployment workflow changes.
+
+- Local PASS on the startup graph (73 modules, 70 preloads, no duplicate paths). Refresh with `node tools/stabilization-baseline.mjs --write-preloads` and verify with `--check-preloads`. The two focused Node checks passed in `tools/test_group_timeline.mjs` and `tools/test_team_focus.mjs`. For seed 20261127, the six legacy and six focus battle replays and their corresponding settlements matched main byte for byte in a separate comparison.
+- Local comparison using the stabilization harness fixtures, seed 20261128, fixed clock 1800000000000, one day away. The full return results matched main for fresh, max rank and max rank with focus, instincts and party buffs. The last case fell from 60750 ms to 12346 ms on the development machine (single samples, baseline profiled). In a browser preview, that calculation alone took 5006 ms without CPU throttling.
+- Target remains OPEN. A cold guest preview took 2257 ms on emulated mobile (390 × 844, 5 Mbps down, 80 ms latency, 4× CPU slowdown, cache disabled, local response substitutions). Separate 24-hour settlement on that browser took 810 ms for a fresh party and 10974 ms for seven recruits. These are lab observations, not live guarantees. Mobile signed-in reload on a short return must reach the visible, interactive frame within 2500 ms in the existing browser journey. Do not count the loading screen or bypass save synchronization.
+- Independent source review passed after the mixed-asset fallback. Next verify required checks and production separately, then address long offline returns without skipping rewards. See the PR for exact publication state.
+
+## 2026-12-20 — VIGIL-UPDATES-001 · signed-in Arena (Codex)
+
+Owner requested a mobile-friendly Updates dialog beside Discord. [#348](https://github.com/janisp123/idle_game/pull/348) on `feat/vigil-updates` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. STARTED at `952b809`. The two entries use verified publication dates for [save restoration before combat](https://github.com/janisp123/idle_game/pull/339) and [personal raid autosave](https://github.com/janisp123/idle_game/pull/320). No changes to saves, game logic or guest controls.
+
+Local PASS with disposable accounts and Chromium. Four account header checks and the signed-in startup journey covered placement, date order, ten-entry limit, Close, Escape, focus return and continued Arena interaction. The mobile login form and touch controls also passed at 320 px. Next, review the exact candidate and verify the compatible app and game asset release separately. No live verification claimed.
+
+## 2026-12-11 — AUDIT-P1 STARTED (dot, docs only)
+
+Owner approved a documentation-only cleanup after the automation audit. On PR #340, reconcile startup, race XP, public-name and Arena task handoffs using exact PR states, the existing signed startup receipt, and documented limits. Preserve history and separate merge from deployment. No code change, release, migration, or settings change; scope and document checks only.
+
+## 2026-12-11 — VIGIL-STARTUP-LOADING-001 RELEASED (dot)
+
+[PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Owner approved deployment separately after merge. The signed receipt and independent public HTTPS checks matched app build `bc48cc157637069282e4925078956ff456b405ff` and asset revision `ee3eb7e0064e5aed4632c34d0f5e50a96e3bda1a` at 13:03 Riga. No migration. The delayed signed-in restore, Retry, and online combat gate were tested with disposable accounts; no live startup time was measured.
+
+## 2026-12-11 — VIGIL-STARTUP-LOADING-001 STARTED (dot)
+
+Owner approved a local candidate only. Reproduce signed-in startup with a saved account; show loading until controls are ready, then resume always-on combat. Keep offline settlement and rewards unchanged. No deployment.
+
+The signed-in shell shows loading until the iframe has restored and rendered the account save. Online combat starts after reveal, without moving offline settlement or rewards. The five disposable account-browser journeys passed, including a mobile-sized test with a delayed restore, pre-reveal combat gate and Retry. Timing in that synthetic path was about 2.3 seconds including 1 second of intentional holds, not a production benchmark. No merge or deployment.
+
+
+## 2026-12-09 — CLAN-MANAGE-001 ROLLOUT PREPARATION (dot)
+
+Default the new management controls and server writes to off for first cutover. Active bans remain enforced during automatic joins and application approval even when management is off. Verified disabled direct actions and visible controls, and enabled leader actions, with synthetic accounts only. No live change.
+
+Reconcile the draft with the live clan overview. Use a persistent database default for new member roles so the preceding app can still create members after the additive migration; a historical-model regression caught the original missing default. Never remove this default as a shortcut for recovery. No merge, deployed feature, or production migration. Future protected admission must pin the exact new migration and verified backup; if bans have already been written, do not roll back to an older app that ignores bans without first holding clan writes.
+
+## 2026-12-09 — CLAN-MEMBER-MANAGE-001 (dot)
+
+Add a Manage control to non-leader members for the clan owner. Officer and General are rank labels only in this increment. Kicks remove membership without blocking reapplication; a confirmed seven-day ban affects only that clan and blocks both automatic and approved membership. Account and player progress are unchanged. Additive database migration and public rollout remain separately gated.
+
+## 2026-12-09 — CLAN-OVERVIEW-RELEASE-RECHECK-001 (dot)
+
+Repackage the already merged Clan overview with a regression proving that one verified account cannot read another clan by supplying account or clan IDs. No production code, rules, migrations, or settings changed. The previous request stopped before deployment and remains unshipped.
+
+## 2026-12-09 — CLAN-OVERVIEW-001 (dot)
+
+The Clan tab shows a signed-in player's real clan name and its starting level (Lv 1). When ranked Clan Wars is enabled, top-ten names use the existing highest gear grade colour and serif styling, with an explicit rank number. Guests make no clan overview request. No clan leveling, rank write, or database migration.
+
+## 2026-12-09 — SHARED-BOARD-FIRST-001 (dot)
+
+Restore the live fight board above the Arena rosters. The mode heading and planning indicator stay above the shared board; team cards stay tappable below it. Arena, Tower and both kinds of boss still use the same board. No combat, timing, rewards, account, database or saved-state changes.
+
+## 2026-12-09 — RAID-RESUME-RECOVERY-001 STARTED (dot)
+
+Investigate the production report of a raid duration mismatch freezing the Arena. Isolate mismatched playback while preserving earned progress and matching raid behavior. Do not repair a live player save by hand. Verify a fresh load with a saved interrupted raid and the normal raid path before release.
+
+## 2026-12-09 — RAID-LIVE-BOARD-001 STARTED (dot)
+
+Replace the Raid Boss cards with the shared live board in a distinct iron-and-crimson room. Reuse recorded combat positions, health and actions, display the boss across 3×3 tiles and each minion across 1×1, and verify on narrow and desktop viewports without changing saves or combat. Separate from World Bosses.
+
+## 2026-12-09 — TOWER-LIVE-CLIMB-001 (dot)
+
+A tap starts the climb; each win clears one floor and starts the next unless the player asks to stop. A loss or draw ends the run. The current floor can settle on return, but new floors start only when resumed. Reuse the Arena board and the exact frozen Tower battle. The Tower has a responsive masonry room frame and a stone floor palette; wall art does not add combat obstacles. Old pending attempts finish as single floors; raid milestones and rewards are unchanged.
+
+## 2026-12-09 — WORLD-BOSS-QUEEN-ANT-001 STARTED (dot)
+
+Owner approved standard stats for the alpha. Draft #317 holds the design. Implemented deterministic melee boss, one attack per UTC day, and one 500-coin contribution reward credited on next save load. Calibrated 80,025 HP from 60 seeded attempts. Local Django and Arena checks passed; mobile, PostgreSQL concurrency and exact release checks are pending. Protected backend rollout separate.
+
+## 2026-12-08 — KEEP-ACCOUNT-ASSET-PIN (dot)
+
+The static publisher pins the entire `account_lab` tree, including test-only files. Keep browser journeys that exercise public UI in `tools/`; run them from disposable account CI. A routine game release must compare the exact candidate account tree to the live backend before moving `vps-release`. Do not change server policy to ship a UI update.
+
+## 2026-12-08 — CHARACTER-INSTINCTS-001 (dot)
+
+Race, class, gear and XP share the clicked character sheet. Remove the Battle Group, Progress and stance UI; stop collecting public fight-history ranges. New battles use existing class/role decisions and do not activate or train stances. Older frozen battles and saves remain readable.
+
+## 2026-12-08 — ARENA-CHARACTER-CLASS-SHEET-001 STARTED (dot)
+
+Owner chose immediately visible class and specialization choices in the own-character sheet. Reuse the existing editor and unlock gates, with one instance of the controls in Character progress, and retain a Battle Group shortcut when the Arena roster is unavailable. Plan: verify visible layout on mobile, class changes for only the tapped slot, frozen fight unchanged, and Back/focus behavior. Separate preview; no live changes.
+## 2026-12-08 — ARENA-OPPONENT-CARD-001 (dot)
+
+Owner requested opening the enemy roster cards like the player cards. The modal uses the displayed fight's frozen enemy levels and equipped weapon and armour; generated enemies have no persistent XP to display. Same Back control; no new API, storage, history, account access or combat computation.
+
+## 2026-12-08 — ARENA-PROGRESS-OFF-001 STARTED (dot)
+
+Owner requested removing the Progress tab in its entirety, including past-fight and login reports, and disabling their work. Keep the current board and per-fighter progress with a Back button. Base `af42686`. Stop collecting replay ranges and formatting Progress reports, isolate the shared board from the archived replay UI, keep settlement and save checks intact, and verify both phone and desktop. No account or rules changes.
+
+## 2026-12-08 — ARENA-ANALYTICS-OFF-001 (dot)
+
+Owner requested removing Battle Analytics and disabling its work, not merely hiding the panel. The public Arena no longer imports the renderer or aggregates matchup analytics; settlement still counts the outcomes needed for rewards, rank, practice and replays. Historical analytics fields remain readable for save compatibility. Non-public developer fixtures may still collect analytics explicitly. This accompanies the fighter-card shortcut; no database or saved-progress migration.
+
+## 2026-12-08 — ARENA-FIGHTER-PROGRESS-001 STARTED (dot)
+
+Owner requested individual class and gear progress from the fighter icons in the live Arena roster. From the approved live-board base `d8d0890`, make each active player fighter's entire card a tap target and render the existing single-fighter stats and gear in one read-only modal. Remove the duplicate roster from Progress; keep its rewards, login report and ten fight replays. Test two distinct fighters, touch targets, closing, and no progress writes in Chromium. No enemy disclosure, combat changes or account changes.
+
+## 2026-12-08 — ARENA-LIVE-001 STARTED (dot)
+
+Owner approved replacing the static Arena display with the live replay-style grid and removing the redundant last-battle summary there. Progress keeps the ten-fight replay list. Base `2902b8f`. Plan: expose the exact preview's event snapshots, reuse one SVG renderer for current and completed fights, drive current frames from the existing bout clock, and verify clock, settlement, history, and mobile layout. No rules, save format, accounts, or other modes change.
+
+The live grid and manual replay share `createArenaBoard` in `site/play/arena-replay.mjs`; the clock adapter is `liveArenaEventIndex` in `site/play/arena-presentation.mjs`. Busy fights can skip visual steps at the existing render cadence; the Progress replay keeps all events. The live renderer skips the verdict until the existing save commits and does not play missed battles on return. Reuse the board with a frozen formation, dimensions, terrain map and event snapshots; drive it from that game's clock, not a second simulation.
+
+Verification on the candidate: 17 Arena presentation tests and the local site structure check passed. The browser test checks the live board before settlement, the duplicate panel's removal, and the Progress replay on phone and desktop. Local Chromium could not start in the sandbox; GitHub's browser check is required. No merge or production rollout yet.
+
+## 2026-12-08 — ARENA-TACTICS-001 (Dot)
+
+Owner approved building and shipping Arena terrain and team-first tactics. Branch `dot/arena-tactics-20261208`, base `5f19857`. See [rules and reuse notes](mechanics/ARENA_TACTICS.md). Focused Arena tests pass across all eight zones; current frozen bouts keep old rules. No database or VPS configuration changes. Next: required GitHub gate, then confirm production asset identity.
+
+## 2026-12-07 — CLAN-STYLE-001
+
+Give the clan name input and Create clan button separate rows with room for the focus outline. The directory and roster reuse the game’s browser style preference and follow changes in another tab. Presentation only: no route, clan, account, save, or schema logic changes. The clan page is rendered by the app, not the static alpha.
+
+## 2026-12-07 — RACE-EMBLEMS-001 preview (dot)
+
+A shared SVG set identifies the five races in the picker and in both arena rosters. Base race is independent of the existing class-role and stance icons; no save or combat changes. Removed the redundant stale specialization text from the Battle Group introduction. Draft for design review; no merge or deployment.
+
+## 2026-12-07 — TACTIC-INFO-001 STARTED (dot)
+
+Owner requested a clear combat stance info button. Branch `fix/combat-stance-info`, base `4558d1b`; consult archived #215 and the current combat rules. Scope: a read-only guide for the selected fighter and correct the stale class-unlock label in the same view. No combat tuning, save or account changes. [PR #292](https://github.com/janisp123/idle_game/pull/292) implements a single mobile-sized comparison button readable while stances are locked. The progress card now uses the same unlock constants as the editor. Browser CI checks content, locked accessibility, unchanged save and layout.
+
+## 2026-12-07 — FIGHTER-UNLOCKS-001 STARTED (dot)
+
+Owner approved earlier individual fighter unlocks: stance at 5, main class at 10. Branch `fix/fighter-unlocks-5-10`, base `64dbc198`. Fresh main still uses 10 and 20. Specialization, Fighting-based roster slots, save format and XP curves stay unchanged. [PR #291](https://github.com/janisp123/idle_game/pull/291) updates battle rules and all lock labels. Focused recruitment and offline progress tests passed locally. Comparing the previous build against the candidate preserved frozen combat and payouts across eight seeds; the previous build can still read a post-update save. Browser checks run in GitHub CI (local Chromium executable unavailable). Next: verify CI, merge under the existing gameplay gate, and distinguish the static alpha from the VPS release.
+
 ## 2026-11-29 — ACCOUNT-ENTRY-001 STARTED (chat)
 
 Owner approved landing-to-sign-in preparation for future persistent accounts. Branch `feature/account-entry-preview`, baseline db04236ffe3626332c9968215f29ed4224ac533d. Preserve existing artwork and game; prepare a credential-free account preview with explicit local alpha access. No real account API, database, credentials, save changes or live server deployment. Infrastructure acceptance and secure persistence remain prerequisites. Candidate pushed: site/account/index.html and account.css, landing Play and closing links, static validation and real Chromium mobile/desktop flow checks. No inputs, scripts, data collection or changes to game save logic. Draft PR #258; CI pending, no merge/deployment. Next: inspect final checks and resolve infrastructure release prerequisites.
@@ -1261,3 +1456,7 @@ STABILIZATION-001 STARTED (Owner 2026-11-28): #231 merged 9624c14; final head 25
 ## 2026-11-30 — MEMORY-001 STARTED (chat)
 
 Owner approved shared memory upgrade; baseline c28ec9531aa26d978d0ce02d2f76e8ebea6ec201. Documentation-only candidate; corrected current PR pointers using GitHub metadata, previous checkpoint retained at exact revision. No game code, data or release changes. Tests NOT RUN at start.
+
+### 2026-12-10 · App footer credit — LOCAL VERIFIED (not released)
+
+The app credit uses paegle.dev · 2026. A phone-sized browser verified the link opens separately without a referrer. No publication.

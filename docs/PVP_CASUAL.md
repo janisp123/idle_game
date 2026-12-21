@@ -48,3 +48,9 @@ The disposable-only `/pvp/` page shows Join, Waiting, Leave, Win/Loss/Draw and P
 1. Rehearse the same paired and repeat-request cases on the existing disposable PostgreSQL fixture. Audit cleanup/expiry and zero duplicate results. Confirm account authorization, per-account resource caps, and match data retention.
 2. Review one bounded way to package and run the existing JS engine under the restricted app user. The live app image is Python-only; the test lab runner is not production deployment evidence. Runtime and additive schema must be verified separately and authorized. No broad deployment access or second always-on service by default.
 3. Link the reviewed PvP controls from the real game only after the above checks pass and a separately approved release is verified. Do not mix in ranked rewards or either leaderboard.
+
+## 2026-12-21 continuation: interrupted match recovery
+
+An interrupted lab worker could report an unavailable match without persisting a state participants could acknowledge. Expired claims now become terminal on participant acknowledgement (or late worker completion), release frozen rosters, and cannot be overwritten by a late successful result. Both players can acknowledge and join again without changing their saves. If a pair committed but no worker claimed it, the lab offers an explicit Resume match action; status polling never starts a match.
+
+The existing disposable PostgreSQL account job runs this non-production package explicitly. Local file-SQLite reproduced the stale acknowledgement failure before the correction and passed the corrected queue suite; this is not PostgreSQL or production acceptance. The production URL configuration remains unchanged. A reviewed runtime package, guaranteed retention, and enrolled exact additive migration remain production prerequisites. Ranked play, Clan Wars, leaderboards and rewards are not part of this lab.

@@ -1,0 +1,5 @@
+# Retiring the local Ashen Covenant test clan
+
+The public Clan panel now opens the real signed-in clan directory in a separate tab and no longer enrolls players in the Ashen Covenant prototype. On reopening the game, old local clan state is archived in the save as inert history. It is not a shared membership and generates no clan donation, buffs or local clan raids. Player coins already earned, progress, equipment, account data and real Clan memberships are not rewritten in bulk. No automatic transfer or refund is made from the test treasury. Old partially earned coin carry is adjusted from the test-clan denominator to the normal one so the ongoing save stays valid.
+
+A retired save is also enforced at the next save/write and when another tab's save is read. The separate historical tests still exercise the retired simulation directly. Verify new play, reopening a prior test-clan save, and reload on phone and desktop. Existing open tabs pick up the retirement when they refresh or next open the game.

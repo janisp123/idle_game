@@ -1,3 +1,4 @@
+import {arenaAttackRange,arenaHealPriority,clearArenaLine,inArenaReach} from "./arena-tactics.mjs";
 // Shared cooldown-only class action policy. Same actions for both sides.
 // Candidate coefficients: deliberately central, awaiting max-only balance.
 import {GROUP_CLASSES,isGroupClass,classLoadout} from "./battle-group-classes.mjs?v=group-001";
@@ -15,6 +16,7 @@ const profiles=Object.freeze({
  "Scepter":spec("light_bolt","magic",2,6),"Mace":spec("hex_bolt","magic",2,7),
  "Sword":spec("sword","slashing",0,8)
 });
+import {SPECIALIZATION_LEVEL} from "./fighter-unlocks.mjs";
 export function validGroupSnapshot(s,staffEquipment){
  if(!isGroupClass(s?.classId))return false;
  const c=GROUP_CLASSES[s.classId];
@@ -24,8 +26,8 @@ export function validGroupSnapshot(s,staffEquipment){
  const recruit=s.recruitLevel;
  return allowedLoadout&&s.race===c.race&&s.role===c.role&&
   Number.isInteger(s.classLevel)&&s.classLevel>=1&&s.classLevel<=50&&
-  (s.novice===undefined||s.novice===true)&&
-  (recruit===undefined||Number.isInteger(recruit)&&recruit>=1&&recruit<=50&&Boolean(s.novice)===(recruit<30));
+  (s.novice===undefined||s.novice===true)&&(s.earlyUnlocks===undefined||s.earlyUnlocks===true&&recruit!==undefined)&&
+  (recruit===undefined||Number.isInteger(recruit)&&recruit>=1&&recruit<=50&&Boolean(s.novice)===(recruit<SPECIALIZATION_LEVEL));
 }
 export function classWeapon(a){
  const c=GROUP_CLASSES[a.classId];
@@ -57,7 +59,7 @@ function heal(a,b,factor,record,round){
  if(amount<=0)return false;b.hp+=amount;if(tacticalActor(b))b.nextHealRound=round+COUNTERS.healRepeatRounds;record(a,b,"heal",{healing:amount});return true;
 }
 const living=(actors,a,same)=>actors.filter(b=>b.hp>0&&(same?b.side===a.side:b.side!==a.side));
-function supportTargets(a,actors,threshold=1){return living(actors,a,true).filter(b=>distance(a,b)<=B.supportRange&&hpRatio(b)<threshold).sort(order);}
+function supportTargets(a,actors,threshold=1){return living(actors,a,true).filter(b=>(a.arenaMap?inArenaReach(a.arenaMap,a,b,3):distance(a,b)<=B.supportRange)&&hpRatio(b)<threshold).sort(order);}
 const offensive=Object.freeze({
  burst:{scale:1.55},sweep:{scale:1.12,splash:.48},counter:{scale:1.32,guard:true},feint:{scale:1.22,open:true},
  aimed:{scale:1.40},blast:{scale:1.15,splash:.55},curse:{scale:1.12,weaken:true},familiar:{scale:1.30,buff:true},
@@ -76,7 +78,7 @@ export function tryClassAction(a,target,actors,round,ctx){
  const threshold=stance==="aggressive"?.55:stance==="defensive"?.91:.78;
  const wounded=supportTargets(a,actors,threshold).filter(b=>!tacticalActor(a)||round>=(b.nextHealRound??0));
  if(["heal","cleanse_heal","battle_heal"].includes(effect)){
-  const b=wounded[0];if(!b)return false;
+  const b=a.arenaMap?[...wounded].sort((x,y)=>arenaHealPriority(y,living(actors,a,false),a.arenaMap)-arenaHealPriority(x,living(actors,a,false),a.arenaMap))[0]:wounded[0];if(!b)return false;
   heal(a,b,effect==="heal"?1.35:effect==="cleanse_heal"?1.10:1.0,(x,y,t,e)=>record(y,t,e),round);
   if(effect==="cleanse_heal"){b.bleed=0;b.stagger=0;b.classWeaken=0;b.weakenUntil=0;}
   if(effect==="battle_heal")status(b,"classBuff","buffUntil",B.buff*.65*s,round);
@@ -94,7 +96,7 @@ export function tryClassAction(a,target,actors,round,ctx){
   return finish();
  }
  const config=offensive[effect],weapon=classWeapon(a);
- if(!config||!target||distance(a,target)>weapon.range)return false;
+ if(!config||!target||(a.arenaMap?!inArenaReach(a.arenaMap,a,target,arenaAttackRange(weapon)):distance(a,target)>weapon.range))return false;
  // Defensive tanks preserve their signature protection before committing.
  if(config.guard&&stance==="defensive")status(a,"classGuard","guardUntil",B.guard*s,round);
  const actual=ctx.intercept(a,target);
@@ -102,7 +104,7 @@ export function tryClassAction(a,target,actors,round,ctx){
  let hit=0;
  const attack={...weapon,power:weapon.power,damageScale:config.scale*s};
  resolveStrike(a,actual,{active:attack,bow:weapon===WEAPONS.bow,distance:Math.min(2,distance(a,actual)),terrain:ctx.terrain,roll:ctx.roll,speedRoll:ctx.speedRoll,
-  record:(x,y,t,e={})=>{if(x===a&&y===actual)hit+=e.damage??0;ctx.record(x,y,t,{ability:effect,...e});},interruptApproach:b=>{b.approach=0;},onBleed:(x,b)=>{b.bleedSource=x.id;}});
+  explainStrikes:ctx.explainStrikes, record:(x,y,t,e={})=>{if(x===a&&y===actual)hit+=e.damage??0;ctx.record(x,y,t,{ability:effect,...e});},interruptApproach:b=>{b.approach=0;},onBleed:(x,b)=>{b.bleedSource=x.id;}});
  if(hit){
   if(config.open)actual.guardOpen=Math.max(actual.guardOpen,2);
   if(config.weaken)status(actual,"classWeaken","weakenUntil",B.weaken*s,round);
@@ -110,7 +112,7 @@ export function tryClassAction(a,target,actors,round,ctx){
   if(config.guard)status(a,"classGuard","guardUntil",B.guard*.65*s,round);
   if(config.buff)status(a,"classBuff","buffUntil",B.buff*s,round);
   if(config.heal&&wounded.length)heal(a,wounded[0],.6,(x,y,t,e)=>record(y,t,e),round);
-  if(config.splash)for(const b of living(actors,a,false).filter(b=>b!==actual&&distance(actual,b)<=1&&distance(a,b)<=weapon.range+1).slice(0,B.maxTargets-1)){
+  if(config.splash)for(const b of living(actors,a,false).filter(b=>b!==actual&&distance(actual,b)<=1&&(a.arenaMap?inArenaReach(a.arenaMap,a,b,arenaAttackRange(weapon))&&clearArenaLine(a.arenaMap,actual,b):distance(a,b)<=weapon.range+1)).slice(0,B.maxTargets-1)){
    // Splash derives from real primary strike, bounded by victim protection.
    const raw=hit*config.splash*(1-Math.min(80,protection(b,weapon.type))/100)/(1+intactArmourSum(b,"resistance")*.15)-flatGuard(b)*.1;
    const damage=wound(a,b,Math.max(1,Math.round(raw)));record(b,"splash",{damage});

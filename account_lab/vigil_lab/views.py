@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-from unicodedata import normalize
 
 from allauth.account.decorators import verified_email_required
 from django.conf import settings
@@ -15,6 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from django.views.static import serve
 
 from .models import PlayerSave
+from .player_names import NameClaimError, claim_player_name, claimed_name, name_error
 BASE = Path(__file__).resolve().parents[2]
 
 
@@ -44,6 +44,9 @@ def save(request):
     owner = request.user.pk
     context = session_context(request)
     if request.method == "GET":
+        if getattr(settings, "VIGIL_WORLD_BOSS", False):
+            from .world_boss import credit_defeated_rewards
+            credit_defeated_rewards(owner)
         record = PlayerSave.objects.filter(owner_id=owner).first()
         return JsonResponse({"context": context, "revision": record.revision if record else 0,
                              "snapshot": record.snapshot if record else None})
@@ -90,7 +93,7 @@ def play(request):
     if request.method == "POST":
         if not verified(request):
             return failure("sign_in_with_verified_email", 401)
-        # A player name is a private display label, never a login credential.
+        # A player name is a public label, never a login credential.
         # The signed-in identity, not a submitted ID, selects the account.
         if (request.content_type != "application/x-www-form-urlencoded"
                 or set(request.POST) != {"player_name", "csrfmiddlewaretoken", "profile_context"}
@@ -99,14 +102,23 @@ def play(request):
             return failure("invalid_player_name", 400)
         if not constant_time_compare(request.POST["profile_context"], session_context(request)):
             return failure("account_session_changed", 409)
-        name = normalize("NFC", request.POST["player_name"].strip())
-        if len(name) > 32 or any(not char.isprintable() for char in name):
-            return failure("invalid_player_name", 400)
-        request.user.first_name = name
-        request.user.save(update_fields=["first_name"])
+        name = request.POST["player_name"].strip()
+        try:
+            name = claim_player_name(request.user.pk, name)
+        except NameClaimError as exc:
+            code = str(exc)
+            return failure(code, 409 if code in {"player_name_locked", "player_name_taken"} else 400)
         return JsonResponse({"player_name": name})
+    public_name = claimed_name(request.user.pk)
+    suggestion = request.user.first_name
     return render(request, "vigil_lab/play.html", {
+        "public_player_name": public_name,
+        "public_name_suggestion": suggestion if name_error(suggestion) is None else "",
         "profile_context": session_context(request),
+        "rules_context": salted_hmac("vigil.sign-in.rules", request.session.session_key,
+                                     algorithm="sha256").hexdigest(),
+        "rules_preference": salted_hmac("vigil.sign-in.rules.preference", str(request.user.pk),
+                                        algorithm="sha256").hexdigest(),
         "owner_pilot": settings.ROOT_URLCONF == "vigil_lab.pilot_urls",
         "public_signup": settings.ROOT_URLCONF == "vigil_lab.public_urls",
     })

@@ -6,26 +6,37 @@
   <meta name="theme-color" content="#101b28">
   <title>The Long Vigil — Play</title>
   <link rel="icon" href="/lab-game/vigil-crest.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/lab-game/account-shell.css">
+  <link rel="stylesheet" href="/lab-game/account-shell.css?v=lantern-001">
 </head>
 <body class="vigil-shell">
   <header class="vigil-bar">
     <h1 class="vigil-brand"><img src="/lab-game/vigil-crest.svg" alt="" width="24" height="24">The Long Vigil</h1>
+    {% include "vigil_lab/game_discord_link.html" with show_updates=True %}
     <details class="vigil-account" id="accountPanel">
-      <summary><span id="accountName">{{ request.user.first_name|default:"My account" }}</span></summary>
+      <summary><span id="accountName">{{ public_player_name|default:request.user.first_name|default:"My account" }}</span></summary>
       <div class="vigil-panel">
         {% if not public_signup %}<p>Private test. Do not enter real credentials.</p>{% endif %}
         <p><strong>Sign-in email</strong><br><span id="accountEmail">{{ request.user.email }}</span><br>Only visible to you.</p>
+        {% if public_player_name %}
+        <p><strong>Public player name</strong><br><span id="lockedPlayerName">{{ public_player_name }}</span><br>Shown in clan rosters and the Fighting leaderboard.</p>
+        {% else %}
         <form id="playerNameForm" method="post">
           {% csrf_token %}
           <input type="hidden" name="profile_context" value="{{ profile_context }}">
-          <label for="playerName">Player name</label>
+          <label for="playerName">Public player name</label>
+          <p>Set it once. It’s shown in clan rosters and the Fighting leaderboard, not used to sign in.</p>
           <div class="vigil-name-editor">
-            <input id="playerName" name="player_name" maxlength="32" autocomplete="nickname" value="{{ request.user.first_name }}">
-            <button type="submit">Save name</button>
+            <input id="playerName" name="player_name" minlength="3" maxlength="24" pattern="[A-Za-z0-9]{3,24}" required autocomplete="nickname" value="{{ public_name_suggestion }}">
+            <button type="submit">Set name</button>
           </div>
           <p id="playerNameStatus" role="status"></p>
         </form>
+        {% endif %}
+        {% url 'vigil_clans:directory' as clan_directory %}
+        {% url 'vigil_clans:presence' as clan_presence %}
+        {% if clan_directory %}<p><a href="{{ clan_directory }}" data-clan-presence="{{ clan_presence }}">Clans</a></p>{% endif %}
+        {% url 'fighting_leaderboard' as fighting_board %}
+        {% if fighting_board %}<p><a href="{{ fighting_board }}">Fighting leaderboard</a></p>{% endif %}
         <p id="accountStatus" role="status">Loading account save…</p>
         <div class="vigil-row">
           <button id="saveAccount" type="button" disabled>Sync save</button>
@@ -36,6 +47,31 @@
       </div>
     </details>
   </header>
+  <dialog id="gameUpdates" class="vigil-rules" aria-labelledby="updatesTitle">
+    <h2 id="updatesTitle">What’s new</h2>
+    {# Verified live releases only. Keep the ten most recent, newest first. #}
+    <ol>
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        Defeated fighters stay on the board for about five seconds so you can see who fell.</li>
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        The shared Queen Ant fight can now continue past round 24, and healers can restore only part of the damage she deals.</li>
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        Defeated fighters now fall and disappear promptly. Thinner raid arrows and smaller numbers make it easier to see the fight.</li>
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        In personal raids and World Boss fights, teammates move together and attacks and heals appear in groups like Arena, with at least 0.75 seconds between each fighter’s steps.</li>
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        A lantern now glows while the game applies your offline progress.</li>
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        In personal raids, teammates move together in one-second steps, with red arrows for damage and green arrows for healing.</li>
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        New Arena, Tower and personal raid fights start without the planning countdown.</li>
+      <li><time datetime="2026-12-11">11 December 2026</time>
+        When you sign in, the Arena now waits for your save to load before fighting starts.</li>
+      <li><time datetime="2026-12-09">9 December 2026</time>
+        Personal raids now save when they start so you can pick up where you left off in the same browser.</li>
+    </ol>
+    <form method="dialog"><button autofocus>Close</button></form>
+  </dialog>
   <p id="accountAlert" class="vigil-save-alert" role="alert" hidden></p>
   {% if not owner_pilot %}
   <div id="guestSaveChoice" hidden>
@@ -43,7 +79,49 @@
     <button type="button" data-guest-choice="fresh">Start fresh</button>
   </div>
   {% endif %}
-  <iframe id="game" title="The Long Vigil game" hidden></iframe>
-  <script type="module" src="/account-lab/client.mjs"></script>
+  <dialog id="signInRules" class="vigil-rules" aria-labelledby="signInRulesTitle" data-rules-context="{{ rules_context }}" data-rules-preference="{{ rules_preference }}">
+    <h2 id="signInRulesTitle">Fighting and upgrades</h2>
+    <ul>
+      <li>Your Battle Group keeps fighting, even while you’re offline.</li>
+      <li>A full Fighting bar stops only Fighting XP. Characters in combat keep earning XP until their own bars fill.</li>
+      <li>Fighting keeps going, but levels and upgrades only apply while you’re logged in.</li>
+      <li>Signing in loads your last account save, applies offline progress, and syncs it straight away. While you play, changes sync about every 15 seconds.</li>
+      <li>Before closing the game or switching devices, open Account, tap Sync save, and wait for Saved to account.</li>
+    </ul>
+    <p>Hide the reminder for 24 hours on this browser, or close it for this sign-in.</p>
+    <form method="dialog"><button value="snooze">Hide for 24 hours</button> <button value="close" autofocus>Close</button></form>
+  </dialog>
+  <section id="gameStartup" class="vigil-startup" aria-labelledby="gameStartupTitle">
+    <svg class="vigil-lantern" aria-hidden="true" focusable="false" display="none" width="92" height="100" viewBox="0 0 92 100">
+      <defs>
+        <linearGradient id="lanternIron">
+          <stop stop-color="#181818"/><stop offset=".28" stop-color="#66513d"/>
+          <stop offset=".47" stop-color="#343337"/><stop offset="1" stop-color="#100f10"/>
+        </linearGradient>
+        <radialGradient id="lanternLight">
+          <stop stop-color="#ffcf72"/><stop offset=".5" stop-color="#db802e" stop-opacity=".45"/>
+          <stop offset="1" stop-color="#db802e" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <g fill="url(#lanternIron)" stroke="#bb925d" stroke-linejoin="round">
+        <circle cx="46" cy="12" r="7" stroke-width="2" fill="none"/>
+        <path d="M40 23v-6h12v6l16 13H24zM26 37h40l-4 39H30zM30 76h32l5 8H25z"/>
+        <path d="M31 40h30l-3 32H34z" fill="#4a2515" stroke="#70533c"/>
+        <path d="M24 36h44M29 76h34M34 87h24" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g class="vigil-lantern-light">
+        <circle cx="46" cy="56" r="44" fill="url(#lanternLight)"/>
+        <path fill="#ffb546" d="M46 71Q33 68 41 52l2 5q5-7 2-14 20 24 1 28"/>
+        <path fill="#fff1bc" d="M46 71q-7-3 1-13 6 11-1 13"/>
+      </g>
+      <path d="M31 39l3 34h24l3-34M40 39l1 34m11 0 1-34" fill="none" stroke="#30211b" stroke-width="2"/>
+    </svg>
+    <h2 id="gameStartupTitle">Loading The Long Vigil</h2>
+    <p id="gameStartupStatus" role="status">Getting your game ready…</p>
+    <a id="gameStartupRetry" href="" hidden>Retry</a>
+    <noscript><p>Enable JavaScript and reload to play.</p></noscript>
+  </section>
+  <iframe id="game" title="The Long Vigil game" hidden inert></iframe>
+  <script type="module" src="/account-lab/client.mjs?v=updates-001"></script>
 </body>
 </html>

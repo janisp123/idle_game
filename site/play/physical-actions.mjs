@@ -1,6 +1,6 @@
 import { dodgeChance } from "./armour.mjs?v=bal-002";
 import {COUNTERS,tacticalActor,isArrow,intactTank} from "./group-counter-rules.mjs";
-import {kitStrikeModifiers,kitStatus,kitControlAllowed,kitControlDuration,kitPactHeal,wakeOnDamage} from "./class-effects.mjs";
+import {kitStrikeModifiers,kitStatus,kitControlAllowed,kitControlDuration,kitPactHeal,wakeOnDamage,partyBuffPower,partyGuardPower} from "./class-effects.mjs";
 import {kitActor,masteryBonus,KIT_BALANCE} from "./class-kits.mjs";
 import {individualActor,statAttack,statAim,statSpeed,statCrit,statEvasion,statMobility,statMagicDamageFactor,statStatusLands} from "./stat-combat.mjs";
 import {combatDamageFactor} from "./raid-rules.mjs";
@@ -118,7 +118,7 @@ export function vitals(target) {
 
 
 // Shared physical strike. Geometry and turn policy belong to the caller.
-export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,speedRoll,record,interruptApproach,onBleed=()=>{}}){
+export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,speedRoll,record,interruptApproach,onBleed=()=>{},explainStrikes=false}){
   const attack = actor.counter && actor.shield.hp > 0 ? BASH : active;
   const kit=kitStrikeModifiers(actor,target,attack,distance);
   const counter = actor.counter;
@@ -128,6 +128,7 @@ export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,spe
   // quarters, without paying the full recovery penalty for every swing.
   const clearanceRecovery=actor.loadout==="greatsword"?Math.max(0,constriction-1):constriction;
   actor.recovery=attack.recovery-1+clearanceRecovery+kit.recovery;
+  if(actor.partyWideBuffs)actor.recovery=Math.max(0,actor.recovery);
   if (attack.move === "shot"&&!actor.classId) actor.arrows--;
   const shortSpear = attack.move === "thrust" && distance === 0;
   const obscuredShot = attack.ranged && distance > 0
@@ -187,11 +188,16 @@ export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,spe
     if(actor.role==="support")matchup*=COUNTERS.supportAttack;
     if(actor.role==="summoner")matchup*=COUNTERS.summonerAttack;
   }
-  const classScale=(attack.damageScale??1)*matchup*kit.impact*(1+(actor.classBuff??0))*(1-(actor.classWeaken??0))*(1-(target.classGuard??0));
+  const attackBuff=partyBuffPower(actor),ward=partyGuardPower(target),weaken=actor.classWeaken??0;
+  const classScale=(attack.damageScale??1)*matchup*kit.impact*(1+attackBuff)*(1-weaken)*(1-ward);
   const impact = Math.max(1, Math.round(base * classScale * shotImpact * (vital ? 1+Math.max(0,.65+kit.crit+(equipped?activePiece.critDamage:0)-intactArmourSum(target,"critReduction")) : 1) *
     (block ? blockImpact : parry ? (kit.parryImpact??0.35) : 1) *
     (1 - Math.min(80, materialProtection) / 100) /
     (1+resistance*(1-penetration)) * statMagicDamageFactor(target,attack.type) * combatDamageFactor(actor,target,attack) - flatGuard(target) * GUARD.flatReduction));
+  const strike=explainStrikes?{base,impact,attackBuff,ward,weaken,matchup,shotImpact,
+    protection:Math.min(80,materialProtection),armourGradeFactor:1/(1+resistance*(1-penetration)),
+    defense:block?blockImpact:parry?(kit.parryImpact??.35):1,critical:vital,brokenWeapon:!intact,
+    constrained:attack.move==="swing"&&constriction>0}:null;
   const damage = wound(actor, target, impact);
   const broken = [];
   if (block && wear(target.shield, attack.type === "blunt" ? 24 : 5)) broken.push("shield");
@@ -221,7 +227,7 @@ export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,spe
     target.recovery=Math.max(target.recovery,TACTICS.reachInterruptTurns);
   }
   record(actor, target, block ? "block" : parry ? "parry" : vital ? "finisher" : "hit",
-    { damage, move: attack.move, broken, defenseSkill: block ? "shield_block" : parry ? "blade_guard" : null });
+    { damage, move: attack.move, broken, defenseSkill: block ? "shield_block" : parry ? "blade_guard" : null,...(strike?{strike}:{}) });
   if(!block&&!parry&&attack.type!=="magic"&&!attack.ranged){
     const healing=kitPactHeal(actor,damage,actor.kitRound??1);
     if(healing)record(actor,actor,"heal",{healing,fromDamage:damage,source:"blood_pact"});
