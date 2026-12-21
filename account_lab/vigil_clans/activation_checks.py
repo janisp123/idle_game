@@ -29,6 +29,9 @@ django.setup()
 from django.apps import apps
 from django.urls import Resolver404, resolve, reverse
 assert apps.is_installed("vigil_clans") == (os.environ["VIGIL_PUBLIC_CLANS"] == "1")
+from django.conf import settings
+assert settings.VIGIL_CLAN_BARRACKS == (os.environ["EXPECTED_BARRACKS"] == "1")
+
 assert reverse("account_play") == "/account-lab/"
 try:
     match = resolve("/clans/")
@@ -38,10 +41,21 @@ else:
     assert os.environ["VIGIL_PUBLIC_CLANS"] == "1"
     assert match.view_name == "vigil_clans:directory"
 """
-        for flag in ("0", "1"):
-            with self.subTest(flag=flag):
+        for flag, barracks, boss, award, expected in (
+            ("0", "0", "0", "0", "0"),
+            ("1", "0", "1", "1", "0"),
+            ("0", "1", "1", "1", "0"),
+            ("1", "1", "0", "1", "1"),
+            ("1", "1", "1", "0", "1"),
+            ("1", "1", "1", "1", "1"),
+        ):
+            with self.subTest(flag=flag, barracks=barracks, boss=boss, award=award):
                 result = subprocess.run(
-                    [sys.executable, "-c", fixture], env={**env, "VIGIL_PUBLIC_CLANS": flag},
+                    [sys.executable, "-c", fixture], env={
+                        **env, "VIGIL_PUBLIC_CLANS": flag, "VIGIL_CLAN_BARRACKS": barracks,
+                        "VIGIL_WORLD_BOSS": boss, "VIGIL_WORLD_BOSS_CLAN_XP": award,
+                        "EXPECTED_BARRACKS": expected,
+                    },
                     capture_output=True, text=True, timeout=20,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)

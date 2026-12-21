@@ -22,6 +22,7 @@ class Clan(models.Model):
         null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(MAX_FIGHTING_REQUIREMENT)],
     )
     auto_remove_inactive = models.BooleanField(default=False)
+    world_boss_xp = models.PositiveBigIntegerField(default=0, db_default=0)
 
     name = models.CharField(max_length=NAME_LENGTH, validators=[
         RegexValidator(re.compile(r"\A" + NAME_PATTERN + r"\Z"), "Use letters and numbers only.")

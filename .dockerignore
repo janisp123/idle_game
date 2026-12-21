@@ -1,7 +1,9 @@
 .git
 .github
 docs
-tools
+tools/*
+!tools/pvp-casual.mjs
+!tools/pvp-lab-runner.mjs
 node_modules
 **/__pycache__
 **/*.pyc

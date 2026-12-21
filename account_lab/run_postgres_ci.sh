@@ -19,6 +19,10 @@ trap cleanup EXIT
 "$bin/createdb" -h "$VIGIL_CI_PG_SOCKET" -p 54019 vigil_synthetic
 python -m django test vigil_lab.tests vigil_lab.postgres_checks vigil_lab.test_leaderboard vigil_lab.test_world_boss
 DJANGO_SETTINGS_MODULE=vigil_lab.clan_lab_settings python -m django test vigil_clans vigil_clans.postgres_checks vigil_clans.activation_checks
+# Keep the roster resolver and the shipped clan panel under the account checks.
+command -v node >/dev/null
+node --test tools/test_clan_overview.mjs tools/test_pvp_casual.mjs
+DJANGO_SETTINGS_MODULE=vigil_lab.pvp.lab_settings python -m django test vigil_lab.pvp.tests vigil_lab.pvp.test_bounded_worker
 python -m django migrate --noinput
 python -m django shell -c 'from vigil_lab.restart_check import acknowledge; acknowledge()'
 "$bin/pg_ctl" -D "$data" -l "$VIGIL_CI_PG_SOCKET/server.log" -o "$opts" -m fast -w -t 25 restart

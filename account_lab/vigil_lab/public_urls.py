@@ -25,3 +25,6 @@ urlpatterns = [
 
 if getattr(settings, "VIGIL_PUBLIC_CLANS", False):
     urlpatterns.insert(0, path("clans/", include("vigil_clans.urls")))
+
+if getattr(settings, "VIGIL_PUBLIC_PVP", False):
+    urlpatterns.insert(0, path("", include("vigil_lab.pvp.urls")))

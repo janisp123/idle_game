@@ -34,10 +34,25 @@ DATABASES = {"default": {
 # Closed stays the default. Do not start a broken public registration flow.
 VIGIL_PUBLIC_SIGNUP = os.environ.get("VIGIL_PUBLIC_SIGNUP", "0") == "1"
 VIGIL_WORLD_BOSS = os.environ.get("VIGIL_WORLD_BOSS") == "1" and VIGIL_PUBLIC_SIGNUP
+# Stays off until the exact app image, single-container worker bounds and
+# additive PvP database receipt have been independently approved.
+_pvp_flag = os.environ.get("VIGIL_PUBLIC_PVP", "0")
+if _pvp_flag not in {"0", "1"}:
+    raise RuntimeError("Invalid public casual PvP switch.")
+VIGIL_PUBLIC_PVP = _pvp_flag == "1"
+if VIGIL_PUBLIC_PVP:
+    if not VIGIL_PUBLIC_SIGNUP:
+        raise RuntimeError("Casual PvP requires the public game settings.")
+    VIGIL_PVP_NODE = "/opt/vigil-pvp/bin/node"
+    INSTALLED_APPS = [*INSTALLED_APPS, "vigil_lab.pvp"]  # noqa: F405
+
 _clan_flag = os.environ.get("VIGIL_PUBLIC_CLANS", "0")
 if _clan_flag not in {"0", "1"}:
     raise RuntimeError("Invalid public clans switch.")
 VIGIL_PUBLIC_CLANS = _clan_flag == "1"
+VIGIL_WORLD_BOSS_CLAN_XP = (
+    VIGIL_PUBLIC_CLANS and VIGIL_WORLD_BOSS and os.environ.get("VIGIL_WORLD_BOSS_CLAN_XP") == "1"
+)
 VIGIL_CLAN_MANAGEMENT_WRITES = VIGIL_PUBLIC_CLANS and os.environ.get("VIGIL_CLAN_MANAGEMENT_WRITES") == "1"
 if VIGIL_PUBLIC_CLANS:
     if not VIGIL_PUBLIC_SIGNUP:
@@ -80,3 +95,11 @@ if VIGIL_PUBLIC_SIGNUP:
         "LOCATION": "/tmp/vigil-auth-cache",
         "OPTIONS": {"MAX_ENTRIES": 4096},
     }}
+
+# Fixed approved linear-v1 rules. Changing the curve after activation
+# requires preserving earned levels under the clan row lock.
+# Stopping XP awards or the boss must not lift an already enabled clan cap.
+VIGIL_CLAN_BARRACKS = VIGIL_PUBLIC_CLANS and os.environ.get("VIGIL_CLAN_BARRACKS") == "1"
+VIGIL_CLAN_BARRACKS_VERSION = "linear-v1"
+VIGIL_CLAN_BARRACKS_BASE_CAP = "10"
+VIGIL_CLAN_BARRACKS_XP_STEP = "10"

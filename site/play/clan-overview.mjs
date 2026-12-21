@@ -8,9 +8,18 @@ export function renderClanOverview(view,result){
  view.join.hidden=!!clan;
  view.name.textContent=clan?.name??"";
  view.level.textContent=clan?"Lv "+clan.level:"";
+ if(clan?.activeBuilding==="barracks"&&Number.isSafeInteger(clan.barracksLevel)&&clan.barracksLevel>=0&&
+   Number.isSafeInteger(clan.memberCapacity)&&clan.memberCapacity>0){
+  view.level.textContent+=" · Barracks Lv "+clan.barracksLevel+" · "+clan.memberCapacity+" member slots";
+ }
  const rank=rankNumber(clan?.rank)?clan.rank:null;
  view.rank.hidden=rank===null;
  view.rank.textContent=rank===null?"":"Clan Wars #"+rank;
+ if(view.xp){
+  const xp=clan?.worldBossXP,valid=Number.isSafeInteger(xp)&&xp>=0;
+  view.xp.hidden=!valid;
+  view.xp.textContent=valid?"World Boss XP: "+xp:"";
+ }
  const grade=rankedClanStyle(rank);
  if(grade)view.name.dataset.gearGrade=grade;
  else delete view.name.dataset.gearGrade;
@@ -20,7 +29,7 @@ if(typeof window!=="undefined"&&window.parent!==window&&location.pathname==="/la
    new URLSearchParams(location.search).get("mode")!=="guest"){
  const el=id=>document.getElementById(id);
  const panel=el("alphaClanPanel"),view={summary:el("clanOverview"),name:el("clanOverviewName"),
-   level:el("clanOverviewLevel"),rank:el("clanOverviewRank"),join:el("clanJoinIntro")};
+   level:el("clanOverviewLevel"),rank:el("clanOverviewRank"),xp:el("clanOverviewWorldBossXP"),join:el("clanJoinIntro")};
  if(panel&&Object.values(view).every(Boolean)){
   let pending=false;
   async function refresh(){

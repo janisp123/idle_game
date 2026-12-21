@@ -206,6 +206,21 @@ window.addEventListener("message", event => {
            && event.data === "vigil:account-game-load-failed") showStartupFailure();
 });
 game.addEventListener("load", syncAtGameReady);
+const casualPvp = document.querySelector("#accountCasualPvp");
+if (casualPvp) game.addEventListener("load", () => {
+  const panel = game.contentDocument?.querySelector("#pvpPanel");
+  const status = panel?.querySelector(".future-status");
+  const description = panel?.querySelector("p");
+  if (!status || !description) return;
+  status.textContent = "Casual";
+  const link = description.ownerDocument.createElement("a");
+  link.href = casualPvp.href;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = "Play casual PvP (opens in a new tab)";
+  description.replaceChildren(link, " · Uses your latest synced party.");
+});
+
 game.addEventListener("vigil:raid-started", () => {
   if (frozen || signingOut || !gameIsReady()) return;
   recordRaidCheckpoint();

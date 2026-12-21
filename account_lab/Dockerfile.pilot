@@ -1,3 +1,4 @@
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS pvp_node
 FROM python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/account_lab DJANGO_SETTINGS_MODULE=vigil_lab.pilot_settings
 WORKDIR /app
@@ -6,6 +7,11 @@ RUN pip install --no-cache-dir -r /app/account_lab/requirements-pilot.txt
 COPY account_lab/vigil_lab/ /app/account_lab/vigil_lab/
 COPY account_lab/vigil_clans/ /app/account_lab/vigil_clans/
 COPY site/play/ /app/site/play/
+# Copy only the pinned executable and fixed resolver, not npm or tooling.
+COPY --from=pvp_node /usr/local/bin/node /opt/vigil-pvp/bin/node
+COPY tools/pvp-casual.mjs tools/pvp-lab-runner.mjs /app/tools/
+RUN test "$(/opt/vigil-pvp/bin/node --version)" = "v24.24.0"
+
 ARG VIGIL_BUILD_TREE=""
 RUN if [ -n "$VIGIL_BUILD_TREE" ]; then printf '%s\n' "$VIGIL_BUILD_TREE" | grep -Eq '^[0-9a-f]{40}$' && printf '%s\n' "$VIGIL_BUILD_TREE" > /app/account_lab/vigil-build-tree; fi
 USER 65532:65532

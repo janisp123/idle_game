@@ -11,6 +11,11 @@
     {% if may_review %}<a href="#applications">Applications</a>{% endif %}
   </nav>
   <section class="roster" id="members">
+    {% if barracks %}
+      <p>Active building: Barracks · Level {{ barracks.barracksLevel }} · {{ barracks.memberCapacity }} member slots</p>
+      <p>Earn Clan XP by damaging an active World Boss. If no boss is active, progress pauses.</p>
+      {% if may_review %}<p>Barracks is the default and currently the only available building. It gains five slots per clan level.</p>{% endif %}
+    {% endif %}
     <h2>Members ({{ members.paginator.count }})</h2>
     <div class="inset-list">
       <table class="inset-table" aria-label="Clan roster">

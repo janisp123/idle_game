@@ -37,6 +37,8 @@
         {% if clan_directory %}<p><a href="{{ clan_directory }}" data-clan-presence="{{ clan_presence }}">Clans</a></p>{% endif %}
         {% url 'fighting_leaderboard' as fighting_board %}
         {% if fighting_board %}<p><a href="{{ fighting_board }}">Fighting leaderboard</a></p>{% endif %}
+        {% url 'vigil_casual_pvp' as casual_pvp %}
+        {% if casual_pvp %}<p><a id="accountCasualPvp" href="{{ casual_pvp }}" target="_blank" rel="noopener">Play casual PvP (opens in a new tab)</a></p>{% endif %}
         <p id="accountStatus" role="status">Loading account save…</p>
         <div class="vigil-row">
           <button id="saveAccount" type="button" disabled>Sync save</button>
@@ -51,6 +53,12 @@
     <h2 id="updatesTitle">What’s new</h2>
     {# Verified live releases only. Keep the ten most recent, newest first. #}
     <ol>
+      {% if casual_pvp or clan_xp_enabled %}
+      <li><time datetime="2026-12-21">21 December 2026</time>
+        {% if casual_pvp %}Join casual PvP to fight another player with your saved team. Wins and losses don’t affect your progress.{% endif %}
+        {% if clan_xp_enabled %}Deal damage to the Queen Ant to earn 1 clan XP once a day.{% if barracks_enabled %} Barracks start with 10 member slots and add 5 every 10 XP.{% endif %}{% endif %}
+      </li>
+      {% endif %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         Arena zones now favor different teams. The bridge is longer, the marsh is muddy throughout, and the Gatehouse and forest are tighter. In favored zones, matching fighters deal 15% more damage.</li>
       <li><time datetime="2026-12-21">21 December 2026</time>
@@ -69,8 +77,10 @@
         A lantern now glows while the game applies your offline progress.</li>
       <li><time datetime="2026-12-21">21 December 2026</time>
         In personal raids, teammates move together in one-second steps, with red arrows for damage and green arrows for healing.</li>
+      {% if not casual_pvp and not clan_xp_enabled %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         New Arena, Tower and personal raid fights start without the planning countdown.</li>
+      {% endif %}
     </ol>
     <form method="dialog"><button autofocus>Close</button></form>
   </dialog>
@@ -124,6 +134,6 @@
     <noscript><p>Enable JavaScript and reload to play.</p></noscript>
   </section>
   <iframe id="game" title="The Long Vigil game" hidden inert></iframe>
-  <script type="module" src="/account-lab/client.mjs?v=updates-001"></script>
+  <script type="module" src="/account-lab/client.mjs?v=casual-entry-001"></script>
 </body>
 </html>
