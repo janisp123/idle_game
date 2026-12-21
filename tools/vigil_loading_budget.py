@@ -39,7 +39,9 @@ if (location.pathname.startsWith("/lab-game/")) Math.random = () => .5;
 class SignedLoadingBudget(LiveServerTestCase):
     def test_three_cold_mobile_starts_after_one_day(self):
         self.assertEqual(os.environ.get("VIGIL_DISPOSABLE_ACCOUNTS"), "1")
-        self.assertEqual(settings.SETTINGS_MODULE, "vigil_lab.settings")
+        # LiveServerTestCase wraps settings and masks SETTINGS_MODULE.
+        self.assertEqual(os.environ.get("DJANGO_SETTINGS_MODULE"), "vigil_lab.settings")
+        self.assertEqual(settings.ROOT_URLCONF, "vigil_lab.urls")
         fixture = json.loads(subprocess.check_output(
             ["node", str(ROOT / "tools/loading-budget-fixture.mjs")], cwd=ROOT, timeout=180,
         ))
