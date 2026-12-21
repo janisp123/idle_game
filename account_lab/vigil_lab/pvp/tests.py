@@ -1,18 +1,20 @@
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from io import StringIO
+from threading import Barrier, Event
 from unittest import skipUnless
 from unittest.mock import patch
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.db import close_old_connections, connection
 from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone
 
 from vigil_lab.models import PlayerSave
 from vigil_lab.tests import account
-from . import battle, queue
-from .models import Match, QueueGate, Ticket
+from . import battle, queue, retention
+from .models import FreezeAdmission, Match, QueueGate, Ticket
 
 
 # Broad account discovery must not run this optional app without its schema.
@@ -21,6 +23,59 @@ pvp_app_required = skipUnless(apps.is_installed("vigil_lab.pvp"), "Requires the 
 
 @pvp_app_required
 class QueueTests(TestCase):
+    def test_expired_records_stay_hidden_and_cleanup_batches_without_joins(self):
+        now = timezone.now()
+        saves = list(PlayerSave.objects.order_by('owner_id').values())
+        players = [account(f"cleanup-{i}@example.test") for i in range(10)]
+        QueueGate.objects.get_or_create(pk=1)
+        for user in players[:3]:
+            Ticket.objects.create(user=user, expires_at=now - queue.QUEUE_TTL, roster={"expired": True})
+        oldest = Match.objects.create(
+            first=players[3], second=players[4], created_at=now - 2*queue.MATCH_TTL,
+            first_roster={"old": True}, second_roster={"old": True},
+        )
+        Ticket.objects.create(user=players[3], expires_at=now, match=oldest)
+        stale = Match.objects.create(
+            first=players[5], second=players[6], created_at=now - 2*battle.RESULT_TIMEOUT,
+            started_at=now - 2*battle.RESULT_TIMEOUT, first_roster={"old": True}, second_roster={"old": True},
+        )
+        fresh = Match.objects.create(
+            first=players[7], second=players[8], created_at=now, started_at=now,
+            first_roster={"live": True}, second_roster={"live": True},
+        )
+        last = Ticket.objects.create(user=players[9], expires_at=now+queue.QUEUE_TTL, roster={"live": True})
+        for user in players[:3]:
+            FreezeAdmission.objects.create(user=user, window_end=now, lease_end=now)
+            self.assertEqual(queue.status(user), {"state": "not_queued"})
+        self.assertIsNone(queue.own_match(players[3], oldest.pk))
+        self.assertEqual(battle.participant_result(stale, players[5].pk), {"state": "unavailable"})
+        with patch.object(retention, "BATCH", 2):
+            receipt = StringIO()
+            call_command("pvp_cleanup", stdout=receipt)
+            self.assertEqual(receipt.getvalue().strip(), "waiting=2 matches=1 scrubbed=1 admissions=2")
+        self.assertEqual(Ticket.objects.filter(roster={"expired": True}).count(), 1)
+        self.assertEqual(FreezeAdmission.objects.count(), 1)
+        self.assertFalse(Match.objects.filter(pk=oldest.pk).exists())
+        stale.refresh_from_db()
+        fresh.refresh_from_db()
+        self.assertEqual((stale.result, stale.first_roster, stale.second_roster),
+                         ({"state": "unavailable"}, None, None))
+        self.assertEqual(fresh.first_roster, {"live": True})
+        self.assertTrue(Ticket.objects.filter(pk=last.pk).exists())
+        self.assertEqual(list(PlayerSave.objects.order_by('owner_id').values()), saves)
+
+    def test_join_only_recycles_its_own_expired_ticket(self):
+        now = timezone.now()
+        owner, other, stranger = (account(f"recycle-{i}@example.test") for i in range(3))
+        QueueGate.objects.get_or_create(pk=1)
+        expired = Match.objects.create(first=owner, second=other, created_at=now-2*queue.MATCH_TTL)
+        Ticket.objects.create(user=owner, expires_at=now, match=expired)
+        unrelated = Ticket.objects.create(user=stranger, expires_at=now-queue.QUEUE_TTL, roster={"old": True})
+        self.assertEqual(queue.join(owner, roster={"new": True}), {"state": "waiting"})
+        self.assertEqual(Ticket.objects.get(user=owner).roster, {"new": True})
+        self.assertTrue(Ticket.objects.filter(pk=unrelated.pk).exists())
+        self.assertTrue(Match.objects.filter(pk=expired.pk).exists())
+
     @classmethod
     def setUpTestData(cls):
         cls.fixture = battle.invoke("fixture")
@@ -135,6 +190,69 @@ class QueueTests(TestCase):
 
 @pvp_app_required
 class ConcurrentQueueTests(TransactionTestCase):
+    def test_same_account_inflight_freeze_is_bounded_and_leave_fences_completion(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Run independent request interleaving on disposable PostgreSQL.")
+        QueueGate.objects.get_or_create(pk=1)
+        owner = account("inflight-owner@example.test")
+        other = account("inflight-other@example.test")
+        frozen = battle.invoke("fixture")
+        PlayerSave.objects.create(owner=owner, revision=1, snapshot=frozen)
+        controls, worker = Client(), Client()
+        controls.force_login(owner)
+        worker.force_login(owner)
+        entered, release = Event(), Event()
+        endpoint = "/api/pvp/queue/"
+
+        def run_join():
+            close_old_connections()
+            try:
+                return worker.post(endpoint)
+            finally:
+                close_old_connections()
+
+        def held_freeze(snapshot):
+            entered.set()
+            if not release.wait(5):
+                raise AssertionError("test never released the freeze")
+            return {"fighters": {}, "teamwork": 1, "favorites": []}
+
+        with patch.object(battle, "freeze", side_effect=held_freeze) as freeze:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(run_join)
+                try:
+                    self.assertTrue(entered.wait(5))
+                    duplicate = controls.post(endpoint)
+                    self.assertEqual(duplicate.status_code, 429)
+                    self.assertIn(int(duplicate.headers["Retry-After"]), range(1, 11))
+                    self.assertEqual(controls.get(endpoint).json(), {"state": "not_queued"})
+                    self.assertEqual(queue.join(other, roster={"synthetic": True}), {"state": "waiting"})
+                    self.assertEqual(controls.delete(endpoint).json(), {"state": "not_queued"})
+                finally:
+                    release.set()
+                self.assertEqual(future.result(timeout=5).json(), {"state": "not_queued"})
+            freeze.assert_called_once()
+        self.assertFalse(Ticket.objects.filter(user=owner).exists())
+        self.assertFalse(Match.objects.exists())
+        self.assertEqual(PlayerSave.objects.get(owner=owner).snapshot, frozen)
+
+    def test_expired_freeze_cannot_replace_newer_roster_or_refund_budget(self):
+        QueueGate.objects.get_or_create(pk=1)
+        user = account("freeze-replacement@example.test")
+        old, _ = queue.claim_freeze(user)
+        FreezeAdmission.objects.filter(user=user).update(lease_end=timezone.now())
+        current, _ = queue.claim_freeze(user)
+        self.assertNotEqual(old, current)
+        queue.release_freeze(user, old)
+        self.assertEqual(queue.join(user, roster={"new": True}, freeze_token=current),
+                         {"state": "waiting"})
+        self.assertIsNone(queue.join(user, roster={"old": True}, freeze_token=old))
+        self.assertEqual(Ticket.objects.get(user=user).roster, {"new": True})
+        FreezeAdmission.objects.filter(user=user).update(
+            starts=queue.FREEZE_START_LIMIT, window_end=timezone.now() + queue.FREEZE_WINDOW,
+        )
+        self.assertIsNone(queue.claim_freeze(user)[0])
+
     def test_pairing_committed_without_claim_can_resume_on_participant_post(self):
         QueueGate.objects.get_or_create(pk=1)
         fixture = battle.invoke("fixture")

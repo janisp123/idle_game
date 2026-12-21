@@ -22,14 +22,21 @@ def ticket(request):
     if current["state"] == "matched":
         battle.resolve_once(current["match"])
         return JsonResponse(current)
+    token, retry_after = queue.claim_freeze(request.user)
+    if token is None:
+        return JsonResponse({"error": "freeze_busy"}, status=429, headers={"Retry-After": str(retry_after)})
     snapshot = PlayerSave.objects.filter(owner=request.user).values_list("snapshot", flat=True).first()
     if snapshot is None:
+        queue.release_freeze(request.user, token)
         return JsonResponse({"error": "save_before_joining"}, status=409)
     try:
         roster = battle.freeze(snapshot)
     except battle.BattleUnavailable:
+        queue.release_freeze(request.user, token)
         return JsonResponse({"error": "roster_unavailable"}, status=409)
-    paired = queue.join(request.user, roster=roster)
+    paired = queue.join(request.user, roster=roster, freeze_token=token)
+    if paired is None:
+        return JsonResponse(queue.status(request.user))
     if paired["state"] == "matched":
         battle.resolve_once(paired["match"])
     return JsonResponse(paired)

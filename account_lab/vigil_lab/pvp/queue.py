@@ -1,15 +1,48 @@
 from datetime import timedelta
+from math import ceil
 from secrets import randbelow, randbits
+from uuid import uuid4
 
 from allauth.account.models import EmailAddress
 from django.db import transaction
 from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 
-from .models import Match, QueueGate, Ticket
+from .models import FreezeAdmission, Match, QueueGate, Ticket
 
 QUEUE_TTL = timedelta(minutes=2)
 MATCH_TTL = timedelta(hours=1)
+FREEZE_WINDOW = timedelta(seconds=10)
+FREEZE_LEASE = timedelta(seconds=10)
+FREEZE_START_LIMIT = 4
+
+
+def _retry_after(end, now):
+    return min(10, max(1, ceil((end - now).total_seconds())))
+
+
+@transaction.atomic
+def claim_freeze(user):
+    _claim_queue()
+    now = timezone.now()
+    row, _ = FreezeAdmission.objects.get_or_create(
+        user=user, defaults={"window_end": now, "lease_end": now},
+    )
+    if row.token and row.lease_end > now:
+        return None, _retry_after(row.lease_end, now)
+    if row.window_end <= now:
+        row.window_end, row.starts = now + FREEZE_WINDOW, 0
+    if row.starts >= FREEZE_START_LIMIT:
+        return None, _retry_after(row.window_end, now)
+    row.starts += 1
+    row.token, row.lease_end, row.cancelled = uuid4(), now + FREEZE_LEASE, False
+    row.save(update_fields=["window_end", "starts", "token", "lease_end", "cancelled"])
+    return row.token, 0
+
+
+def release_freeze(user, token):
+    # Compare-and-clear cannot clear a newer request's lease.
+    FreezeAdmission.objects.filter(user=user, token=token).update(token=None)
 
 
 def _claim_queue():
@@ -35,14 +68,23 @@ def status(user):
 
 
 @transaction.atomic
-def join(user, pick=randbelow, *, roster=None):
+def join(user, pick=randbelow, *, roster=None, freeze_token=None):
     _claim_queue()
     now = timezone.now()
-    Ticket.objects.filter(match__isnull=True, expires_at__lte=now).delete()
-    Match.objects.filter(created_at__lte=now - MATCH_TTL).delete()
+    if freeze_token is not None:
+        accepted = FreezeAdmission.objects.filter(
+            user=user, token=freeze_token, lease_end__gt=now, cancelled=False,
+        ).update(token=None)
+        if not accepted:
+            release_freeze(user, freeze_token)
+            return None
     own = Ticket.objects.select_related("match").filter(user=user).first()
     if own and own.match_id:
-        return _ticket_state(own, now)
+        state = _ticket_state(own, now)
+        if state["state"] == "matched":
+            return state
+        own.delete()  # Never sweep other accounts' history on Join.
+        own = None
     if own:
         # Calling Join again is safe and does not create another ticket.
         own.expires_at = now + QUEUE_TTL
@@ -73,6 +115,7 @@ def join(user, pick=randbelow, *, roster=None):
 @transaction.atomic
 def leave(user):
     _claim_queue()
+    FreezeAdmission.objects.filter(user=user, token__isnull=False).update(cancelled=True)
     Ticket.objects.filter(user=user, match__isnull=True).delete()
     return status(user)
 

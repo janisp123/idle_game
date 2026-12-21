@@ -30,3 +30,12 @@ class Ticket(models.Model):
     expires_at = models.DateTimeField(db_index=True)
     roster = models.JSONField(null=True)
     match = models.ForeignKey(Match, on_delete=models.CASCADE, null=True, related_name="tickets")
+
+
+class FreezeAdmission(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    window_end = models.DateTimeField(db_index=True)
+    starts = models.PositiveSmallIntegerField(default=0)
+    token = models.UUIDField(null=True)
+    lease_end = models.DateTimeField()
+    cancelled = models.BooleanField(default=False)
