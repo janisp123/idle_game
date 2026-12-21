@@ -25,9 +25,9 @@ export function createBattleScreen(root,host,renderer=createArenaBoard(host)){
    const entry=views.get(mode);
    return {
     open(model){entry.model=model;entry.data={};if(active===mode)refresh();},
-    draw(index,first){
+    draw(index,first,motion){
      if(active!==mode||!entry.model)return null;
-     const frame=renderer.draw(index,first);
+     const frame=renderer.draw(index,first,motion);
      host.dataset.frame=String(index);
      return frame;
     },
