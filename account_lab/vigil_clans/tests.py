@@ -392,3 +392,49 @@ class ClanPreviewTests(TestCase):
         entry.rank=11
         entry.save(update_fields=["rank"])
         self.assertEqual(self.client.get(path).json()["clan"]["rank"], 11)
+
+    @override_settings(
+        VIGIL_CLAN_BARRACKS=True, VIGIL_CLAN_BARRACKS_VERSION="linear-v1",
+        VIGIL_CLAN_BARRACKS_BASE_CAP="10", VIGIL_CLAN_BARRACKS_XP_STEP="10",
+    )
+    def test_barracks_full_approval_stays_pending_and_next_level_admits(self):
+        leader = self.account("barracksleader", 10)
+        clan = Clan.objects.create(name="BarracksTest", owner=leader, world_boss_xp=9)
+        ClanMember.objects.create(clan=clan, account=leader)
+        for index in range(9):
+            ClanMember.objects.create(clan=clan, account=self.account(f"barracks{index}"))
+        candidate = self.account("barrackscandidate")
+        application = ClanApplication.objects.create(clan=clan, account=candidate)
+        self.client.force_login(leader)
+        url = reverse("vigil_clans:decide", args=(clan.pk, application.pk))
+        self.client.post(url, {"decision": "accept"})
+        self.assertEqual(clan.members.count(), 10)
+        self.assertEqual(ClanApplication.objects.get(pk=application.pk).state, ClanApplication.State.PENDING)
+        self.assertEqual(self.client.get(reverse("vigil_clans:my_clan")).json()["clan"]["memberCapacity"], 10)
+        Clan.objects.filter(pk=clan.pk).update(world_boss_xp=10)
+        self.client.post(url, {"decision": "accept"})
+        self.assertEqual(clan.members.count(), 11)
+        summary = self.client.get(reverse("vigil_clans:my_clan")).json()["clan"]
+        self.assertEqual((summary["level"], summary["barracksLevel"], summary["memberCapacity"]), (2, 1, 15))
+
+    @override_settings(
+        VIGIL_CLAN_BARRACKS=True, VIGIL_CLAN_BARRACKS_VERSION="linear-v1",
+        VIGIL_CLAN_BARRACKS_BASE_CAP="10", VIGIL_CLAN_BARRACKS_XP_STEP="10",
+    )
+    def test_barracks_auto_join_respects_cap_without_evicting_existing_members(self):
+        leader = self.account("autobarracks", 10)
+        clan = Clan.objects.create(name="BarracksAuto", owner=leader, world_boss_xp=9,
+                                   recruitment=Clan.Recruitment.ANY)
+        ClanMember.objects.create(clan=clan, account=leader)
+        for index in range(10):
+            ClanMember.objects.create(clan=clan, account=self.account(f"existing{index}"))
+        candidate = self.account("autocandidate")
+        self.client.force_login(candidate)
+        url = reverse("vigil_clans:apply", args=(clan.pk,))
+        self.assertContains(self.client.post(url, follow=True), "This clan is full.")
+        self.assertEqual(clan.members.count(), 11)
+        Clan.objects.filter(pk=clan.pk).update(world_boss_xp=10)
+        self.client.post(url)
+        self.assertTrue(clan.members.filter(account=candidate).exists())
+        summary = self.client.get(reverse("vigil_clans:my_clan")).json()["clan"]
+        self.assertEqual((summary["memberCapacity"], summary["xpToNextLevel"]), (15, 10))

@@ -9,12 +9,18 @@ import {tankPriorityActor,tankHealOrder,geometryActor} from "./group-counter-rul
 const dist=(a,b)=>Math.max(0,Math.abs(a.x-b.x)+Math.abs(a.y-b.y)-1);
 const reaches=(a,b,range,limit=3)=>a.arenaMap?inArenaReach(a.arenaMap,a,b,Math.min(limit,range+1)):dist(a,b)<=range;
 const attackReaches=(a,b,range,weapon)=>reaches(a,b,range,arenaAttackRange(weapon));
-const kitStrikeReach=(a,b,ability,weapon)=>a.arenaMap&&ability.arenaReach!==undefined?
- inArenaReach(a.arenaMap,a,b,ability.arenaReach):attackReaches(a,b,ability.range??weapon.range,weapon);
+const utilityRange=weapon=>weapon.arenaReach===undefined?weapon.range:weapon.ranged?2:0;
+const utilityLimit=weapon=>weapon.arenaReach===undefined?arenaAttackRange(weapon):weapon.ranged?3:1;
+const strikeReach=(a,ability,weapon)=>{
+ const reach=ability.arenaReach??Math.min(utilityLimit(weapon),(ability.range??utilityRange(weapon))+1);
+ return a.arenaMap?.layoutRevision===1&&a.arenaMap.id==="dense_forest"&&weapon.ranged?Math.min(reach,2):reach;
+};
+const kitStrikeReach=(a,b,ability,weapon)=>a.arenaMap?
+ inArenaReach(a.arenaMap,a,b,strikeReach(a,ability,weapon)):attackReaches(a,b,ability.range??weapon.range,weapon);
 const kitSplashTargets=(a,target,actors,ability,weapon)=>actors.filter(x=>x!==target&&alive(x)&&x.side!==a.side&&
  (ability.fireRing?inArenaReach(a.arenaMap,a,x,ability.arenaReach):
   dist(target,x)<=1&&(!a.arenaMap?dist(a,x)<=(ability.range??weapon.range)+1:
-   inArenaReach(a.arenaMap,a,x,ability.arenaReach??arenaAttackRange(weapon))&&clearArenaLine(a.arenaMap,target,x)))).slice(0,2);
+   inArenaReach(a.arenaMap,a,x,a.arenaMap.layoutRevision===1?strikeReach(a,ability,weapon):ability.arenaReach??arenaAttackRange(weapon))&&clearArenaLine(a.arenaMap,target,x)))).slice(0,2);
 
 const ratio=a=>a.hp/a.maxHP;
 const alive=a=>a.hp>0;
@@ -82,10 +88,10 @@ const pactChoices=(a,actors,ability)=>alliesIn(a,actors,ability.range).filter(x=
 
  // Non-damaging tactical utility may select a real threat; ordinary attacks still draw tank aggro.
  function tacticalChoices(a,b,actors,round,ability,weapon){
-  const effect=ability.effect,reach=ability.range??weapon.range;
+  const effect=ability.effect,reach=ability.range??utilityRange(weapon);
   if(a.teamInstincts&&a.role==="healer"&&effect!=="cleanse")return [];
   if(effect==="cleanse")return alliesIn(a,actors,reach).filter(x=>reaches(a,x,reach)&&harmful(x)).sort((x,y)=>tankHealOrder(a,x,y)||ratio(x)-ratio(y));
-  let choices=actors.filter(x=>x.side!==a.side&&alive(x)&&reaches(a,x,reach,a.teamInstincts?arenaAttackRange(weapon):ability.physical?1:3)&&(!a.tauntBy||a.tauntBy===x.id));
+  let choices=actors.filter(x=>x.side!==a.side&&alive(x)&&reaches(a,x,reach,a.teamInstincts?utilityLimit(weapon):ability.physical?1:3)&&(!a.tauntBy||a.tauntBy===x.id));
   if(effect==="dispel")return choices.filter(x=>x.partySupport?.size||x.classBuff||x.classGuard||x.kitTempoUntil||x.kitFocusUntil||x.kitPactUntil||x.kitBraceUntil).sort((x,y)=>Number(y===b)-Number(x===b)||dist(a,x)-dist(a,y));
   choices=choices.filter(x=>controlEligible(x,effect,round));
   if(effect==="root"||effect==="slow")choices=choices.filter(x=>["melee","tank"].includes(x.role)&&!actors.some(y=>y.side===a.side&&alive(y)&&dist(x,y)===0));
@@ -100,7 +106,7 @@ function eligible(a,b,actors,round,ability,weapon,terrain){
  case "tactical_control":return tacticalChoices(a,b,actors,round,ability,weapon).length>0;
  case "strike":return !(a.teamInstincts&&a.role==="healer")&&!a.counter&&kitStrikeReach(a,b,ability,weapon)&&(!ability.fireRing||kitSplashTargets(a,b,actors,ability,weapon).length>0)&&d>=(ability.minRange??0)&&(!ability.maxHP||ratio(a)<=ability.maxHP)&&
   (ability.effect!=="control"||kitControlAllowed(b,round))&&(ability.effect!=="bleed"||!b.bleed)&&(!ability.siphon||round>=(a.nextHealRound??0))&&(ability.effect!=="shadow_hex"||!b.kitDisruptUntil);
- case "self_boon":return selfBoonMode(a,actors)==="guard"?a.classGuard<ability.amount*kitStrength(a)&&threatened(a,actors):a.classBuff<ability.amount*kitStrength(a)&&d<=weapon.range;
+ case "self_boon":return selfBoonMode(a,actors)==="guard"?a.classGuard<ability.amount*kitStrength(a)&&threatened(a,actors):a.classBuff<ability.amount*kitStrength(a)&&d<=utilityRange(weapon);
  case "siege_charge":return !a.counter&&!a.kitSiege&&attackReaches(a,b,ability.range,weapon)&&siegeNeighbors(a,b,actors).length>0;
  case "support_buff":return !a.teamInstincts&&supportChoices(a,actors,ability,supportMode(a,actors,ability),round).length>0;
  case "seal":return sealChoices(a,b,actors,round,ability).length>=2;
@@ -113,7 +119,7 @@ function eligible(a,b,actors,round,ability,weapon,terrain){
  case "disrupt":return d===0&&!b.kitDisruptUntil&&!b.stagger;
  case "dash":return d>weapon.range&&!a.kitSlowUntil;
  case "retreat":return !a.tauntBy&&d<2&&a.retreats>0&&terrain.retreatSpace>0;
- case "focus":return d>=1&&d<=weapon.range&&a.kitStationary>=2&&!a.kitFocusUntil&&terrain.lineOfSight>0;
+ case "focus":return d>=1&&d<=utilityRange(weapon)&&a.kitStationary>=2&&!a.kitFocusUntil&&terrain.lineOfSight>0;
  case "ward":return ratio(a)<ability.threshold&&!a.classGuard;
  case "self_heal":return ratio(a)<ability.threshold&&round>=(a.nextHealRound??0);
  case "sacrifice":return ratio(a)>.55&&actors.some(x=>x!==a&&x.side===a.side&&alive(x)&&reaches(a,x,2)&&ratio(x)<threshold&&round>=(x.nextHealRound??0));
@@ -123,10 +129,9 @@ function eligible(a,b,actors,round,ability,weapon,terrain){
 function perform(a,b,actors,round,ability,weapon,ctx){
  const s=kitStrength(a),record=(x,type,extra={})=>ctx.record(a,x,type,{ability:ability.id,...extra});
  if(ability.type==="strike"){
-  const reach=a.arenaMap&&ability.arenaReach!==undefined?ability.arenaReach-1:a.arenaMap?
-   Math.min(arenaAttackRange(weapon)-1,ability.range??weapon.range):ability.range??weapon.range;
+  const reach=a.arenaMap?strikeReach(a,ability,weapon)-1:ability.range??weapon.range;
   const actual=ctx.intercept(a,b,reach);
-  if(ability.arenaReach!==undefined&&(!kitStrikeReach(a,actual,ability,weapon)||
+  if((ability.arenaReach!==undefined||a.arenaMap?.layoutRevision===1)&&(!kitStrikeReach(a,actual,ability,weapon)||
    ability.fireRing&&kitSplashTargets(a,actual,actors,ability,weapon).length===0))return false;
   if(actual!==b)ctx.record(actual,a,"intercept",{protected:b.id,ability:ability.id});
   let clean=false,hit=0;

@@ -50,6 +50,9 @@ _clan_flag = os.environ.get("VIGIL_PUBLIC_CLANS", "0")
 if _clan_flag not in {"0", "1"}:
     raise RuntimeError("Invalid public clans switch.")
 VIGIL_PUBLIC_CLANS = _clan_flag == "1"
+VIGIL_WORLD_BOSS_CLAN_XP = (
+    VIGIL_PUBLIC_CLANS and VIGIL_WORLD_BOSS and os.environ.get("VIGIL_WORLD_BOSS_CLAN_XP") == "1"
+)
 VIGIL_CLAN_MANAGEMENT_WRITES = VIGIL_PUBLIC_CLANS and os.environ.get("VIGIL_CLAN_MANAGEMENT_WRITES") == "1"
 if VIGIL_PUBLIC_CLANS:
     if not VIGIL_PUBLIC_SIGNUP:
@@ -92,3 +95,11 @@ if VIGIL_PUBLIC_SIGNUP:
         "LOCATION": "/tmp/vigil-auth-cache",
         "OPTIONS": {"MAX_ENTRIES": 4096},
     }}
+
+# Fixed approved linear-v1 rules. Changing the curve after activation
+# requires preserving earned levels under the clan row lock.
+# Stopping XP awards or the boss must not lift an already enabled clan cap.
+VIGIL_CLAN_BARRACKS = VIGIL_PUBLIC_CLANS and os.environ.get("VIGIL_CLAN_BARRACKS") == "1"
+VIGIL_CLAN_BARRACKS_VERSION = "linear-v1"
+VIGIL_CLAN_BARRACKS_BASE_CAP = "10"
+VIGIL_CLAN_BARRACKS_XP_STEP = "10"

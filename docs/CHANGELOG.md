@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 2026-12-21 — VIGIL-PVP-XP STARTED (cw)
+
+Continue [casual PvP](https://github.com/janisp123/idle_game/pull/272) on `feat/pvp-casual-offline-core` with the [World Boss clan XP and Barracks draft](https://github.com/janisp123/idle_game/pull/363). The integration uses main `6fb20d67` and both existing candidates. Rebuilt the game bundle. Local checks passed for PvP, the clan panel and XP including concurrent requests on a disposable database. Ranked-only coverage was skipped. Next verify the combined package, its disabled state, and capacity while paused. Keep activation separate from the additive schema release.
+
 ## 2026-12-21 — VIGIL-WORLD-END-001 activation candidate (cw)
 
 The shared Queen Ant candidate enables natural endings for compatible clients. The v2 path takes the spawn and daily receipt under one short lock and runs combat and replay outside it; the legacy path is unchanged. The deterministic two-client regression covers a victory receipt with stale 791 HP and checks 0 HP, one attempt and one reward. The round-30 and signed-in Chromium fixtures passed during preparation. Final PostgreSQL and browser acceptance remain release checks. See the [verified reader and rollback floor](WORK_CHECKPOINT.md).

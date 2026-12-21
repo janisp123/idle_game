@@ -72,8 +72,39 @@ def directory(request):
     })
 
 
-# Alpha starts every real clan at level 1 until server-side clan progression exists.
+# Every real clan starts at level 1 with a level-zero Barracks.
 CLAN_START_LEVEL = 1
+BARRACKS_SLOTS_PER_LEVEL = 5
+
+
+def barracks_progress(clan):
+    if not getattr(settings, "VIGIL_CLAN_BARRACKS", False):
+        return None
+    version = getattr(settings, "VIGIL_CLAN_BARRACKS_VERSION", "")
+    base = getattr(settings, "VIGIL_CLAN_BARRACKS_BASE_CAP", "")
+    step = getattr(settings, "VIGIL_CLAN_BARRACKS_XP_STEP", "")
+    if version != "linear-v1" or not all(
+        isinstance(value, str) and re.fullmatch(r"[1-9][0-9]{0,8}", value)
+        for value in (base, step)
+    ):
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured("Barracks requires an approved version, base capacity and XP step.")
+    # While Barracks is the only building, every earned clan level belongs here.
+    # Before enabling a second building or changing the curve, freeze this
+    # historical credit and the last credited clan level under the Clan row lock.
+    # Preserve earned capacity; don't switch policies while old writers can run.
+    level = clan.world_boss_xp // int(step)
+    return {
+        "activeBuilding": "barracks",
+        "barracksLevel": level,
+        "memberCapacity": int(base) + BARRACKS_SLOTS_PER_LEVEL * level,
+        "xpToNextLevel": int(step) - clan.world_boss_xp % int(step),
+    }
+
+
+def clan_is_full(locked_clan):
+    progress = barracks_progress(locked_clan)
+    return progress is not None and locked_clan.members.count() >= progress["memberCapacity"]
 
 
 def clan_wars_rank(clan_id):
@@ -93,8 +124,13 @@ def my_clan(request):
     own = ClanMember.objects.filter(account=request.user).select_related("clan").first()
     if own is None:
         return JsonResponse({"clan": None})
-    return JsonResponse({"clan": {"name": own.clan.name, "level": CLAN_START_LEVEL,
-                                  "rank": clan_wars_rank(own.clan_id)}})
+    clan = {"name": own.clan.name, "level": CLAN_START_LEVEL, "rank": clan_wars_rank(own.clan_id)}
+    progress = barracks_progress(own.clan)
+    if progress is not None:
+        clan.update(progress, level=CLAN_START_LEVEL + progress["barracksLevel"])
+    if getattr(settings, "VIGIL_WORLD_BOSS_CLAN_XP", False):
+        clan["worldBossXP"] = own.clan.world_boss_xp
+    return JsonResponse({"clan": clan})
 
 
 def public_player_name(member):
@@ -127,6 +163,7 @@ def detail(request, clan_id):
     application = ClanApplication.objects.filter(account_id=owner).first()
     return render(request, "vigil_clans/detail.html", {
         "clan": clan, "members": members, "pending": pending,
+        "barracks": barracks_progress(clan),
         "ban_expires_at": active_bans(clan.pk, owner).values_list("expires_at", flat=True).first(),
         "application": application, "may_review": may_review,
         "may_manage": may_review and management_writes_enabled(),
@@ -198,11 +235,13 @@ def apply(request, clan_id):
             return post_error(request, "You already have an application pending.")
         if clan.owner_id is None:
             return post_error(request, "This clan isn’t accepting applications.")
-        ClanApplication.objects.filter(account_id=applicant).delete()
         instant = clan.recruitment == Clan.Recruitment.ANY or (
             clan.recruitment == Clan.Recruitment.FIGHTING
             and (saved_fighting_level(applicant) or 0) >= clan.minimum_fighting
         )
+        if instant and clan_is_full(clan):
+            return post_error(request, "This clan is full. Try again when a slot opens.")
+        ClanApplication.objects.filter(account_id=applicant).delete()
         if instant:
             ClanMember.objects.create(clan=clan, account_id=applicant, player_name=player_name)
         else:
@@ -255,6 +294,8 @@ def decide(request, clan_id, application_id):
             if ClanMember.objects.filter(account_id=candidate).exists():
                 application.delete()
                 return post_error(request, "That player has already joined a clan.")
+            if clan_is_full(clan):
+                return post_error(request, "This clan is full. The application is still pending.")
             ClanMember.objects.create(clan=clan, account_id=candidate, player_name=claimed_name(candidate) or "")
             application.delete()
             messages.success(request, "Application accepted.")
