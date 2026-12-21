@@ -21,14 +21,22 @@ export function arenaReplaySpan(events,first,index,motion){
  // Raid effects follow the displayed tokens, even between movement beats.
  const displayed=(id,p)=>motion?{...p,x:motion.coords[id].x,y:motion.coords[id].y}:p;
  if(motion)frame.positions=Object.fromEntries(Object.entries(frame.positions).map(([id,p])=>[id,displayed(id,p)]));
- for(let i=first;i<=index;i++){
+ // A ready impact can precede an unrelated fighter's delayed step.
+ // Use the recorded target snapshot, never a net-HP estimate.
+ for(const i of motion?.early??[]){
+  const e=events[i];
+  frame.positions[e.target]=displayed(e.target,e.vitals[e.target]);
+ }
+ const add=i=>{
   const step=i===index?frame:arenaReplayFrame(events,i,true);
   for(const arrow of step.arrows){
    if(arrow.kind==="move")continue;
    const {actor,target}=step.event;
    arrows.push({eventIndex:i,actor,target,...arrow,from:displayed(actor,arrow.from),to:displayed(target,arrow.to)});
   }
- }
+ };
+ for(let i=first;i<=index;i++)if(!motion?.skip?.includes(i))add(i);
+ if(!motion?.seek)for(const i of motion?.extra??[])add(i);
  return {...frame,before:events[first-1]?.vitals??frame.before,arrows};
 }
 const NS="http://www.w3.org/2000/svg",TILE=40;
@@ -86,7 +94,7 @@ function drawArrow({kind,from,to,amount,eventIndex,actor,target},prefix,layout){
 let nextBoardId=0;
 export function createArenaBoard(board){
  const prefix="arenaBoardArrow-"+(++nextBoardId),layer=svg("g"),tokens=new Map();
- let fight=null,lastFrame=null,lastQuiet=false,lastBeat;
+ let fight=null,lastFrame=null,lastQuiet=false,lastBeat,kept;
  return {
   open(next){
    fight=next;lastFrame=null;tokens.clear();layer.replaceChildren();
@@ -131,9 +139,11 @@ export function createArenaBoard(board){
   },
   draw(requested,first,motion){
    if(!fight)return null;
-   const quiet=first>requested;
-   if(lastFrame?.index===requested&&quiet===lastQuiet&&motion?.next===lastBeat)return lastFrame;
-   lastBeat=motion?.next;
+   const quiet=first>requested&&(!motion?.extra?.length||motion.seek);
+   const keep=Boolean(motion?.keepCues);
+   if(!motion?.extra?.length&&lastFrame?.index===requested&&quiet===lastQuiet&&motion?.coords===lastBeat&&keep===kept)return lastFrame;
+   kept=keep;
+   lastBeat=motion?.coords;
    lastQuiet=quiet;
    const frame=first===undefined?arenaReplayFrame(fight.events,requested):arenaReplaySpan(fight.events,first,requested,motion);
    for(const [id,token] of tokens){
@@ -146,7 +156,9 @@ export function createArenaBoard(board){
     token.title.textContent=fight.names[id]+(token.role?" · "+token.role.label:"")+": "+spot.hp+"/"+spot.maxHP+" HP";
    }
    const layout=first===undefined?null:{lanes:new Map(),labels:[],width:fight.boardWidth*TILE,height:fight.boardHeight*TILE};
-   layer.replaceChildren(...frame.arrows.map(arrow=>drawArrow(arrow,prefix,layout)));
+   // An intervening status snapshot must not erase a raid impact. Keep
+   // the original nodes until expiry instead of creating duplicate cues.
+   if(!keep||frame.arrows.length)layer.replaceChildren(...frame.arrows.map(arrow=>drawArrow(arrow,prefix,layout)));
    return lastFrame=frame;
   },
   close(){fight=null;lastFrame=null;tokens.clear();board.replaceChildren();layer.replaceChildren();}

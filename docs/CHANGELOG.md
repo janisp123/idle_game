@@ -1,5 +1,29 @@
 # Changelog and task handoffs
 
+## 2026-12-21 — VIGIL-RAID-MOTION-750 STARTED (cw)
+
+Owner requested grouped personal raid and World Boss steps at least 750 ms apart per fighter, with independent hit and healing cues. Branch `fix/raid-movement-750` from `790d4861d11e30a4221111b42a25e74cfcb0f45e`. Source review confirmed the shared 180 ms transition, 500 ms personal sample and 140 ms World Boss event schedule. [Draft #357](https://github.com/janisp123/idle_game/pull/357) started at `c1582861e3060c4efff972a901ea457103739651`.
+
+### Action pacing and review follow-up
+
+Continued from `2b6e470f4861b24be3f9da983e1ec685a99a123c` in the same draft. The 500 ms foreground sample and proportional Arena cursor now have one source. Both raids group attacks and heals, preserve per-fighter movement limits and wait for actual dependencies. Disjoint effects may appear while another fighter finishes moving. A reactivated raid board restores its latest quiet positions. Queen Ant's last cue survives a status-only update, expires after one sample and clears on close. The single dated Updates entry ships with the matching signed template.
+
+Local PASS on Chromium 138 for bundle `7ba01c5b46ccbcdd`. Matched attack groups on a 390 px phone had median gaps of 500.3 ms in Arena and 500.2 ms in both raids. Desktop medians were 500.4 and 500.2 ms. The same ten Ironjaw effects (level 10, seed 2, round 24) finished 509 ms into the round versus 4,016 ms on the previous draft and 4,358 ms using the base bundle locally. The remaining time has no more impacts. A fixed Queen Ant receipt showed all 49 effects by 3.53 s versus 7.28 s and 7.99 s respectively. No claim of faster progression.
+
+Local PASS for 59 Node checks. The disposable Django selection passed 11 tests with one PostgreSQL concurrency skip. After reserving the first replay paint for formation, both focused Chromium journeys and the existing signed-in Queen Ant phone journey passed again. The final phone run had one attack POST, no POST on replay, 45 cues and a 518.5 ms last cue. The v1/v2 step starts measured 756.3 and 766.1 ms apart. See [#357](https://github.com/janisp123/idle_game/pull/357) for commands, scope and limitations. Next verify independent review and required checks on the revised head. No merge or deployment.
+
+### Earlier movement candidate
+
+The two raid views share a foreground display clock. Independent steps start together, a follower waits for a vacated square and a dependent impact waits for arrival. Effects keep their own ordered slots. No changes to the resolver, save format, settlement, daily reward or attack request. The signed-in template includes one 21 December note with the five earlier entries intact.
+
+Local evidence for bundle `861ee9161fb8d1d1` on Node 24 and Chromium 138 with synthetic saves only.
+
+- PASS for 53 focused Node tests including active v1/v2 reload, timing, shared board, original deadlines and repeat settlement. The local Django selection passed 10 tests. One two-device concurrency test requires disposable PostgreSQL and was skipped.
+- PASS for `node tools/browser-smoke.mjs` at 390 and 1440 px. In `python -m django test tools.raid_motion_browser`, Swiftblade event 40 on level 50 seed 42 used its actual intermediate cell. Measured starts were 765.8 ms apart on desktop v1 and 764.2 ms apart on reduced-motion mobile v2. Normal transitions were 180 ms and reduced transitions 0 ms. Queen Ant mobile measured 769.4 ms, with 45 ordered damage and healing cues through a 625 ms stall. One attack POST and zero replay POSTs.
+- Additional local samples matched the base for 16 frozen replays, reloads, payouts and blessings. All 240 personal playback schedules finished their steps and effects before settlement. An initial Queen Ant sample grouped a follower with the fighter vacating its cell. After the fix, 210 server-generated receipts at two sampling rates had no such grouping, occupied-cell overlap or missing effects.
+
+Next check independent review and required checks on the final head. Regenerate the bundle from combined sources if another change lands first. Release and verify the signed-in template with the matching game, or roll both back together. No deployment.
+
 ## 2026-12-21 — VIGIL-UPDATES-001 release notes STARTED (codex)
 
 Owner requested dated notes for the shipped lantern, raid movement and effects, and planning countdown removal. [#356](https://github.com/janisp123/idle_game/pull/356) on `docs/signed-in-update-notes` from `0a5163906ab2301b972f477e414b727264c946ee`. STARTED at `5dab5d9`. Added three 21 December entries above the two existing notes and recorded the release rule in the checkpoint.

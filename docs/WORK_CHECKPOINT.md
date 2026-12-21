@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **2026-12-21 11:02 Riga · VIGIL-RAID-MOTION-750 · IN REVIEW** — `janisp123/idle_game` on `main` at `790d4861d11e30a4221111b42a25e74cfcb0f45e`. Owner requested Arena action pacing and grouped steps. cw continued `fix/raid-movement-750` from reviewed `2b6e470f4861b24be3f9da983e1ec685a99a123c`. [Draft #357](https://github.com/janisp123/idle_game/pull/357) identifies the implementation head containing this checkpoint. The shared sample clock, raid views, quiet reopen and final cue expiry passed [local checks](CHANGELOG.md) for bundle `7ba01c5b46ccbcdd`. The two-device PostgreSQL race was skipped locally. Next review the exact head, including independent cues during a delayed step, and verify required checks. Rebuild generated files after overlapping integration. Release or roll back the signed template and matching game together and verify both against the release receipt. No deployment.
+
 - **2026-12-21, VIGIL-STARTUP-LANTERN-001 — LIVE.** Release run `50749852143` reported `live_verified` for [#355](https://github.com/janisp123/idle_game/pull/355) at `0a5163906ab2301b972f477e414b727264c946ee`, including #352–#354. The follow-up Updates copy is pending separately.
 
 - **2026-12-21, Planning tactics reader baseline:** #352 removed the countdown for new Arena, Tower and personal raid fights. Retain the compatible #351 reader for rollback. Older builds cannot reopen the new clock format.

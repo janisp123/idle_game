@@ -10,7 +10,17 @@ export function createBattleScreen(root,host,renderer=createArenaBoard(host)){
   const entry=views.get(active);
   for(const name of ["frame","bout","floor"])delete host.dataset[name];
   root.hidden=!entry?.model;
-  if(entry?.model){renderer.open(entry.model);Object.assign(host.dataset,entry.data);}
+  if(entry?.model){
+   renderer.open(entry.model);
+   Object.assign(host.dataset,entry.data);
+   // Opening the physical board discards its SVG state. Restore only the
+   // latest raid snapshot, even if its painter last ran on an inactive port.
+   if(entry.snapshot){
+    const {index,motion}=entry.snapshot;
+    renderer.draw(index,index+1,{...motion,seek:true,keepCues:false});
+    host.dataset.frame=String(index);
+   }
+  }
   else renderer.close();
  };
  return {
@@ -24,15 +34,17 @@ export function createBattleScreen(root,host,renderer=createArenaBoard(host)){
    if(!views.has(mode))views.set(mode,{model:null,data:{}});
    const entry=views.get(mode);
    return {
-    open(model){entry.model=model;entry.data={};if(active===mode)refresh();},
+    open(model){entry.snapshot=null;entry.model=model;entry.data={};if(active===mode)refresh();},
     draw(index,first,motion){
-     if(active!==mode||!entry.model)return null;
+     if(!entry.model)return null;
+     if(motion&&(mode==="raid"||mode==="world"))entry.snapshot={index,motion};
+     if(active!==mode)return null;
      const frame=renderer.draw(index,first,motion);
      host.dataset.frame=String(index);
      return frame;
     },
     set(name,value){entry.data[name]=String(value);if(active===mode)host.dataset[name]=String(value);},
-    close(){entry.model=null;entry.data={};if(active===mode)refresh();}
+    close(){entry.snapshot=null;entry.model=null;entry.data={};if(active===mode)refresh();}
    };
   }
  };

@@ -8,6 +8,14 @@ After [two approaches](../../site/play/raid-rules.mjs), the next eligible [focus
 
 The [resolver](../../site/play/team-combat.mjs) reconstructs these counters from the frozen fight. Version 1 saves retain the original focus order for playback, timing and settlement. Neither version changes the payout contract. Empty rounds keep the last known board until another event occurs. See the [resume tests](../../tools/test_raid_resume.mjs) and [team tests](../../tools/test_team_instincts.mjs).
 
+## Display timing
+
+The [shared foreground clock](../../site/play/arena-display.mjs) samples every 500 ms. Arena selects one index in the active part of the bout. [Personal raids](../../site/play/raid-view.mjs) use the same proportional cursor over groups of recorded actions inside each saved five-second round. Distinct sources can act together. Repeat impacts from one source start another group. An empty round holds the board. The view indicates when the round has no remaining attacks or heals.
+
+[Queen Ant](../../site/play/world-boss-view.mjs) groups the already settled receipt by ascending party slots and the Queen's turn. A sparse group keeps its shorter original time budget. Damage and healing keep their recorded amounts and order for each participant. An independent cue can appear while a different fighter waits to finish moving. Neither mode creates movement arrows.
+
+The [raid display](../../site/play/raid-playback.mjs) separates successive one-cell movement starts by at least 750 ms per fighter. Independent steps share a frame. The board keeps its 180 ms transition and honors reduced motion. A fresh activation restores positions quietly. The final Queen Ant cue clears after a foreground sample. Playback cannot change the saved duration, settlement or rewards. See [timing tests](../../tools/test_raid_board.mjs) and [browser measurements](../../tools/raid_motion_browser.py).
+
 ## Original proposal
 
 Approved by owner 2026-11-27. Baseline 6050f9a9147f4bb6dbd8b5ab220cd9e5f62d8ebf (#206; 181 tests, all seven checks passed). Existing arena and class/attribute rules retained. No extra currencies, mana, manual combat or extra player slots.
