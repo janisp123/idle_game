@@ -112,7 +112,8 @@ test("a tree between Linebreaker and a two-tile target prevents a sweep",()=>{
 test("live bridge keeps a marked fight and old reader rejects it without changing legacy",async()=>{
  const app=await import("../site/play/arena-manager.mjs");
  const now=1800000000000;
- const legacy=app.newArenaManager(now,true);
+ const first=app.newArenaManager(now,true),{classKitRevision,...frozen}=first.combatSession;
+ const legacy={...first,combatSession:{...frozen,arenaTactics:4}};
  const next={...legacy,combatSession:{...legacy.combatSession,classKitRevision:1,arenaTactics:12}};
  const saved=app.readArenaManager(JSON.stringify(next));
  assert.ok(saved);

@@ -5,6 +5,8 @@ export const KIT_RULES_VERSION=3;
 // Independent of terrain and the combat clock. Old readers reject the unknown fence.
 export const BASE_CLASS_KIT_REVISION=1;
 export const BASE_CLASS_KIT_FENCE=12;
+// Admission for new Arena fights only; the reader always accepts frozen revision 1.
+export const NEW_BASE_CLASS_KIT=BASE_CLASS_KIT_REVISION;
 
 const strike=(id,name,cooldown,scale,extra={})=>({id,name,type:"strike",cooldown,scale,...extra});
 const utility=(id,name,type,cooldown,extra={})=>({id,name,type,cooldown,...extra});

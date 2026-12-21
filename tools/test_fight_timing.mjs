@@ -15,8 +15,9 @@ import {INSTANT_FIGHTS_ENABLED as instant} from "../site/play/team-focus.mjs";
 const marker=instant?1:undefined,wait=instant?0:5000;
 const now=1800000000000,rand=()=>.5;
 const reload=s=>{const restored=readArenaManager(JSON.stringify(s));assert.ok(restored);return restored;};
-const oldClock=s=>{const {fightTiming,...old}=s;return {...old,arenaTactics:3};};
-const fastClock=s=>({...s,arenaTactics:4,fightTiming:1});
+// The clock parity fixtures compare the same pre-class-revision combat kit.
+const oldClock=s=>{const {fightTiming,classKitRevision,...old}=s;return {...old,arenaTactics:3};};
+const fastClock=s=>{const {classKitRevision,...old}=s;return {...old,arenaTactics:4,fightTiming:1};};
 const bouts=out=>out.reports.reduce((n,r)=>n+(r.arena?.bouts??0),0);
 const arena=()=>{
  const s=newArenaManager(now,true);
