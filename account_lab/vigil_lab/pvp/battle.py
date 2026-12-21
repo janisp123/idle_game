@@ -1,8 +1,11 @@
 import json
+import os
+import selectors
 import shutil
 import subprocess
 from datetime import timedelta
 from pathlib import Path
+from time import monotonic
 
 from django.conf import settings
 from django.db.models.functions import Now
@@ -12,10 +15,79 @@ from .models import Match
 
 ROOT = Path(__file__).resolve().parents[3]
 RESULT_TIMEOUT = timedelta(seconds=20)
+MAX_INPUT = 512 * 1024
+MAX_OUTPUT = 256 * 1024
 
 
 class BattleUnavailable(ValueError):
     pass
+
+
+def _bounded_exchange(argv, body, *, cwd, env, timeout=8):
+    if os.name != "posix" or len(body) > MAX_INPUT:
+        raise BattleUnavailable("Synthetic battle input or runtime unavailable")
+    deadline = monotonic() + timeout
+    output = bytearray()
+
+    def remaining():
+        seconds = deadline - monotonic()
+        if seconds <= 0:
+            raise BattleUnavailable("Synthetic battle timed out")
+        return seconds
+
+    child = subprocess.Popen(
+        argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL, cwd=cwd, env=env, bufsize=0,
+    )
+    try:
+        with selectors.DefaultSelector() as selector:
+            for stream, event in (
+                (child.stdin, selectors.EVENT_WRITE),
+                (child.stdout, selectors.EVENT_READ),
+            ):
+                os.set_blocking(stream.fileno(), False)
+                selector.register(stream, event)
+            pending = memoryview(body)
+            while selector.get_map():
+                for key, event in selector.select(remaining()):
+                    remaining()
+                    if event == selectors.EVENT_WRITE:
+                        if pending:
+                            try:
+                                pending = pending[os.write(key.fd, pending[:65536]):]
+                            except BlockingIOError:
+                                continue
+                        if not pending:
+                            selector.unregister(key.fileobj)
+                            key.fileobj.close()
+                    else:
+                        try:
+                            chunk = os.read(key.fd, min(65536, MAX_OUTPUT + 1 - len(output)))
+                        except BlockingIOError:
+                            continue
+                        if not chunk:
+                            selector.unregister(key.fileobj)
+                            key.fileobj.close()
+                        else:
+                            output.extend(chunk)
+                            if len(output) > MAX_OUTPUT:
+                                raise BattleUnavailable("Synthetic battle output too large")
+            try:
+                code = child.wait(timeout=remaining())
+            except subprocess.TimeoutExpired as exc:
+                raise BattleUnavailable("Synthetic battle timed out") from exc
+            if code != 0:
+                raise BattleUnavailable("Synthetic battle runner failed")
+        return output
+    finally:
+        try:
+            if child.poll() is None:
+                child.kill()
+                # Bound cleanup independently of the exchange deadline.
+                child.wait(timeout=0.1)
+        finally:
+            child.stdin.close()
+            child.stdout.close()
 
 
 def invoke(operation, **fields):
@@ -26,16 +98,13 @@ def invoke(operation, **fields):
         raise BattleUnavailable("Synthetic battle runner unavailable")
     try:
         body = json.dumps({"operation": operation, **fields}, allow_nan=False).encode()
-        if len(body) > 512 * 1024:
-            raise BattleUnavailable("Synthetic battle input too large")
-        result = subprocess.run(
+        output = _bounded_exchange(
             [node, "--max-old-space-size=96", str(ROOT / "tools" / "pvp-lab-runner.mjs")],
-            input=body, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8,
-            cwd=ROOT, env={"PATH": str(Path(node).parent)}, check=True,
+            body, cwd=ROOT, env={"PATH": str(Path(node).parent)},
         )
-        if len(result.stdout) > 256 * 1024:
-            raise BattleUnavailable("Synthetic battle output too large")
-        return json.loads(result.stdout)
+        return json.loads(output)
+    except BattleUnavailable:
+        raise
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         raise BattleUnavailable("Synthetic battle runner declined input") from exc
 
