@@ -4,7 +4,7 @@
 
 Owner reported that defeated fighters remained visible for several moves and requested a short fall with blood. Started from protected #357 merge `bd91dd38a2b115cfa79a2d1db28dad706f8cbfe2`. Positive HP to zero hides the ordinary token. A separate one-shot, 360 ms animation survives a held frame; reduced motion uses a short static mark. Quiet reconstruction and long gaps do not replay old defeats. No combat, settlement, reward or World Boss request changes.
 
-The baseline reproduced an already-defeated raid token remaining visible after its last cue expired. Three focused Node regressions verified removal during a frozen frame, an early raid defeat and suppression after a long foreground gap. Existing focused Arena and raid tests passed. Exact generated bundle was rebuilt. The new real-browser smoke check is pending hosted validation. Not live.
+The baseline reproduced an already-defeated raid token remaining visible after its last cue expired. Three focused Node regressions verified removal during a frozen frame, an early raid defeat and suppression after a long foreground gap. Existing focused Arena and raid tests passed. Exact generated bundle was rebuilt. The first hosted smoke ran the historical page without the actual stylesheet. Fixed the route to exercise the shipped manager with the animation assertion intact; the corrected run is pending. Raid and World Boss hit lines now use 2.25 instead of 5 SVG units, with smaller signed labels. Casualty, hit, heal and movement timing are unchanged. Not live.
 
 ## 2026-12-21 — VIGIL-RAID-MOTION-750 STARTED (cw)
 

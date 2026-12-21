@@ -62,7 +62,7 @@ function drawArrow({kind,from,to,amount,eventIndex,actor,target},prefix,layout){
   const heal=kind==="heal",r=(to.size===3?66:23)+lane*8;
   const length=Math.hypot(b.x-a.x,b.y-a.y)||1,dx=(b.x-a.x)/length,dy=(b.y-a.y)/length;
   const x=(a.x+b.x)/2-dy*offset,y=(a.y+b.y)/2+dx*offset;
-  const stroke={fill:"none",stroke:color,"stroke-width":5,...(heal?{"stroke-dasharray":"10 5"}:{})};
+  const stroke={fill:"none",stroke:color,"stroke-width":2.25,...(heal?{"stroke-dasharray":"6 4"}:{})};
   if(same)group.append(svg("circle",{cx:b.x,cy:b.y,r,...stroke}));
   else group.append(svg("path",{d:"M"+(a.x+dx*12)+" "+(a.y+dy*12)+" Q"+x+" "+y+" "+(b.x-dx*18)+" "+(b.y-dy*18),
     ...stroke,"marker-end":"url(#"+prefix+"-"+kind+")"}));
@@ -74,7 +74,7 @@ function drawArrow({kind,from,to,amount,eventIndex,actor,target},prefix,layout){
    .sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred))
    .find(y=>y>=40&&y<=layout.height-16&&nearby.every(p=>Math.abs(p.y-y)>=48))??preferred;
   layout.labels.push({x:labelX,y:labelY});
-  const n=svg("text",{x:labelX,y:labelY,fill:color,class:"arena-replay-amount",style:"font-size:30px;stroke-width:6px"});
+  const n=svg("text",{x:labelX,y:labelY,fill:color,class:"arena-replay-amount arena-raid-amount"});
   n.textContent=(heal?"+":"−")+amount;
   group.append(n);return group;
  }

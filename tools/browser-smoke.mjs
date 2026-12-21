@@ -115,29 +115,6 @@ try{
     await evaluate(`document.querySelector(".guest").click()`);
     await until(()=>evaluate(`location.pathname==="/play/"&&document.readyState==="complete"`),"local alpha entry "+width);
     await navigate("clean-"+width,{[saveKey]:null,[clockKey]:null});
-    const defeat=await evaluate(`(async()=>{
-      const {createBattleScreen}=await import("./shared-battle-screen.mjs");
-      const ns="http://www.w3.org/2000/svg";
-      const names={"player:0":"Ally","enemy:0":"Boss"};
-      const frame=hp=>({"player:0":{x:0,y:0,hp:10,maxHP:10,size:1},"enemy:0":{x:1,y:0,hp,maxHP:10,size:1}});
-      const fight={names,boardWidth:3,boardHeight:1,formation:[{id:"player:0",side:"player"},{id:"enemy:0",side:"enemy"}],
-        events:[{vitals:frame(10)},{actor:"player:0",target:"enemy:0",damage:10,vitals:frame(0)}]};
-      const run=mode=>{
-        const holder=document.createElement("section"),board=document.createElementNS(ns,"svg");
-        board.style.width="120px";holder.append(board);document.body.append(holder);
-        const screen=createBattleScreen(holder,board);screen.activate(mode);
-        const port=screen.port(mode);port.open(fight);port.draw(0);port.draw(1);port.draw(1);
-        const effect=board.querySelector("[data-death-event]");
-        return {holder,board,before:{count:board.querySelectorAll("[data-death-event]").length,
-          hidden:getComputedStyle(board.querySelector('[data-fighter="enemy:0"]')).visibility==="hidden",
-          animation:effect&&getComputedStyle(effect.querySelector(".arena-death-fall")).animationName}};
-      };
-      const cases=["arena","raid","world"].map(run);
-      await new Promise(resolve=>setTimeout(resolve,450));
-      return cases.map(({holder,board,before})=>{const left=board.querySelectorAll("[data-death-event]").length;
-        holder.remove();return {...before,left};});
-    })()`);
-    assert.deepEqual(defeat,Array.from({length:3},()=>({count:1,hidden:true,animation:"arena-death-fall",left:0})));
     const fresh=await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(saveKey)}));return {activity:s.activity,route:s.wagons,transition:s.transition,difficulty:s.difficulties.fighting??0,coins:s.coins,level:s.skills.fighting.level,second:s.teamSecond?.combatLoadout,teamwork:s.teamwork,combat:!document.getElementById("teamBattleReadout").hidden};})()`);
     assert.equal(fresh.activity,"fighting");assert.deepEqual(fresh.route,[{activity:"fighting",plannedMs:null}]);assert.equal(fresh.transition,null);assert.equal(fresh.difficulty,0);assert.equal(fresh.level,1);assert.equal(fresh.coins,0);assert.equal(fresh.second,"bow");assert.deepEqual(fresh.teamwork,{level:1,xp:0});// Fixed clock does not create a combat session until positive time elapses.
     await evaluate(`(()=>{Date.now=()=>${fixedNow+1000};document.dispatchEvent(new Event("visibilitychange"));})()`);
@@ -371,6 +348,45 @@ try{
     const script=await send("Page.addScriptToEvaluateOnNewDocument",{source:`if(location.href===${JSON.stringify(url)}){localStorage.removeItem(${JSON.stringify(managerKey)});localStorage.removeItem("idle-game-manager-clock-v2");localStorage.setItem("idle-game-manager-v1","retired player progress");localStorage.setItem("idle-game-manager-clock-v1","retired clock");localStorage.setItem(${JSON.stringify(saveKey)},"retired prototype progress");localStorage.setItem("idle-game-alpha-clock-v1","retired prototype clock");localStorage.setItem("unrelated-storage-test","keep");Date.now=()=>${fixedNow};}`});
     await send("Page.navigate",{url});
     await until(async()=>{const status=await evaluate(`({ready:document.getElementById("saveStatus")?.getAttribute("data-game-ready"),notice:document.getElementById("migrationNotice")?.textContent,status:document.getElementById("saveStatus")?.textContent})`);if(status?.status==="Progress not saved")throw Error(status.notice);if(runtimeErrors.length)throw Error(runtimeErrors.at(-1));return status?.ready==="true";},"manager loaded "+width);
+    await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
+    assert.ok(await evaluate(`!new URL(location.href).searchParams.has("legacy") &&
+      [...document.styleSheets].some(sheet=>sheet.href&&new URL(sheet.href).pathname==="/play/manager-ui.css")`),
+      "defeat and raid-cue smoke must run with the actual game stylesheet");
+    const defeat=await evaluate(`(async()=>{
+      const {createBattleScreen}=await import("./shared-battle-screen.mjs");
+      const ns="http://www.w3.org/2000/svg";
+      const names={"player:0":"Ally","enemy:0":"Boss"};
+      const frame=(hp,ally=7)=>({"player:0":{x:0,y:0,hp:ally,maxHP:10,size:1},"enemy:0":{x:1,y:0,hp,maxHP:10,size:1}});
+      const fight={names,boardWidth:3,boardHeight:1,formation:[{id:"player:0",side:"player"},{id:"enemy:0",side:"enemy"}],
+        events:[{vitals:frame(10)},{actor:"player:0",target:"enemy:0",damage:10,vitals:frame(0)},{actor:"player:0",target:"player:0",healing:3,vitals:frame(0,10)}]};
+      const run=mode=>{
+        const holder=document.createElement("section"),board=document.createElementNS(ns,"svg");
+        board.style.width="120px";holder.append(board);document.body.append(holder);
+        const screen=createBattleScreen(holder,board);screen.activate(mode);
+        const port=screen.port(mode);port.open(fight);port.draw(0);
+        if(mode==="arena"){port.draw(2);port.draw(2);}else{port.draw(2,1);port.draw(2,1);}
+        const effect=board.querySelector("[data-death-event]");
+        return {holder,board,before:{count:board.querySelectorAll("[data-death-event]").length,
+          hidden:getComputedStyle(board.querySelector('[data-fighter="enemy:0"]')).visibility==="hidden",
+          animation:effect&&getComputedStyle(effect.querySelector(".arena-death-fall")).animationName,
+          cues:[...board.querySelectorAll("[data-event]")].map(cue=>({
+            kind:cue.dataset.action,text:cue.textContent,source:cue.dataset.source,target:cue.dataset.target,
+            stroke:parseFloat(getComputedStyle(cue.querySelector("path,circle")).strokeWidth),
+            size:parseFloat(getComputedStyle(cue.querySelector("text")).fontSize)
+          }))}};
+      };
+      const cases=["arena","raid","world"].map(run);
+      await new Promise(resolve=>setTimeout(resolve,450));
+      return cases.map(({holder,board,before})=>{const left=board.querySelectorAll("[data-death-event]").length;
+        holder.remove();return {...before,left};});
+    })()`);
+    for(const cue of defeat)assert.deepEqual({count:cue.count,hidden:cue.hidden,animation:cue.animation,left:cue.left},
+      {count:1,hidden:true,animation:"arena-death-fall",left:0});
+    assert.deepEqual(defeat[0].cues,[]);
+    const cueSize=width<=500?24:21;
+    for(const view of defeat.slice(1))assert.deepEqual(view.cues,[
+      {kind:"damage",text:"−10",source:"player:0",target:"enemy:0",stroke:2.25,size:cueSize},
+      {kind:"heal",text:"+3",source:"player:0",target:"player:0",stroke:2.25,size:cueSize}]);
     assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("details#alphaClanPanel,details#pvpPanel,details#leaderboardPanel,details#endlessTowerPanel,details#raidPanel,details#worldBossesPanel"), panel => panel.id)'),["alphaClanPanel","pvpPanel","leaderboardPanel","endlessTowerPanel","raidPanel","worldBossesPanel"],"game panels follow the requested reading order");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:script.identifier});
     await evaluate('document.querySelector("#arenaPlayers button").click()');

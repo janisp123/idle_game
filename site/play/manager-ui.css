@@ -123,6 +123,8 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 .arena-replay-label,.arena-replay-amount{text-anchor:middle;font:700 13px system-ui,sans-serif;pointer-events:none}
 .arena-replay-label{fill:#fff}
 .arena-replay-amount{paint-order:stroke;stroke:#10151d;stroke-width:3}
+.arena-replay-amount.arena-raid-amount{font-size:21px}
+@media(max-width:500px){.arena-replay-amount.arena-raid-amount{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.arena-replay-token{transition:none}}
 
 .arena-replay-label.arena-replay-slot{font-size:9px}
