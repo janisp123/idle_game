@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **2026-12-21, Planning tactics reader baseline:** This release keeps the five-second countdown for newly started fights while accepting both save clocks. The separate activation can remove the delay only after the bridge passes protected checks and is verified live. Retain the compatible release for rollback: older builds cannot reopen the new clock format.
+
 - **2026-12-21, raid release safety:** Before exposing new v2 pursuit attempts, publish and verify a release that continues to create v1 attempts and can replay and settle both saved versions. Keep that exact build as the rollback baseline for a later enablement. This source change is not proof of live publication.
 
 - **2026-12-20, VIGIL-BOSS-PLAY and VIGIL-PLAYABLE-2500** — [PR #347](https://github.com/janisp123/idle_game/pull/347) follows the deployed #346. Check its tested head and release receipt before resuming. Keep the v1 and v2 personal raid readers together. Source and bundle must move together. See [measurements and rebuild instructions](CHANGELOG.md). Current Queen Ant movement and the long-return budget are separate.

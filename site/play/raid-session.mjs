@@ -9,7 +9,7 @@ import {clanBonuses,validClanCombat} from "./alpha-clan.mjs";
 // Keep v2 readable before enabling it for newly created attempts.
 const NEW_RAID_ATTEMPT_VERSION=1;
 const count=n=>Number.isSafeInteger(n)&&n>=0;
-export const raidAttemptMs=run=>run.durationMs+planningMs(run.frozen?.teamFocus);
+export const raidAttemptMs=run=>run.durationMs+planningMs(run.frozen);
 export function validRaidRun(r){return r===null||Boolean(r&&validRaidVersion(r.version)&&RAID_LEVELS.includes(r.level)&&count(r.startedAtMs)&&count(r.durationMs)&&r.durationMs>=RAID_ROUND_MS&&r.durationMs<=RAID_ROUND_MS*RAID_MAX_ROUNDS&&r.durationMs%RAID_ROUND_MS===0&&count(r.startedAtMs+raidAttemptMs(r))&&validRaidBuff(r.buff)&&validGroupSession(r.frozen)&&[4,5].includes(r.frozen.groupCombatRules)&&r.frozen.elapsedMs===0&&(r.clanBonus===undefined||validClanCombat(r.clanBonus)));}
 export const validRaidLast=r=>r===null||Boolean(r&&RAID_LEVELS.includes(r.level)&&count(r.finishedAtMs)&&["victory","defeat","double_death"].includes(r.outcome)&&r.coins===(r.outcome==="victory"?raidDefinition(r.level).coins:0));
 let cachedKey="",cachedResult=null;

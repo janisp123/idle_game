@@ -89,18 +89,22 @@ function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; 
  $("towerStop").disabled=run?.autoClimb!==true;
  $("towerStop").textContent=run?.autoClimb===false?"Stopping after this floor":"Stop after this floor";
  if(liveReady)towerView.render(run,state.settledAtMs);}
+// A rollback can alternate between instant and legacy fights on the same board.
+const planningBar=$("fightPlanning");
 function renderPlanning(mode){
  const run=mode==="raid"?state.raidRun:mode==="tower"?towerProgress(state).run:null;
  const session=mode==="arena"?state.combatSession:run?.frozen;
  let window=null;
- const time=planningMs(session?.teamFocus);
+ const time=planningMs(session);
  if(time){
   const total=mode==="arena"?teamBoutMs(session):mode==="raid"?raidAttemptMs(run):towerAttemptMs(run);
   const elapsed=mode==="arena"?session.elapsedMs%total:state.settledAtMs-run.startedAtMs;
   window=planningWindow(elapsed,total-time,true);
  }
  const planning=Boolean(window?.planning);
- $("fightPlanning").hidden=!planning;
+ if(!time)planningBar.remove();
+ else if(!planningBar.isConnected)$("arenaLiveGrid").before(planningBar);
+ planningBar.hidden=!planning;
  if(planning)$("fightPlanningProgress").value=window.planningProgress;
  $("battleCalculation").hidden=mode==="arena"&&planning;
  $("battlePercent").hidden=mode==="arena"&&planning;

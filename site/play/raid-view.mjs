@@ -72,7 +72,7 @@ export function createRaidView(onStart,board){
    $("raidHeading").textContent="Raid · "+RAID_CATALOG[run.level].boss.name;
    $("raidTerrain").textContent=r.terrain.name+" · Lv "+run.level;
   }
-  const combatTime=now-run.startedAtMs-planningMs(run.frozen.teamFocus);
+  const combatTime=now-run.startedAtMs-planningMs(run.frozen);
   const elapsed=Math.min(run.durationMs,Math.max(0,combatTime));
   const frame=raidBoardFrame(model,elapsed),{positions}=board.draw(frame),boss=positions["enemy:0"];
   const alive=model.formation.filter(unit=>unit.side==="enemy"&&positions[unit.id].hp>0).length;

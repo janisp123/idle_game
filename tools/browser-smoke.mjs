@@ -439,7 +439,7 @@ try{
     await until(()=>evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).battleGroup.member2.selected==="ragebreaker"`),"manager class");
     await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
     await until(()=>evaluate(`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)}));return s.battleGroup.member2.selected==="ragebreaker"&&s.battleGroup.member1.selected===${JSON.stringify(untouchedCharacter)}&&s.combatSession.classInstincts===true;})()`),"class change affects only the selected character, with stance-free combat");
-    const planningDelay=await evaluate('(async()=>((await import("/play/team-focus.mjs")).NEW_TEAM_FOCUS===1?5000:0))()');
+    const planningDelay=await evaluate('(async()=>((await import("/play/team-focus.mjs")).INSTANT_FIGHTS_ENABLED?0:5000))()');
     const liveBoutMs=10000+planningDelay;
     // A large clock jump is an offline return, not a foreground fight.
     const advanceLive=async(start,end)=>{
@@ -474,7 +474,7 @@ try{
     const setup=await evaluate(`(async()=>{const key=${JSON.stringify(managerKey)},s=JSON.parse(localStorage.getItem(key));
       const m=await import("/play/manager-lanes.mjs"),e=await import("/play/engine.mjs"),t=await import("/play/battle-group-timeline.mjs");
       s.groupAnalytics=(await import("/play/battle-group-analytics.mjs")).blankGroupAnalytics();s.skills.fighting.level=52;s.skills.fighting.xp=0;s.progressMs=0;s.settledAtMs=${resultStart};
-      s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73,${planningDelay?"{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]}":"{}"});
+      s.combatSession=t.startGroupSession(s.battleGroup,e.desiredArenaPlayer(s),s.teamwork.level,73,{rules:10,classInstincts:true,teamInstincts:1,teamFocus:1,arenaFavorites:[]});
       if(!m.readManagerGame(s))throw Error("Invalid fixture");
       const r=t.settleGroupSession(s.combatSession,${liveBoutMs}),outcome=r.victories?"victory":r.defeats?"defeat":"double_death";
       const {advanceGroupRank}=await import("/play/battle-group-rank.mjs");
@@ -483,6 +483,7 @@ try{
     await send("Page.navigate",{url:resultUrl});
     await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true" && document.getElementById("arenaLiveBoard").dataset.frame==="0"'),"live Arena starting formation");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
+    assert.equal(await evaluate('document.querySelector("#fightPlanning")?.checkVisibility()??null'),planningDelay?true:null);
     const starting=await evaluate(`(()=>{const b=document.getElementById("arenaLiveBoard");return {
       frame:Number(b.dataset.frame),bout:b.dataset.bout,
       tokens:b.querySelectorAll("[data-role-glyph]").length,visible:b.checkVisibility(),
@@ -537,6 +538,7 @@ try{
     }else{
       await until(()=>evaluate('document.getElementById("battleFighters").dataset.phase==="resolved"'),"arena committed verdict");
       const verdict=await evaluate(`(()=>({outcome:document.getElementById("battleFighters").dataset.outcome,value:document.getElementById("battleCalculation").value,cursor:JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.prizeCursor,reward:document.getElementById("arenaReward").textContent}))()`);
+      assert.deepEqual(await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(managerKey)})).combatSession.rank`),setup.nextRank);
       assert.equal(verdict.outcome,setup.outcome);assert.equal(verdict.value,100);assert.equal(verdict.cursor,1);if(setup.coins)assert.match(verdict.reward,new RegExp("\\+"+setup.coins));
     }
     await shot("arena-result-"+width);
@@ -615,8 +617,10 @@ try{
     const raid=raidSave.raidRun;
     const raidRules=await evaluate('(async()=>Boolean((await import("/play/arena-tactics.mjs")).NEW_TEAM_INSTINCTS))()');
     assert.equal(raid.frozen.teamInstincts,raidRules?1:undefined);
-    assert.equal(raid.frozen.teamFocus,planningDelay?1:undefined);
-    assert.equal(raid.frozen.arenaTactics,planningDelay?3:raidRules?2:undefined);
+    assert.equal(raid.version,1);
+    assert.equal(raid.frozen.teamFocus,1);
+    assert.equal(raid.frozen.fightTiming,planningDelay?undefined:1);
+    assert.equal(raid.frozen.arenaTactics,planningDelay?3:4);
     await evaluate(`Date.now=()=>${raid.startedAtMs+planningDelay+2600}`);
     await until(()=>evaluate('Number(document.getElementById("arenaLiveBoard").dataset.frame)>0'),"raid board advances on recorded combat clock");
     await shot("raid-"+width);

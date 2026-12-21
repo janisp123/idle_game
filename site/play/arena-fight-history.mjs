@@ -1,6 +1,7 @@
 // Display-only: reconstruct a completed arena fight from the same frozen
 // inputs and seed as settlement. No new simulation or history runs until opened.
-import {groupCombatAtTime,GROUP_BOUT_MS} from "./battle-group-timeline.mjs?v=raid-001";
+import {groupBoutMs} from "./battle-group-timing.mjs";
+import {groupCombatAtTime} from "./battle-group-timeline.mjs?v=raid-001";
 import {GROUP_CLASSES,RACE_LABELS} from "./battle-group-classes.mjs?v=group-001";
 import {CLASS_KITS,MAIN_CLASS_SKILLS,pilotKit} from "./class-kits.mjs";
 import {teamArenaWidth} from "./team-combat.mjs?v=raid-001";
@@ -21,7 +22,7 @@ export function recentArenaFights(previous,reports){
  return newest.length?[...newest,...previous].slice(0,LIMIT):previous;
 }
 export function readArenaFight({session,index}){
- const result=groupCombatAtTime(session,index*GROUP_BOUT_MS,false,true),names={},skills=new Map(abilities);
+ const result=groupCombatAtTime(session,index*groupBoutMs(session),false,true),names={},skills=new Map(abilities);
  const start=result.events[0].vitals,end=result.events.at(-1).vitals,formation=[];
  const contributions={};
  for(const e of result.events){

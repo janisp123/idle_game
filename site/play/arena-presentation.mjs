@@ -10,11 +10,11 @@ import {frozenMainClassLevel} from "./fighter-unlocks.mjs";
 const title=s=>s[0].toUpperCase()+s.slice(1);
 export const battleLabels=Object.freeze({victory:"Victory",defeat:"Defeat",double_death:"Draw"});
 export function battlePreviewKey(s){
-  return s?JSON.stringify([s.timelineVersion,s.seed,Math.floor(s.elapsedMs/teamBoutMs(s)),s.players,s.recruitment??null,s.staffEquipment??null,s.teamworkLevel,s.coinRemainder??0,s.cloneEnvelope??null,s.rank?.grade??null,s.groupCombatRules??1,s.raidBonus??null,s.arenaFavorites??null,s.clanSnapshot??null,s.partyWideBuffs??null,s.arenaTactics??null,s.teamInstincts??null,s.teamFocus??null,s.classInstincts??null]):"";
+  return s?JSON.stringify([s.timelineVersion,s.seed,Math.floor(s.elapsedMs/teamBoutMs(s)),s.players,s.recruitment??null,s.staffEquipment??null,s.teamworkLevel,s.coinRemainder??0,s.cloneEnvelope??null,s.rank?.grade??null,s.groupCombatRules??1,s.raidBonus??null,s.arenaFavorites??null,s.clanSnapshot??null,s.partyWideBuffs??null,s.arenaTactics??null,s.teamInstincts??null,s.teamFocus??null,s.fightTiming??null,s.classInstincts??null]):"";
 }
 export function battlePercentage(s){
   if(!s)return 0;
-  const bout=teamBoutMs(s),planning=planningMs(s.teamFocus);
+  const bout=teamBoutMs(s),planning=planningMs(s);
   return Math.min(99,Math.floor(100*Math.max(0,s.elapsedMs%bout-planning)/(bout-planning)));
 }
 function fighter(snapshot,v,index){
