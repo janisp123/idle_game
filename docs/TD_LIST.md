@@ -8,6 +8,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 - **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. [PR #347](https://github.com/janisp123/idle_game/pull/347) tracks the single game download, raid pursuit and boss playback fixes. Check its release receipt before selecting work. [PR #345](https://github.com/janisp123/idle_game/pull/345) tracks public file revalidation. Long offline returns must still preserve exact progress and reach usable controls in under 2500 ms.
 
+- **VIGIL-UPDATES-001 — IN REVIEW · 2026-12-20.** [#348](https://github.com/janisp123/idle_game/pull/348) adds Updates beside Discord in the signed-in Arena. Keep at most ten verified releases newest first, with a prominent date and one sentence each. Mobile checks passed locally. Next, independent review, required checks and a separately verified release. **Requested by:** Owner. **Added and implemented by:** Codex.
+
 - **FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) implements stance at fighter level 5 and main class at fighter level 10. Specialization stays at 30; Fighting still unlocks roster slots, not these choices. Verify the public VPS separately from the static alpha. **Requested by:** Owner. **Implemented by:** Dot in #291.
 
 1. **VIGIL-PRESENCE-001 — IN_REVIEW.** [PR #271](https://github.com/janisp123/idle_game/pull/271) is open and not live. Show one aggregate online count under Account, deduplicated across devices; do not show names or emails. **Next:** resolve the guest-to-account save handoff found during browser testing and verify before release. **Added by:** Owner. **Implemented by:** Candidate only.

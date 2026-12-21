@@ -228,6 +228,44 @@ class AccountBrowserCheck(LiveServerTestCase):
             existing = page.evaluate("fetch('/api/save/').then(r=>r.json())")
             self.assertGreater(existing["revision"], 0)
 
+            # Start on the signed-in Arena, with the save restored.
+            arena = page.frame_locator("#game").locator("#arenaHeading")
+            expect(arena).to_be_visible()
+            trigger = page.get_by_role("button", name="Updates", exact=True)
+            dialog = page.get_by_role("dialog", name="What’s new")
+            discord = page.locator(".vigil-discord-icon")
+            expect(discord).to_have_attribute("target", "_blank")
+            expect(page.locator(".vigil-discord-icon + button")).to_have_text("Updates")
+            phone_size = page.viewport_size
+            for width in (320, phone_size["width"], 1024):
+                page.set_viewport_size({"width": width, "height": 700})
+                expect(trigger).to_be_visible()
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                self.assertTrue(trigger.evaluate("""el => {
+                    const d = el.previousElementSibling.getBoundingClientRect();
+                    const b = el.getBoundingClientRect();
+                    return b.left >= d.right && b.right <= innerWidth && b.top < d.bottom;
+                }"""))
+                trigger.click()
+                expect(dialog).to_be_visible()
+                self.assertTrue(dialog.evaluate("el => el.scrollWidth <= el.clientWidth"))
+                entries = dialog.locator("li")
+                dates = entries.locator("time").evaluate_all("els => els.map(el => el.dateTime)")
+                self.assertTrue(1 <= len(dates) <= 10)
+                self.assertEqual(len(dates), entries.count())
+                self.assertEqual(dates, sorted(dates, reverse=True))
+                close = dialog.get_by_role("button", name="Close")
+                expect(close).to_be_focused()
+                close.click()
+                expect(trigger).to_be_focused()
+                trigger.press("Enter")
+                expect(dialog).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(dialog).to_be_hidden()
+                expect(trigger).to_be_focused()
+            page.set_viewport_size(phone_size)
+            expect(arena).to_be_visible()
+
             # Hold the GET on the next visit while Playwright continues to process the page.
             held = []
             page.route("**/api/save/", lambda route: held.append(route)

@@ -25,6 +25,12 @@ Owner requested a maximum of 2.5 seconds to playable. Branch `perf/playable-star
 - Target remains OPEN. A cold guest preview took 2257 ms on emulated mobile (390 × 844, 5 Mbps down, 80 ms latency, 4× CPU slowdown, cache disabled, local response substitutions). Separate 24-hour settlement on that browser took 810 ms for a fresh party and 10974 ms for seven recruits. These are lab observations, not live guarantees. Mobile signed-in reload on a short return must reach the visible, interactive frame within 2500 ms in the existing browser journey. Do not count the loading screen or bypass save synchronization.
 - Independent source review passed after the mixed-asset fallback. Next verify required checks and production separately, then address long offline returns without skipping rewards. See the PR for exact publication state.
 
+## 2026-12-20 — VIGIL-UPDATES-001 · signed-in Arena (Codex)
+
+Owner requested a mobile-friendly Updates dialog beside Discord. [#348](https://github.com/janisp123/idle_game/pull/348) on `feat/vigil-updates` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. STARTED at `952b809`. The two entries use verified publication dates for [save restoration before combat](https://github.com/janisp123/idle_game/pull/339) and [personal raid autosave](https://github.com/janisp123/idle_game/pull/320). No changes to saves, game logic or guest controls.
+
+Local PASS with disposable accounts and Chromium. Four account header checks and the signed-in startup journey covered placement, date order, ten-entry limit, Close, Escape, focus return and continued Arena interaction. The mobile login form and touch controls also passed at 320 px. Next, review the exact candidate and verify the compatible app and game asset release separately. No live verification claimed.
+
 ## 2026-12-11 — AUDIT-P1 STARTED (dot, docs only)
 
 Owner approved a documentation-only cleanup after the automation audit. On PR #340, reconcile startup, race XP, public-name and Arena task handoffs using exact PR states, the existing signed startup receipt, and documented limits. Preserve history and separate merge from deployment. No code change, release, migration, or settings change; scope and document checks only.
