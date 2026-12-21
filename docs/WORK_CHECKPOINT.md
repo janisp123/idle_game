@@ -1,8 +1,8 @@
 # Current working checkpoint
 
-- **2026-12-21, VIGIL-STARTUP-LANTERN-001 — PENDING PR.** [#355](https://github.com/janisp123/idle_game/pull/355) on `ui/signed-in-lantern` adds a decorative progress indicator to the signed-in panel. [Local browser evidence](CHANGELOG.md). Next review the exact head and required checks. Release the account template and matching shell CSS together only after approval. No gameplay or startup logic changes.
+- **2026-12-21, VIGIL-STARTUP-LANTERN-001 — LIVE.** Release run `50749852143` reported `live_verified` for [#355](https://github.com/janisp123/idle_game/pull/355) at `0a5163906ab2301b972f477e414b727264c946ee`, including #352–#354. The follow-up Updates copy is pending separately.
 
-- **2026-12-21, Planning tactics reader baseline:** This release keeps the five-second countdown for newly started fights while accepting both save clocks. The separate activation can remove the delay only after the bridge passes protected checks and is verified live. Retain the compatible release for rollback: older builds cannot reopen the new clock format.
+- **2026-12-21, Planning tactics reader baseline:** #352 removed the countdown for new Arena, Tower and personal raid fights. Retain the compatible #351 reader for rollback. Older builds cannot reopen the new clock format.
 
 - **2026-12-21, raid release safety:** Before exposing new v2 pursuit attempts, publish and verify a release that continues to create v1 attempts and can replay and settle both saved versions. Keep that exact build as the rollback baseline for a later enablement. This source change is not proof of live publication.
 
@@ -10,7 +10,7 @@
 
 - **2026-12-20, VIGIL-PLAYABLE-2500** — [PR #346](https://github.com/janisp123/idle_game/pull/346) tracks the reviewed startup increment and release evidence. Source comparison matched the original replays and payouts. See [measurements](CHANGELOG.md) for the open long-return budget. Reuse verified steps and check the current production revision before resuming. No change to account code or save formats.
 
-- **2026-12-20, VIGIL-UPDATES-001 — IN REVIEW.** Codex prepared [#348](https://github.com/janisp123/idle_game/pull/348) on `feat/vigil-updates` from `d53e369724e8627ac1b7ce7d8a680a64a88f98bc`. Signed-in Arena and mobile dialog checks passed locally. See the [changelog](CHANGELOG.md). After independent review and required checks, use the compatible app and game asset release path and verify Updates on the signed-in site. No schema change.
+- **2026-12-21, VIGIL-UPDATES-001 — PENDING PR.** [#356](https://github.com/janisp123/idle_game/pull/356) on `docs/signed-in-update-notes` adds three notes to the [#348 dialog](https://github.com/janisp123/idle_game/pull/348). [Local evidence](CHANGELOG.md). Next verify the exact head and required checks before the signed account-app release.
 
 - **2026-12-11, VIGIL-STARTUP-LOADING-001 (LIVE):** [PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Signed-in controls stay inactive until the save is restored and the game is ready. Online combat starts after reveal; offline progress and rewards remain on the existing path. Five disposable browser journeys passed. Public health, the exact account app and game release, and startup code were independently verified at 13:03 Riga. No database migration or live timing benchmark.
 
@@ -24,6 +24,7 @@
 
 - **Production:** [The Long Vigil](https://idlegame.paegle.dev/), with guest play and verified accounts. [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not proof of the account/VPS release.
 - **Latest independently verified release (2026-12-11):** [PR #339](https://github.com/janisp123/idle_game/pull/339), game assets `ee3eb7e0064e5aed4632c34d0f5e50a96e3bda1a`, app build `bc48cc157637069282e4925078956ff456b405ff`. Recheck HTTPS `/health/`, `/health/build/` and `/lab-game/vigil-release-id.mjs` for future releases. A newer `main` commit can be docs-only or not yet deployed.
+- **Updates checklist (Owner, 2026-12-21).** Include a dated, one-sentence note for each player-visible change in the same planned release whenever practical. Keep the latest ten newest first. Show only verified live changes or changes shipping in that same bundle. Roll back bundled notes with their changes. After release, read back the production build and signed-in Updates list against what shipped. Repository-only work needs no player note, separate release or notification.
 - **Release class:** Gameplay-only assets and compatible app updates use their respective checked paths. Do not treat either as authorization for schema, access, account settings, or a new rollout. Existing account/save requirements stay in the local TD and decisions.
 
 [Current tasks](TD_LIST.md) · [Public-safe launch checklist](https://github.com/janisp123/ai-project-template-public/blob/main/docs/NEW_PROJECT_SETUP.md#choose-and-record-the-release-target) · [Previous checkpoint, historical](https://github.com/janisp123/idle_game/blob/30f2a2ac39c3892b83e782aa83d44b95bbcba991/docs/WORK_CHECKPOINT.md)

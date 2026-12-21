@@ -6,11 +6,9 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
-- **VIGIL-STARTUP-LANTERN-001 — PENDING PR · 2026-12-21.** [#355](https://github.com/janisp123/idle_game/pull/355) adds a signed-in offline-progress lantern. Await independent review, required checks and signed release verification. Requested by Owner, added by codex.
-
 - **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. [PR #347](https://github.com/janisp123/idle_game/pull/347) tracks the single game download, raid pursuit and boss playback fixes. Check its release receipt before selecting work. [PR #345](https://github.com/janisp123/idle_game/pull/345) tracks public file revalidation. Long offline returns must still preserve exact progress. The owner revised the target to 5 seconds or less to usable controls on 2026-12-21 (the task ID remains for continuity); do not delay independent gameplay releases for this target. The last comparable one-day, seven-character result (6.56 seconds) does not meet it.
 
-- **VIGIL-UPDATES-001 — IN REVIEW · 2026-12-20.** [#348](https://github.com/janisp123/idle_game/pull/348) adds Updates beside Discord in the signed-in Arena. Keep at most ten verified releases newest first, with a prominent date and one sentence each. Mobile checks passed locally. Next, independent review, required checks and a separately verified release. **Requested by:** Owner. **Added and implemented by:** Codex.
+- **VIGIL-UPDATES-001 — PENDING PR · 2026-12-21.** [#348](https://github.com/janisp123/idle_game/pull/348) added the signed-in Updates dialog. [#356](https://github.com/janisp123/idle_game/pull/356) adds the 21 December notes. Next verify review, required checks and signed release readback. See the [release checklist](WORK_CHECKPOINT.md). **Requested by:** Owner. **Added and implemented by:** Codex.
 
 - **FIGHTER-UNLOCKS-001:** [PR #291](https://github.com/janisp123/idle_game/pull/291) implements stance at fighter level 5 and main class at fighter level 10. Specialization stays at 30; Fighting still unlocks roster slots, not these choices. Verify the public VPS separately from the static alpha. **Requested by:** Owner. **Implemented by:** Dot in #291.
 
@@ -36,6 +34,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 - **VIGIL-PUBLIC-NAME-001 — MERGED.** [PR #281](https://github.com/janisp123/idle_game/pull/281) merged at `64dbc1987576bc0c7f59d259e978e08822d6c77b`. One case-insensitive unique public name per account, with a basic profanity check; reuse the claim for clan activity. The candidate passed disposable checks. No new production database or feature-verification check was performed for this documentation reconciliation. Do not select the old draft or repeat migration setup from its historical instructions. **Added by:** Owner. **Implemented by:** Dot in #281.
 
 ### Verified shipped
+
+- **VIGIL-STARTUP-LANTERN-001 — DONE (2026-12-21).** [#355](https://github.com/janisp123/idle_game/pull/355) shipped the signed-in offline-progress lantern. Release run `50749852143` reported `live_verified`. Requested by Owner, added by codex.
 
 - **VIGIL-STARTUP-LOADING-001 — DONE (2026-12-11).** [PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Signed-in loading and Retry, online combat waits for readiness, offline settlement unchanged. Synthetic browser checks and exact public app/assets verified; no live performance benchmark. **Requested by:** Owner. **Implemented by:** Dot.
 
