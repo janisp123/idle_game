@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from django.conf import settings
-from django.test import LiveServerTestCase
+from django.test import Client, LiveServerTestCase
 from playwright.sync_api import TimeoutError as BrowserTimeout, sync_playwright, expect
 
 from vigil_lab.models import PlayerSave
@@ -49,10 +49,12 @@ class SignedLoadingBudget(LiveServerTestCase):
         samples = []
         for run in range(SAMPLES):
             player = account(f"loading-budget-{run}@example.test")
-            self.client.force_login(player)
+            # Logging a different user in on the same client flushes the old session.
+            client = Client()
+            client.force_login(player)
             PlayerSave.objects.create(owner=player, revision=1, snapshot=fixture["snapshot"])
             samples.append([{"name": c.key, "value": c.value, "url": self.live_server_url}
-                            for c in self.client.cookies.values()])
+                            for c in client.cookies.values()])
         times = []
         with sync_playwright() as runtime:
             kwargs = {"headless": True}
