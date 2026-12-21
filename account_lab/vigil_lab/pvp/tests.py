@@ -1,7 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from unittest import skipUnless
 from unittest.mock import patch
 
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.db import close_old_connections, connection
 from django.test import Client, TestCase, TransactionTestCase
@@ -13,6 +15,11 @@ from . import battle, queue
 from .models import Match, QueueGate, Ticket
 
 
+# Broad account discovery must not run this optional app without its schema.
+pvp_app_required = skipUnless(apps.is_installed("vigil_lab.pvp"), "Requires the disposable PvP app")
+
+
+@pvp_app_required
 class QueueTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -126,6 +133,7 @@ class QueueTests(TestCase):
         self.assertEqual(list(PlayerSave.objects.values_list('revision', flat=True)), [1, 1, 1])
 
 
+@pvp_app_required
 class ConcurrentQueueTests(TransactionTestCase):
     def test_pairing_committed_without_claim_can_resume_on_participant_post(self):
         QueueGate.objects.get_or_create(pk=1)
