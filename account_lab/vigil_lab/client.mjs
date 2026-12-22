@@ -212,13 +212,15 @@ if (casualPvp) game.addEventListener("load", () => {
   const status = panel?.querySelector(".future-status");
   const description = panel?.querySelector("p");
   if (!status || !description) return;
-  status.textContent = "Casual";
+  status.textContent = "Ranked Arena";
   const link = description.ownerDocument.createElement("a");
   link.href = casualPvp.href;
   link.target = "_blank";
   link.rel = "noopener";
-  link.textContent = "Play casual PvP (opens in a new tab)";
-  description.replaceChildren(link, " · Uses your latest synced party.");
+  link.textContent = "Open rankings and attack";
+  link.className = "ranked-arena-link";
+  link.setAttribute("aria-label", "Open rankings and attack (opens in a new tab)");
+  description.replaceChildren(link, " · Challenge any saved party, even offline. Uses your latest sync.");
 });
 
 game.addEventListener("vigil:raid-started", () => {

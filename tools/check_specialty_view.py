@@ -36,14 +36,18 @@ def verify(browser, revision, width, theme):
     count = page.evaluate("""async revision=>{
       const {createGroupEditor}=await import("./battle-group-editor.mjs");
       const {GROUP_CLASSES}=await import("./battle-group-classes.mjs");
-      const {initialBattleGroup,selectGroupClass}=await import("./battle-group.mjs");
+      const {initialBattleGroup,initialRecruitGroup,selectGroupClass,normalizeRecruitChoices}=await import("./battle-group.mjs");
       const {specialtySkills}=await import("./specialty-skills.mjs");
       const $=id=>document.getElementById(id);
       const check=(pass,label)=>{if(!pass)throw Error(label)};
       $("arenaFighterDialog").showModal();
       $("characterClassOptions").hidden=false;
       let group,changes=0,opened=0;
-      const editor=createGroupEditor(()=>changes++);
+      const editor=createGroupEditor((id,c)=>{
+        changes++;
+        group=normalizeRecruitChoices(selectGroupClass(group,id,c.race,c.mainClass,c.id));
+        editor.render(group);
+      });
       function show(c,level){
         group=selectGroupClass(initialBattleGroup(),"member1",c.race,c.mainClass,c.id);
         if(level!==null)group.member1.recruitment={active:true,level,xp:0};
@@ -90,6 +94,33 @@ def verify(browser, revision, width, theme):
         show(GROUP_CLASSES.oathkeeper,null);
         document.querySelector("[data-class-info=oathkeeper]").click();
         check(states()==="Unlocked|Locked|Locked","no recruitment level");
+        $("classInfoClose").click();
+        const choice=id=>document.querySelector("[data-choice="+id+"]");
+        group=initialRecruitGroup();
+        group.member1.recruitment.level=42;
+        editor.render(group);
+        check(choice("grimwarden").textContent.includes("Lv 1"),"untrained preview");
+        document.querySelector("[data-class-info=grimwarden]").click();
+        check(states()==="Next unlock|Locked|Locked","new path does not inherit abilities");
+        $("classInfoClose").click();
+        choice("Wizard").click();
+        check(!changes,"browsing another main is still a draft");
+        choice("beastcaller").click();
+        check(group.member1.recruitment.level===1&&choice("beastcaller").getAttribute("aria-pressed")==="true","level 1 intent");
+        check($("classChoiceStatus").textContent.includes("New paths start at Lv 1"),"path hint");
+        check(!$("arenaFighterDialog").querySelector("button[data-choice]:disabled"),"earlier choices remain accessible");
+        for(const target of document.querySelectorAll("button[data-choice]")){
+          const box=target.getBoundingClientRect();
+          check(box.width>=44&&box.height>=44,"class tap target");
+        }
+        check($("arenaFighterDialog").scrollWidth<=$("arenaFighterDialog").clientWidth+1,"path picker width");
+        choice("Knight").click();
+        check(choice("oathkeeper").textContent.includes("Lv 42"),"stored path label");
+        document.querySelector("[data-class-info=oathkeeper]").click();
+        check(states()==="Unlocked|Unlocked|Next unlock","stored path preview");
+        $("classInfoClose").click();
+        choice("oathkeeper").click();
+        check(group.member1.recruitment.level===42,"return through picker");
       }
       return opened;
     }""", revision)

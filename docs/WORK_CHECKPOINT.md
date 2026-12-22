@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **VIGIL-RANKED-001 / VIGIL-CLASS-PATHS-001 / VIGIL-SPECIALTIES-001 · ACTIVATION CANDIDATE.** [#371](https://github.com/janisp123/idle_game/pull/371) merged at 924c5a90. Confirm the signed compatibility release before activation. Keep it as rollback. [Decisions, checks and class rules](mechanics/RANKED_ARENA.md). The live release receipt must match both new build IDs.
+
 - **VIGIL-SPECIALTIES-001 / VIGIL-RANKED-001 · COMPATIBILITY.** [#370](https://github.com/janisp123/idle_game/pull/370) merged at 9212c9c5. The public marker was not confirmed. This candidate replaces it with the matching [decision reader](mechanics/SPECIALTIES.md) and server-owned rating preservation. Keep writing old bouts until this exact app and static pair is live. Retain the verified pair for rollback after activation. Owner requested a ranked list of offline saved opponents instead of a live queue. No new challenges or rating writes enabled yet.
 
 - **VIGIL-SPECIALTIES-001 · READER.** [Simulation evidence and release order](mechanics/SPECIALTIES.md). Verify the compatible reader before selecting revision 2 in new Arena fights. Keep the existing casual PvP ticket, Tower, raids and prior results. Once new sessions exist, retain this reader as the rollback floor.

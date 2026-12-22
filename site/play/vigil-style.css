@@ -119,3 +119,5 @@
 #classSkillPath [data-state="Unlocked"] b {background:#eddaa9;color:#2c2115;border-color:#fff0c2}
 #classSkillPath [data-state="Next unlock"] :is(b,small) {color:#ffd37a;border-color:currentColor}
 #classSkillPath [data-state="Locked"] b {border-style:dashed}
+
+#pvpPanel .ranked-arena-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:inherit;text-underline-offset:.2em}

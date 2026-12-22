@@ -110,3 +110,54 @@ class PvpBrowserTest(LiveServerTestCase):
         self.assertEqual(Match.objects.count(),3)
         self.assertEqual([x.snapshot for x in PlayerSave.objects.order_by("owner_id")],[fixture,fixture])
         self.assertEqual(list(PlayerSave.objects.values_list("revision",flat=True)),[1,1])
+
+
+class RankedBrowserTest(LiveServerTestCase):
+    def test_attack_offline_party_and_read_updated_mobile_board(self):
+        from django.test import override_settings
+        from vigil_lab.models import PublicPlayerName
+        from . import ranked
+
+        QueueGate.objects.get_or_create(pk=1)
+        fixture = battle.invoke("fixture")
+        for name in ("Stone", "Leaf"):
+            user = account(name.lower()+"@example.test")
+            PublicPlayerName.objects.create(account=user, display_name=name, canonical_name=name.lower())
+            PlayerSave.objects.create(owner=user, revision=1, snapshot=fixture)
+        # Only Leaf has a session. Use the same bounded worker in lab mode.
+        self.client.force_login(user)
+        cookie = self.client.cookies[settings.SESSION_COOKIE_NAME]
+        invoke = battle.invoke
+        def local(operation, **fields):
+            self.assertEqual(operation, "ranked")
+            with override_settings(VIGIL_PUBLIC_PVP=False):
+                return invoke(operation, **fields)
+        with override_settings(VIGIL_PUBLIC_PVP=True), patch.object(battle, "invoke", side_effect=local), sync_playwright() as pw:
+            path = os.environ.get("CHROME_BIN")
+            browser = pw.chromium.launch(**({"executable_path": path, "args": ["--no-sandbox"]} if path else {}))
+            try:
+                ctx = browser.new_context(viewport={"width": 320, "height": 700})
+                ctx.add_cookies([{"name": cookie.key, "value": cookie.value, "url": self.live_server_url}])
+                page = ctx.new_page()
+                page.goto(self.live_server_url+"/pvp/")
+                action = page.get_by_role("button", name="Attack Stone")
+                expect(action).to_be_visible()
+                self.assertGreaterEqual(action.bounding_box()["height"], 44)
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                action.click()
+                expect(page.locator("#arena")).to_be_visible(timeout=15000)
+                expect(page.locator("#arena g").first).to_be_attached()
+                if page.locator("#skip").is_visible():
+                    page.locator("#skip").click()
+                expect(page.locator("#outcome")).to_have_text(re.compile("^(Victory|Defeat|Draw)$"))
+                expect(page.locator("#unavailable")).to_be_hidden()
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                page.locator("#back-rankings").click()
+                expect(action).to_be_visible()
+                displayed = page.locator("#points").inner_text()
+            finally:
+                browser.close()
+        scores = ranked.board(user.pk)["players"]
+        self.assertEqual(sum(row["points"] for row in scores), 2000)
+        self.assertEqual(displayed, str(next(p["points"] for p in scores if p["self"])))
+        self.assertEqual(Match.objects.count(), 1)

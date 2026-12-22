@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 22 December 2026 · Work · VIGIL-RANKED-001, VIGIL-CLASS-PATHS-001, VIGIL-SPECIALTIES-001
+
+Replace public queue entry with [ranked attacks on saved teams](mechanics/RANKED_ARENA.md). Share matching equipment by fighter, remember trained paths and start fresh paths at 1. Enable the [level 40 and 50 skills](mechanics/SPECIALTIES.md) and skill-aware decisions for new Arena matches. No new schema or currency. Local settlement, compatibility and browser checks passed. Verify the preceding app and assets before release.
+
 ## 22 December 2026 · Work · VIGIL-SPECIALTIES-001 and VIGIL-RANKED-001
 
 Prepare [smart Arena decisions](mechanics/SPECIALTIES.md) and support private, server-owned points across full client save replacements. No active writer, balance award, schema, permission or app switch changes. Baseline 9212c9c5. Local build check and 19 focused Node tests passed. Two Django tests passed for forged values, old tabs, unchanged visible saves and conflict detection. Deploy and verify this reader before its first use.

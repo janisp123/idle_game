@@ -4,6 +4,8 @@ The public [landing page](../../site/index.html) links to [Play Now](../../site/
 
 ## Current implementation
 
+[Ranked challenges, Arena points and shared equipment](RANKED_ARENA.md)
+
 | System | Primary source | Evidence |
 | --- | --- | --- |
 | Public manager, saves and frozen offline settlement | [arena-manager](../../site/play/arena-manager.mjs), [manager lanes](../../site/play/manager-lanes.mjs), [engine](../../site/play/engine.mjs) | [Manager integration](../../tools/test_manager_integration.mjs), [arena-only contract](../../tools/test_arena_only.mjs), [stabilization audit](STABILIZATION_AUDIT_20261128.md) |

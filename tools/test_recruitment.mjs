@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newArenaManager,enterArena,readArenaManager,chooseArenaClass,chooseArenaStance} from "../site/play/arena-manager.mjs";
-import {GROUP_IDS,activeGroupIds,initialRecruitGroup,syncRecruitment,mainClassUnlocked,specializationUnlocked,basicRace,raceSelection,normalizeRecruitChoices,selectGroupClass,selectGroupStance,stanceUnlocked,groupSnapshots,awardGroupPractice,activateGroupPractice,previewGroupUpgrade,maxRecruitment} from "../site/play/battle-group.mjs";
+import {GROUP_IDS,activeGroupIds,initialRecruitGroup,syncRecruitment,mainClassUnlocked,specializationUnlocked,basicRace,raceSelection,normalizeRecruitChoices,selectGroupClass,selectGroupStance,stanceUnlocked,groupSnapshots,awardGroupPractice,activateGroupPractice,previewGroupUpgrade,maxRecruitment,pathLevel,pathChoicesUnlocked,validBattleGroup,upgradeBattleGroup,migrateGroupAttributes} from "../site/play/battle-group.mjs";
 import {startGroupSession,groupCombatAtTime,settleGroupSession,GROUP_BOUT_MS} from "../site/play/battle-group-timeline.mjs";
 import {tacticRequiredXP} from "../site/play/manager-tactics.mjs";
 import {buildBattlePreview,arenaRosterSlots} from "../site/play/arena-presentation.mjs";
@@ -15,7 +15,7 @@ test("recruit thresholds, permanent availability, matching enemy counts and no l
  }
  const fresh=initialRecruitGroup();assert.throws(()=>selectGroupClass(fresh,"member2","human","Warrior","blademaster"));assert.equal(previewGroupUpgrade(fresh,10000000,1).member,"member1");
 });
-test("character specialization gate remains unlocked on switching, max benchmark unchanged",()=>{
+test("main and specialization promotions keep level, switching to a new main starts at one",()=>{
  let g=initialRecruitGroup();assert.throws(()=>selectGroupClass(g,"member1","human","Knight","grimwarden"));
  g=selectGroupClass(g,"member1","orc","Raider","ragebreaker");assert.equal(g.member1.recruitment.level,1);
  assert.throws(()=>selectGroupClass(g,"member1","orc","Monk","ironfist"));
@@ -28,7 +28,10 @@ test("character specialization gate remains unlocked on switching, max benchmark
  g=selectGroupClass(g,"member1","human","Warrior","blademaster");assert.throws(()=>selectGroupClass(g,"member1","human","Knight","grimwarden"));
  const prior=groupCombatAtTime(startGroupSession(g,shared,1,123,{rules:10}));assert.equal(prior.enemies[0].recruitLevel,10);assert.ok(prior.enemies[0].novice);
  g.member1.recruitment={active:true,level:29,xp:tacticRequiredXP(29)};g=activateGroupPractice(g);assert.ok(specializationUnlocked(g.member1));
- g=selectGroupClass(g,"member1","human","Knight","grimwarden");assert.equal(g.member1.recruitment.level,30);assert.equal(g.member1.classes.grimwarden.mastery.level,1);
+ const alternate=selectGroupClass(g,"member1","human","Knight","grimwarden");
+ assert.equal(alternate.member1.recruitment.level,1);assert.equal(alternate.member1.classes.grimwarden.mastery.level,1);
+ assert.ok(groupSnapshots(alternate,shared,10).member1.novice);
+ g=selectGroupClass(g,"member1","human","Warrior","linebreaker");assert.equal(g.member1.recruitment.level,30);assert.equal(g.member1.classes.linebreaker.mastery.level,1);
  assert.equal(groupSnapshots(g,shared,10).member1.novice,undefined);assert.equal(activeGroupIds(maxRecruitment(g)).length,7);
 });
 test("public new recruit save roundtrip and historical full-roster save retained",()=>{
@@ -41,6 +44,7 @@ test("public new recruit save roundtrip and historical full-roster save retained
 test("race stage normalizes old selections without deleting progress; frozen legacy opponents retain old rule",()=>{
  let g=initialRecruitGroup();const old=structuredClone(g.member1.classes.oathkeeper);
  g.member1.recruitment.level=10;g=selectGroupClass(g,"member1","human","Warrior","blademaster");g.member1.recruitment.level=9;
+ delete g.member1.pathTraining; // Pre-path saves have no remembered intent.
  const retained=structuredClone(g.member1.classes.blademaster);g=normalizeRecruitChoices(g);
  assert.equal(g.member1.selected,basicRace("human").id);assert.deepEqual(g.member1.classes.oathkeeper,old);assert.deepEqual(g.member1.classes.blademaster,retained);
  const s=startGroupSession(g,shared,1,123,{rules:10});const r=groupCombatAtTime(s);assert.equal(r.enemies[0].recruitLevel,9);assert.equal(r.enemies[0].classId,basicRace(r.enemies[0].race).id);
@@ -198,8 +202,131 @@ test("finishing a frozen bout after a race change credits the race that fought",
  assert.ok(trained.member1.raceProgress.human.xp>0);
  assert.ok(trained.member1.classes.blademaster.mastery.xp>0);
  assert.equal(trained.member1.classes.ragebreaker.mastery.xp,0);
+ const legacy=structuredClone(g);
+ delete legacy.member1.raceProgress;delete legacy.member1.raceProgressAnchor;delete legacy.member1.pathTraining;
+ const recovered=awardGroupPractice(legacy,snapshot,ms);
+ const returning=selectGroupClass(recovered,"member1","human","Warrior","blademaster");
+ assert.ok(validBattleGroup(returning));
+ assert.deepEqual(returning.member1.recruitment,{active:true,level:1,xp:2400});
  assert.equal(raceSelection(trained.member1,"human").id,"blademaster");
  const back=selectGroupClass(trained,"member1","human","Warrior","blademaster");
  assert.equal(back.member1.recruitment.xp,trained.member1.raceProgress.human.xp);
  assert.equal(raceSelection(back.member1,"orc").id,"ragebreaker");
+});
+
+const pick=(group,id)=>{
+ const c=GROUP_CLASSES[id];
+ return selectGroupClass(group,"member1",c.race,c.mainClass,id);
+};
+const onlyFirst=ms=>Object.fromEntries(GROUP_IDS.map(id=>[id,id==="member1"?ms:0]));
+test("default choices count, inactive main paths keep earned XP, locked skills stay locked",()=>{
+ let g=initialRecruitGroup();
+ g.member1.recruitment={active:true,level:10,xp:17};
+ g=pick(g,"oathkeeper");
+ assert.equal(pathLevel(g.member1,"blademaster"),1);
+ g=pick(g,"blademaster");
+ assert.deepEqual(g.member1.recruitment,{active:true,level:1,xp:0});
+ assert.equal(normalizeRecruitChoices(g).member1.selected,"blademaster");
+ assert.equal(pathChoicesUnlocked(g.member1,10),true);
+ assert.equal(pathChoicesUnlocked(g.member1,30),false);
+ assert.throws(()=>pick(g,"linebreaker"),/locked/);
+ assert.equal(mainClassSkill({...groupSnapshots(g,shared,10).member1,groupCombatRules:10}),null);
+ g.member1.recruitment={active:true,level:9,xp:tacticRequiredXP(9)};
+ g=activateGroupPractice(g);
+ assert.equal(mainClassSkill({...groupSnapshots(g,shared,10).member1,groupCombatRules:10}),MAIN_CLASS_SKILLS.Warrior);
+ g=pick(g,"oathkeeper");
+ assert.deepEqual(g.member1.recruitment,{active:true,level:10,xp:17});
+ assert.equal(pathLevel(g.member1,"blademaster"),10);
+ g.member1.recruitment={active:true,level:30,xp:56};
+ g=pick(g,"oathkeeper");
+ assert.equal(pick(g,"grimwarden").member1.recruitment.level,1);
+});
+test("legacy path and frozen bout survive several class and race changes through a real manager save",()=>{
+ const s=enterArena(newArenaManager(now,true),now,rand,now).state;
+ const m=s.battleGroup.member1;
+ m.recruitment={active:true,level:42,xp:23};m.classes.oathkeeper.mastery.level=12;
+ const frozen=groupSnapshots(s.battleGroup,shared,10),before=JSON.stringify(frozen);
+ const other=chooseArenaClass(s,"member1","human","Knight","grimwarden",now,rand).state;
+ const saved=readArenaManager(JSON.stringify(other));
+ assert.ok(saved);
+ let g=normalizeRecruitChoices(saved.battleGroup);
+ assert.equal(g.member1.selected,"grimwarden");
+ assert.equal(pathLevel(g.member1,"oathkeeper"),42);
+ assert.equal(pathChoicesUnlocked(g.member1,30),true);
+ assert.deepEqual(g.member1.recruitment,{active:true,level:1,xp:0});
+ const stale=structuredClone(saved);
+ stale.battleGroup.member1.selected=stale.battleGroup.member1.raceProgressAnchor="oathkeeper";
+ assert.deepEqual(readArenaManager(JSON.stringify(stale)).battleGroup,g);
+ g=pick(g,"ragebreaker");
+ const staleRace=structuredClone(g);
+ staleRace.member1.raceProgress.human.selected="oathkeeper";
+ assert.deepEqual(migrateGroupAttributes(staleRace),g);
+ g=awardGroupPractice(g,frozen,onlyFirst(100));
+ assert.equal(JSON.stringify(frozen),before);
+ assert.equal(g.member1.recruitment.xp,0);
+ assert.equal(g.member1.raceProgress.human.xp,0);
+ assert.equal(g.member1.classes.grimwarden.mastery.xp,0);
+ assert.ok(g.member1.classes.oathkeeper.mastery.xp>0);
+ assert.equal(raceSelection(g.member1,"human").id,"grimwarden");
+ g=pick(g,"grimwarden");
+ assert.equal(g.member1.recruitment.xp,0);
+ g=pick(g,"oathkeeper");
+ assert.deepEqual(g.member1.recruitment,{active:true,level:42,xp:2423});
+ assert.equal(g.member1.classes.oathkeeper.mastery.level,12);
+ const trained=awardGroupPractice(pick(g,"grimwarden"),frozen,onlyFirst(1));
+ assert.equal(trained.member1.recruitment.xp,0);
+ assert.equal(pick(trained,"oathkeeper").member1.recruitment.xp,2447);
+ const broken=structuredClone(g);
+ broken.member1.pathTraining.grimwarden.xp=-1;
+ assert.equal(validBattleGroup(broken),false);
+});
+test("a selected specialist can train from one to fifty without losing the choice or receiving its kit early",()=>{
+ let g=initialRecruitGroup();
+ g.member1.recruitment.level=50;
+ g=pick(g,"beastcaller");
+ assert.equal(g.member1.recruitment.level,1);
+ for(let level=1;level<=50;level++){
+  g=normalizeRecruitChoices(g);
+  const a={...groupSnapshots(g,shared,10).member1,groupCombatRules:10};
+  assert.equal(a.classId,"beastcaller");assert.equal(a.recruitLevel,level);
+  assert.equal(mainClassSkill(a),level>=10&&level<30?MAIN_CLASS_SKILLS.Wizard:null);
+  assert.equal(Boolean(pilotKit(a)),level>=30);
+  if(level<50){
+   g=awardGroupPractice(g,{member1:a},onlyFirst(tacticRequiredXP(level)));
+   g=activateGroupPractice(g);
+  }
+ }
+ assert.equal(pick(g,"oathkeeper").member1.recruitment.level,50);
+});
+test("automatic smith reuses the fighter's best matching kit across paths and races without buying twice",()=>{
+ const fresh=initialRecruitGroup();
+ fresh.member1.recruitment.level=45;
+ const paid=upgradeBattleGroup(fresh,10000,1);
+ assert.ok(paid.spent>0);
+ const gear=paid.group.member1.classes.oathkeeper.equipment;
+ assert.equal(Object.keys(gear).length,5);
+ for(const id of ["grimwarden","grovewarden"]){
+  const next=pick(paid.group,id);
+  assert.deepEqual(next.member1.classes[id].equipment,gear);
+  assert.deepEqual(groupSnapshots(next,shared,10).member1.trainingKit.equipment,gear);
+  assert.equal(upgradeBattleGroup(next,10000,1).spent,0);
+ }
+ const plate=pick(paid.group,"blademaster");
+ const bill=upgradeBattleGroup(plate,10000,1);
+ assert.ok(bill.spent>0&&bill.upgrades.every(x=>x.itemId==="greatsword"));
+ const staff=pick(paid.group,"flameweaver");
+ assert.deepEqual(Object.keys(staff.member1.classes.flameweaver.equipment),["staff"]);
+ const two=syncRecruitment(paid.group,5);
+ assert.equal(Object.keys(two.member2.classes[two.member2.selected].equipment).length,1);
+ assert.equal(upgradeBattleGroup(two,10000,1).spent,paid.spent);
+ // An old save has different best pieces in two separate class kits.
+ const old=pick(paid.group,"grimwarden");
+ delete old.member1.pathTraining;old.member1.recruitment.level=45;
+ const active=old.member1.classes.grimwarden.equipment;
+ active.sword_shield={grade:2,quality:"common"};delete active["head:plate"];
+ const merged=migrateGroupAttributes(old);
+ assert.equal(merged.member1.classes.grimwarden.equipment.sword_shield.grade,2);
+ assert.deepEqual(merged.member1.classes.grimwarden.equipment["head:plate"],gear["head:plate"]);
+ assert.equal(pick(merged,"oathkeeper").member1.classes.oathkeeper.equipment.sword_shield.grade,2);
+ assert.equal(active["head:plate"],undefined);
 });
