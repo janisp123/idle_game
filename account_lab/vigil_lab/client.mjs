@@ -170,6 +170,7 @@ async function request(method, body, surviveClose = false) {
     options.body = JSON.stringify(body);
     if (surviveClose && new TextEncoder().encode(options.body).byteLength <= 60 * 1024) options.keepalive = true;
   }
+  options.headers = {...options.headers, "X-Vigil-Class-Paths": "1"};
   const response = await fetch("/api/save/", options);
   if (response.status === 401 || response.status === 403 || response.status === 409) {
     frozen = true;

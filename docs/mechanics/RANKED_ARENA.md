@@ -12,7 +12,9 @@ Both players start at 1,000. The winner takes round(32 / (1 + 10^((winner points
 
 Server combat uses the last synced snapshots. The challenge does not create a queue ticket or require either account to keep a tab open. Store the result and both score stamps in one transaction. Score changes do not advance either player's visible save revision. Normal sync excludes private fields and preserves the authoritative stamp on replacement. The list exposes names, scores, ranks and the viewer's own row. Game saves are still client-synced in this alpha. This is not a competitive anti-cheat system.
 
-Deploy and verify both identifiers for the compatibility release [#371](https://github.com/janisp123/idle_game/pull/371) first. Use that build as the rollback floor for new matches and private points. Preserve the existing schema, cleanup worker, earlier results and frozen fights. Never restore an older player database for a code rollback.
+Deploy and verify both identifiers for the compatibility release [#373](https://github.com/janisp123/idle_game/pull/373) first. Use that build as the rollback floor for new matches and private points. Preserve the existing schema, cleanup worker, earlier results and frozen fights. Never restore an older player database for a code rollback.
+
+The prior #371 reader could silently select the wrong class on a new level 1 path. This was reproduced using the actual earlier code. A round trip from the new game through #373 and back kept the level 50 class banked, applied 240 XP to the new class and charged zero for matching gear. The account client marks support for class training. Incompatible tabs receive a conflict before they can read or replace a converted save. This compatibility check supplements the normal revision check.
 
 ## Character choices
 
@@ -20,4 +22,4 @@ First promotions at 10 and 30 keep progress. Switching to an untrained path star
 
 ## Checks
 
-Local tests passed for 179 Node cases including class progression, old saves, shared gear, automatic decisions, replay and ranked settlement. The build reproduces with `node tools/play-build/build.mjs --check`. The specialist browser test covers 186 previews at two phone widths. Django tests cover server-owned points, stale tabs, privacy, attacker and defender outcomes, retries and a real mobile browser battle against an offline account. The pilot also exercises the public route. Protected checks and both live build identifiers are recorded on GitHub separately.
+Local tests passed for 180 Node cases including class progression, old saves, shared gear, automatic decisions, replay and ranked settlement. The build reproduces with `node tools/play-build/build.mjs --check`. The specialist browser test covers 186 previews at two phone widths. Nine Django and browser checks cover server-owned points, stale tabs, privacy, attacker and defender outcomes, retries and a real mobile browser battle against an offline account. The pilot also exercises the public route. Protected checks and both live build identifiers are recorded on GitHub separately.

@@ -35,3 +35,20 @@ class ArenaPointsTests(TestCase):
         for value in (None, {}, True, 9000, "1/9000", "é", "a" * 1000, stamp(2, 9000), stamp(1, -1)):
             self.assertEqual(points_for(1, value), START)
         self.assertEqual(points_for(1, stamp(1, 0)), 0)
+
+    def test_pre_path_tab_cannot_load_or_overwrite_new_training(self):
+        player = account("class-path@example.test")
+        self.client.force_login(player)
+        state = self.client.get("/api/save/").json()
+        current = {"HTTP_X_VIGIL_CLASS_PATHS": "1"}
+        snapshot = dict(arenaOnly=True, managerVersion=5, settledAtMs=1234567, managerClock=None,
+                        coins=91, battleGroup={"member1": {"pathTraining": {"grimwarden": {"stage": 30}}}})
+        data = {**state, "snapshot": snapshot}
+        self.assertEqual(self.client.put("/api/save/", data, content_type="application/json").status_code, 409)
+        self.assertEqual(self.client.put("/api/save/", data, content_type="application/json", **current).status_code, 200)
+        self.assertEqual(self.client.get("/api/save/").status_code, 409)
+        active = self.client.get("/api/save/", **current).json()
+        self.assertEqual(active["snapshot"], snapshot)
+        old = {**active, "snapshot": {**snapshot, "battleGroup": {}, "coins": 0}}
+        self.assertEqual(self.client.put("/api/save/", old, content_type="application/json").status_code, 409)
+        self.assertEqual(self.client.get("/api/save/", **current).json(), active)

@@ -6,7 +6,7 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
-- **VIGIL-RANKED-001 / VIGIL-CLASS-PATHS-001 / VIGIL-SPECIALTIES-001 · Candidate** — [Ranked challenges, training and shared equipment](mechanics/RANKED_ARENA.md) plus [specialist skills](mechanics/SPECIALTIES.md). Verify #371 first, then both build identifiers for activation. Monitor draws at levels 40 and 50.
+- **VIGIL-RANKED-001 / VIGIL-CLASS-PATHS-001 / VIGIL-SPECIALTIES-001 · Candidate** — [Ranked challenges, training and shared equipment](mechanics/RANKED_ARENA.md) plus [specialist skills](mechanics/SPECIALTIES.md). Keep the path-aware #373 rollback pair and verify both activation identifiers. Monitor draws at levels 40 and 50.
 
 - **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. [PR #347](https://github.com/janisp123/idle_game/pull/347) tracks the single game download, raid pursuit and boss playback fixes. Check its release receipt before selecting work. [PR #345](https://github.com/janisp123/idle_game/pull/345) tracks public file revalidation. Long offline returns must still preserve exact progress. The owner revised the target to 5 seconds or less to usable controls on 2026-12-21 (the task ID remains for continuity); do not delay independent gameplay releases for this target. The last comparable one-day, seven-character result (6.56 seconds) does not meet it.
 
