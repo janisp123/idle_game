@@ -1,3 +1,4 @@
+import {companionName} from "./specialty-skills.mjs";
 import {arenaDisplayIndex} from "./arena-display.mjs";
 import {planningMs} from "./team-focus.mjs";
 // Read-only adapter. Real frozen team timeline remains the sole combat authority.
@@ -35,7 +36,10 @@ export function buildBattlePreview(session){
   if(group)for(const [side,team] of [["player",players],["enemy",enemies]])for(const f of team){
     const id=side+":"+(f.number-1);
     names[id]=(side==="player"?"Your fighter ":"Enemy fighter ")+f.number+(f.className?" ("+f.className+")":"");
-    formation.push({id,side,role:f.role});
+    const snap=side==="player"?Object.values(session.players)[f.number-1]:r.enemies[f.number-1];
+    const companion=companionName(snap,session.classKitRevision);
+    if(companion)names[id]+=" + "+companion;
+    formation.push({id,side,role:f.role,...(companion?{companion}:{})});
   }
   return {key:battlePreviewKey(session),group,bout:r.bout,environment:{id:r.terrain.id,name:r.terrain.name},players,enemies,
     ...(group?{enemySnapshots:r.enemies,board:{events:r.events,arenaMap:r.arenaMap,formation,names,

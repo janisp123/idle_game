@@ -1,3 +1,4 @@
+import {specialtyStrike,landedSpecialty} from "./specialty-skills.mjs";
 import { dodgeChance } from "./armour.mjs?v=bal-002";
 import {COUNTERS,tacticalActor,isArrow,intactTank} from "./group-counter-rules.mjs";
 import {kitStrikeModifiers,kitStatus,kitControlAllowed,kitControlDuration,kitPactHeal,wakeOnDamage,partyBuffPower,partyGuardPower} from "./class-effects.mjs";
@@ -121,6 +122,7 @@ export function vitals(target) {
 export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,speedRoll,record,interruptApproach,onBleed=()=>{},explainStrikes=false}){
   const attack = actor.counter && actor.shield.hp > 0 ? BASH : active;
   const kit=kitStrikeModifiers(actor,target,attack,distance);
+  if(actor.classKitRevision===2)specialtyStrike(kit,actor,target,attack,distance);
   const counter = actor.counter;
   actor.counter = false;
   const constriction = Math.max(0, (attack.clearance ?? 0) - (terrain.clearance ?? 2));
@@ -152,6 +154,7 @@ export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,spe
     record(target,actor,"dodge",{move:attack.move});
     return;
   }
+  const companion=actor.classKitRevision===2?landedSpecialty(kit,actor):null;
   const guardRoll = roll();
   const tactical=tacticalActor(actor)&&tacticalActor(target),arrow=tactical&&isArrow(attack),shielded=tactical&&intactTank(target);
   // A shield catches arrows, not spells. A broken/open guard loses its advantage.
@@ -227,7 +230,7 @@ export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,spe
     target.recovery=Math.max(target.recovery,TACTICS.reachInterruptTurns);
   }
   record(actor, target, block ? "block" : parry ? "parry" : vital ? "finisher" : "hit",
-    { damage, move: attack.move, broken, defenseSkill: block ? "shield_block" : parry ? "blade_guard" : null,...(strike?{strike}:{}) });
+    { damage, move: attack.move, broken,...(companion?{companion}:{}), defenseSkill: block ? "shield_block" : parry ? "blade_guard" : null,...(strike?{strike}:{}) });
   if(!block&&!parry&&attack.type!=="magic"&&!attack.ranged){
     const healing=kitPactHeal(actor,damage,actor.kitRound??1);
     if(healing)record(actor,actor,"heal",{healing,fromDamage:damage,source:"blood_pact"});

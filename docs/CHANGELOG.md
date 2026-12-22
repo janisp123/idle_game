@@ -1,8 +1,10 @@
 # Changelog and task handoffs
 
-## 22 December 2026 · VIGIL-SPECIALTIES-001 · Work · STARTED
+## 22 December 2026 · VIGIL-SPECIALTIES-001 · Work · Arena reader
 
-Branch `work/arena-specialties`. Keep every existing level 30 specialization and add a single skill at character levels 40 and 50 with mobile previews. Baseline #369. The roster has 31 paths and a separate mastery scale. Preserve frozen results and original level 30 skills. Next verify actual effects, replay compatibility and settlement cost with mirrored teams before admitting new bouts.
+The [level 40 and 50 path](mechanics/SPECIALTIES.md) adds two specialization skills to each of the 31 existing paths. The current level 30 kit stays intact. [Compatibility checks](../tools/test_arena_kit_revision.mjs) preserve existing sessions and the casual matchmaking rules. The reader accepts revision 2. New Arena fights and the class guide remain on the existing rules until this build is live and rollback is verified. Next activate only new Arena encounters and add the player-facing Updates entry.
+
+Local checks covered both skills on every class, 10,000 fights per revision and 186 guide previews. The class tests previously expected an older map layout at the end of a bout. The updated checks distinguish that layout from both the current one and the incoming version.
 
 ## 2026-12-22 — VIGIL-COIN-HISTORY · Work · candidate on b5406964
 

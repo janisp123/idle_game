@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {GROUP_IDS,initialBattleGroup,selectGroupClass} from "../site/play/battle-group.mjs";
 import {GROUP_CLASSES} from "../site/play/battle-group-classes.mjs";
 import {startGroupSession,validGroupSession} from "../site/play/battle-group-timeline.mjs";
-import {pilotKit} from "../site/play/class-kits.mjs";
+import {pilotKit,NEW_ARENA_CLASS_KIT} from "../site/play/class-kits.mjs";
 
 const actor=(classId,revision)=>({classId,classLevel:50,groupCombatRules:10,classKitRevision:revision});
 const shared={difficulty:0,str:1,dex:1,end:1,skill:10};
@@ -112,13 +112,17 @@ test("a tree between Linebreaker and a two-tile target prevents a sweep",()=>{
 test("live bridge keeps a marked fight and old reader rejects it without changing legacy",async()=>{
  const app=await import("../site/play/arena-manager.mjs");
  const now=1800000000000;
- const first=app.newArenaManager(now,true),{classKitRevision,...frozen}=first.combatSession;
+ const first=app.newArenaManager(now,true),{classKitRevision,arenaLayoutRevision,...frozen}=first.combatSession;
  const legacy={...first,combatSession:{...frozen,arenaTactics:4}};
  const next={...legacy,combatSession:{...legacy.combatSession,classKitRevision:1,arenaTactics:12}};
  const saved=app.readArenaManager(JSON.stringify(next));
  assert.ok(saved);
- const settled=app.settleArenaLive(saved,now+10001,()=>.5).state.combatSession;
- assert.equal(settled.classKitRevision,1);assert.equal(settled.arenaTactics,12);
+ const part=app.settleArenaLive(saved,now+9999,()=>.5).state;
+ assert.equal(part.combatSession.classKitRevision,1);assert.equal(part.combatSession.arenaTactics,12);
+ const settled=app.settleArenaLive(part,now+10001,()=>.5).state.combatSession;
+ assert.equal(settled.classKitRevision,NEW_ARENA_CLASS_KIT);
+ assert.equal(settled.arenaLayoutRevision,1);
+ assert.equal(settled.arenaTactics,NEW_ARENA_CLASS_KIT===2?14:13);
  if(process.env.VIGIL_PREVIOUS_ASSETS){
   const base=process.env.VIGIL_PREVIOUS_ASSETS+"/site/play/";
   const prior=await import(base+"arena-manager.mjs"),timeline=await import(base+"battle-group-timeline.mjs");
@@ -152,7 +156,8 @@ test("activation keeps the current fight, marks the next, and is readable by the
  const app=await import("../site/play/arena-manager.mjs");
  const {buildBattlePreview}=await import("../site/play/arena-presentation.mjs");
  const now=1800000000000;
- const legacy=app.newArenaManager(now,true);
+ const fresh=app.newArenaManager(now,true),{arenaLayoutRevision,...frozen}=fresh.combatSession;
+ const legacy={...fresh,combatSession:{...frozen,classKitRevision:1,arenaTactics:12}};
  assert.equal(legacy.combatSession.arenaLayoutRevision,undefined);
  const normal={...legacy.combatSession,arenaFavorites:["narrow_bridge","marshland","gatehouse_chamber"]};
  const revised={...normal,arenaTactics:13,arenaLayoutRevision:1};
@@ -174,8 +179,14 @@ test("activation keeps the current fight, marks the next, and is readable by the
  assert.equal(settled.defeats,Number(played.outcome==="defeat"));
  assert.equal(buildBattlePreview(next.combatSession).board.boardWidth,played.arenaMap.width);
  assert.equal(buildBattlePreview(next.combatSession).board.boardHeight,played.arenaMap.height);
- const live=app.settleArenaLive(next,now+10001,()=>.5).state;
- assert.equal(live.combatSession.arenaTactics,13);
+ // A single gap longer than ten seconds enters offline settlement and must keep the saved kit.
+ const offline=app.settleArenaLive(next,now+10001,()=>.5).state;
+ assert.equal(offline.combatSession.classKitRevision,1);
+ assert.equal(offline.combatSession.arenaTactics,13);
+ assert.equal(offline.combatSession.arenaLayoutRevision,1);
+ const live=app.settleArenaLive(next,now+10000,()=>.5).state;
+ assert.equal(live.combatSession.classKitRevision,NEW_ARENA_CLASS_KIT);
+ assert.equal(live.combatSession.arenaTactics,NEW_ARENA_CLASS_KIT===2?14:13);
  assert.equal(live.combatSession.arenaLayoutRevision,1);
  assert.ok(app.readArenaManager(JSON.stringify(live)));
  if(process.env.VIGIL_LAYOUT_ROLLBACK_ASSETS){

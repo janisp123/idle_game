@@ -5,8 +5,12 @@ export const KIT_RULES_VERSION=3;
 // Independent of terrain and the combat clock. Old readers reject the unknown fence.
 export const BASE_CLASS_KIT_REVISION=1;
 export const BASE_CLASS_KIT_FENCE=12;
-// Admission for new Arena fights only; the reader always accepts frozen revision 1.
+export const SPECIALIZATION_KIT_REVISION=2;
+export const SPECIALIZATION_KIT_FENCE=14;
+export const supportedClassKit=revision=>revision===BASE_CLASS_KIT_REVISION||revision===SPECIALIZATION_KIT_REVISION;
+// Keep casual PvP on its existing protocol. Enable the Arena writer only after the reader is live.
 export const NEW_BASE_CLASS_KIT=BASE_CLASS_KIT_REVISION;
+export const NEW_ARENA_CLASS_KIT=BASE_CLASS_KIT_REVISION;
 
 const strike=(id,name,cooldown,scale,extra={})=>({id,name,type:"strike",cooldown,scale,...extra});
 const utility=(id,name,type,cooldown,extra={})=>({id,name,type,cooldown,...extra});
@@ -108,7 +112,7 @@ const baseSecondary={
 const BASE_CLASS_KITS=Object.freeze(Object.fromEntries(Object.entries(baseSecondary).map(([id,secondary])=>
  [id,Object.freeze({...CONTROL_CLASS_KITS[id],secondary:Object.freeze(secondary)})])));
 export const pilotKit=a=>kitActor(a)&&!a.novice?
- (a.groupCombatRules===10&&a.classKitRevision===BASE_CLASS_KIT_REVISION?BASE_CLASS_KITS[a.classId]:null)??
+ (a.groupCombatRules===10&&supportedClassKit(a.classKitRevision)?BASE_CLASS_KITS[a.classId]:null)??
  ([7,8,9,10].includes(a.groupCombatRules)?CONTROL_CLASS_KITS:CLASS_KITS)[a.classId]??null:null;
 export const classMasteryStrength=level=>.5+.5*(level-1)/49;
 export const kitStrength=a=>[9,10].includes(a.groupCombatRules)?classMasteryStrength(a.classLevel):.75+.25*(a.classLevel-1)/49;

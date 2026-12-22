@@ -1,5 +1,5 @@
-import {ARENA_LAYOUT_FENCE,NEW_ARENA_LAYOUT} from "./arena-tactics.mjs";
-import {BASE_CLASS_KIT_FENCE,NEW_BASE_CLASS_KIT} from "./class-kits.mjs";
+import {NEW_ARENA_LAYOUT} from "./arena-tactics.mjs";
+import {NEW_ARENA_CLASS_KIT,SPECIALIZATION_KIT_REVISION} from "./class-kits.mjs";
 import {NEW_TEAM_FOCUS,freezeTeamFocus} from "./team-focus.mjs";
 import {ARENA_TACTICS_VERSION,NEW_TEAM_INSTINCTS,freezeTeamInstincts} from "./arena-tactics.mjs";
 import {tacticSnapshots,awardTacticPractice,activateTactics} from "./manager-tactics.mjs?v=manager-tactics-001";
@@ -12,7 +12,7 @@ import { validTeamSession,startTeamSession,settleTeamSession,teamBoutMs,isCloneT
 import {captureCloneEnvelope} from "./clone-opponents.mjs?v=npc-parity-001";
 import {GROUP_IDS,RECRUIT_ARENA_TEAMWORK_RATE,recruitmentEnabled,normalizeRecruitChoices,validBattleGroup,groupSnapshots,awardGroupPractice,activateGroupPractice} from "./battle-group.mjs?v=group-001";
 import {advanceGroupRank} from "./battle-group-rank.mjs?v=group-005";
-import {GROUP_TIMELINE_VERSION,GROUP_BOUT_MS,validGroupSession,startGroupSession,settleGroupSession,groupCoinRatio} from "./battle-group-timeline.mjs?v=raid-001";
+import {GROUP_TIMELINE_VERSION,GROUP_BOUT_MS,validGroupSession,startGroupSession,settleGroupSession,groupCoinRatio,freezeArenaKit} from "./battle-group-timeline.mjs?v=raid-001";
 import {GROUP_COMBAT_RULES_VERSION} from "./group-counter-rules.mjs";
 import {raidCombatBonus,raidXpMultiplier} from "./raid-rules.mjs";
 import {clanXpMultiplier,applyClanRewards,clanSnapshot} from "./alpha-clan.mjs";
@@ -485,7 +485,7 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
  const totals=Object.fromEntries(arenaFields.map(k=>[k,0])),practiceMs=Object.fromEntries(GROUP_IDS.map(id=>[id,0])),groupAnalytics=[];
  const shared=desiredArenaPlayer(state),rules=state.arenaOnly?10:GROUP_COMBAT_RULES_VERSION;
  const arenaFavorites=state.arenaOnly?(state.arenaPreferences?.favorites??[]):undefined;
- const newClassKit=online&&state.arenaOnly?NEW_BASE_CLASS_KIT:undefined;
+ const newClassKit=online&&state.arenaOnly?NEW_ARENA_CLASS_KIT:undefined;
  const newLayout=online&&state.arenaOnly?NEW_ARENA_LAYOUT:undefined;
  const clanBuild=state.arenaOnly?clanSnapshot(state.alphaClan):null;
  const desired=groupSnapshots(group,shared,rules,true,state.arenaOnly===true),bonus=state.arenaOnly?raidCombatBonus(state.raidBuff,state.settledAtMs):null;
@@ -524,7 +524,8 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
   const newClock=online&&state.arenaOnly&&(nextFocus!==session.teamFocus||focusRules.fightTiming!==session.fightTiming);
   // A focused frame zero is already committed, even after earlier paid bouts.
   // Never reinterpret a displayed old fight as the start of a shorter one.
-  const revision=session.classKitRevision??newClassKit;
+  // Upgrade only at a live boundary. A reader rollback must retain already-written v2 bouts.
+  const revision=newClassKit===SPECIALIZATION_KIT_REVISION?newClassKit:session.classKitRevision??newClassKit;
   const layout=session.arenaLayoutRevision??newLayout;
   const classChange=revision!==session.classKitRevision;
   const layoutChange=layout!==session.arenaLayoutRevision;
@@ -538,7 +539,7 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
   const oldRatio=groupCoinRatio(session);
   const refreshPlayers=online||!state.arenaOnly;
   const frozenPlayers=refreshPlayers?{players:desired,staffEquipment:true,teamworkLevel:teamwork.level,...(recruitmentEnabled(group)?{recruitment:true}:{})}:stanceGate===undefined?{}:{stanceGate};
-  session={...rest,...epoch,...frozenPlayers,...(switchInstincts?{classInstincts:true}:{}),...(online?{groupCombatRules:rules,...(state.arenaOnly?{partyWideBuffs:true,arenaTactics:ARENA_TACTICS_VERSION,...freezeTeamInstincts(NEW_TEAM_INSTINCTS),...focusRules,...(revision===undefined?{}:{classKitRevision:revision,arenaTactics:BASE_CLASS_KIT_FENCE}),...(layout===undefined?{}:{arenaLayoutRevision:layout,arenaTactics:ARENA_LAYOUT_FENCE})}:{}),...(arenaFavorites!==undefined?{arenaFavorites:[...arenaFavorites]}:{})}:{...(teamInstincts===undefined?{}:{teamInstincts}),...(arenaTactics===undefined?{}:{arenaTactics}),...(teamFocus===undefined?{}:{teamFocus}),...(fightTiming===undefined?{}:{fightTiming})}),...([4,5,6,7,8,9,10].includes(online?rules:session.groupCombatRules)&&bonus?{raidBonus:bonus}:{})};
+  session={...rest,...epoch,...frozenPlayers,...(switchInstincts?{classInstincts:true}:{}),...(online?{groupCombatRules:rules,...(state.arenaOnly?{partyWideBuffs:true,arenaTactics:ARENA_TACTICS_VERSION,...freezeTeamInstincts(NEW_TEAM_INSTINCTS),...focusRules,...freezeArenaKit(revision,layout)}:{}),...(arenaFavorites!==undefined?{arenaFavorites:[...arenaFavorites]}:{})}:{...(teamInstincts===undefined?{}:{teamInstincts}),...(arenaTactics===undefined?{}:{arenaTactics}),...(teamFocus===undefined?{}:{teamFocus}),...(fightTiming===undefined?{}:{fightTiming})}),...([4,5,6,7,8,9,10].includes(online?rules:session.groupCombatRules)&&bonus?{raidBonus:bonus}:{})};
   if(online&&clanBuild){session={...session,clanSnapshot:clanBuild};session.coinRemainder=Math.floor(session.coinRemainder*groupCoinRatio(session)/oldRatio);}
   elapsedMs-=remaining;
  }

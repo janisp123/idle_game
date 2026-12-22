@@ -1,3 +1,4 @@
+import {mendFactor,splashFactor,pactFactor} from "./specialty-skills.mjs";
 import {GROUP_MEND_FRACTION,GROUP_MEND_COOLDOWN,arenaAttackRange,arenaHealPriority,backlineThreat,clearArenaLine,inArenaReach} from "./arena-tactics.mjs";
 // Independent cooldowns and a single action budget for class kits.
 import {pilotKit,mainClassSkill,kitStrength,KIT_BALANCE as B} from "./class-kits.mjs";
@@ -71,7 +72,7 @@ export function tryGroupMend(a,actors,map,round,record){
  a.groupMendReady=round+GROUP_MEND_COOLDOWN;a.recovery=1;
  for(const x of allies){
   const missing=x.maxHP-x.hp,scale=(x.encounterHealMaxHP??x.maxHP)/x.maxHP;
-  const amount=Math.max(1,Math.round(missing*GROUP_MEND_FRACTION*scale*healingFactor(x)));x.hp+=amount;x.nextHealRound=round+2;
+  const amount=Math.max(1,Math.round(missing*GROUP_MEND_FRACTION*scale*healingFactor(x)*mendFactor(a,x,true)));x.hp+=amount;x.nextHealRound=round+2;
   record(a,x,"heal",{healing:amount,ability:"instinct_group_mend"});
  }
  return true;
@@ -154,7 +155,7 @@ function perform(a,b,actors,round,ability,weapon,ctx){
    const nearby=kitSplashTargets(a,actual,actors,ability,weapon);
    for(const x of nearby){
     if(ability.splash){
-     const raw=hit*combatDamageFactor(a,x,weapon)/combatDamageFactor(a,actual,weapon)*ability.splash*(a.classId==="flameweaver"?1+(B.flameSplash-1)*s:1)*(1-Math.min(80,protection(x,weapon.type))/100)/(1+intactArmourSum(x,"resistance")*.15)*statMagicDamageFactor(x,weapon.type)-flatGuard(x)*.1;
+     const raw=hit*combatDamageFactor(a,x,weapon)/combatDamageFactor(a,actual,weapon)*ability.splash*splashFactor(a)*(a.classId==="flameweaver"?1+(B.flameSplash-1)*s:1)*(1-Math.min(80,protection(x,weapon.type))/100)/(1+intactArmourSum(x,"resistance")*.15)*statMagicDamageFactor(x,weapon.type)-flatGuard(x)*.1;
      const damage=wound(a,x,Math.max(1,Math.round(raw)));record(x,"splash",{damage});
     }
     if(ability.spreadControl&&alive(x)&&classStatusLands(a,x,weapon.type,ctx.roll)&&applyControl(x,"stun",round,a))record(x,"stun");
@@ -216,10 +217,10 @@ function perform(a,b,actors,round,ability,weapon,ctx){
   const targets=healChoices(a,actors,round,ability).slice(0,ability.type==="group_heal"?3:1);
   let used=false;
   for(const x of targets){
-   const amount=kitHeal(a,x,ability.amount*statHealing(a),round);if(!amount)continue;
+   const amount=kitHeal(a,x,ability.amount*statHealing(a)*mendFactor(a,x),round);if(!amount)continue;
    used=true;record(x,"heal",{healing:amount});
    if(ability.cleanse&&harmful(x)){clearControl(x);x.bleed=0;x.stagger=0;x.classWeaken=0;x.weakenUntil=0;x.kitSlowUntil=0;x.kitDisruptUntil=0;record(x,"cleanse");}
-   if(ability.pact&&x.role==="melee"){x.kitPactUntil=round+3;x.kitPactFraction=B.pactDamageFraction*s;record(x,"blood_pact");}
+   if(ability.pact&&x.role==="melee"){x.kitPactUntil=round+3;x.kitPactFraction=B.pactDamageFraction*s*pactFactor(a);record(x,"blood_pact");}
    if(ability.boon){kitStatus(x,"classBuff","buffUntil",ability.boon*s,round);record(x,"buff",{magnitude:x.classBuff});}
   }
   return used;
@@ -230,7 +231,7 @@ function perform(a,b,actors,round,ability,weapon,ctx){
  }
  case "blood_pact":{
   const x=pactChoices(a,actors,ability)[0];if(!x)return false;
-  x.kitPactUntil=round+ability.duration+1;x.kitPactFraction=B.pactDamageFraction*s;
+  x.kitPactUntil=round+ability.duration+1;x.kitPactFraction=B.pactDamageFraction*s*pactFactor(a);
   record(x,"blood_pact",{until:x.kitPactUntil,fraction:x.kitPactFraction});return true;
  }
  case "brace":a.kitBraceUntil=round+ability.duration+1;record(a,"brace",{until:a.kitBraceUntil});return true;
@@ -243,7 +244,7 @@ function perform(a,b,actors,round,ability,weapon,ctx){
  case "retreat":if(!ctx.move(a,b,true))return false;a.retreats--;a.approach=0;record(b,"retreat",{tiles:1});return true;
  case "focus":a.kitFocusUntil=round+B.focusDuration+1;record(a,"focus");return true;
  case "ward":kitStatus(a,"classGuard","guardUntil",ability.amount*s,round);record(a,"ward");return true;
- case "self_heal":{const amount=kitHeal(a,a,ability.amount,round);if(!amount)return false;record(a,"heal",{healing:amount});return true;}
+ case "self_heal":{const amount=kitHeal(a,a,ability.amount*mendFactor(a,a),round);if(!amount)return false;record(a,"heal",{healing:amount});return true;}
  case "sacrifice":{
   const stance=a.activeTactic??"balanced",threshold=stance==="defensive"?.85:stance==="aggressive"?.50:.70;
   const ally=actors.filter(x=>x!==a&&x.side===a.side&&alive(x)&&reaches(a,x,2)&&ratio(x)<threshold&&round>=(x.nextHealRound??0)).sort((x,y)=>tankHealOrder(a,x,y)||ratio(x)-ratio(y))[0];

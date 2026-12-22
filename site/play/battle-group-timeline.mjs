@@ -1,4 +1,4 @@
-import {BASE_CLASS_KIT_REVISION,BASE_CLASS_KIT_FENCE} from "./class-kits.mjs";
+import {supportedClassKit,BASE_CLASS_KIT_FENCE,SPECIALIZATION_KIT_REVISION,SPECIALIZATION_KIT_FENCE} from "./class-kits.mjs";
 import {ARENA_TACTICS_VERSION,ARENA_LAYOUT_REVISION,ARENA_LAYOUT_FENCE,TEAM_INSTINCTS_VERSION,TEAM_INSTINCTS_FENCE,freezeTeamInstincts} from "./arena-tactics.mjs";
 // Versioned seven-member timeline; not yet integrated into manager saves.
 // Owner-approved 10-second cadence, 1-second recovery and fractional payout.
@@ -29,7 +29,7 @@ import {validCombatAttributes} from "./stat-combat.mjs";
 const sharedKeys=["str","dex","end","skill","difficulty"];
 function validPlayers(p,rules,staffEquipment){
  const ids=p&&Object.keys(p);return ids&&ids.length>=1&&ids.length<=7&&ids.every((id,i)=>id===GROUP_IDS[i])&&ids.every(id=>{
-  const s=p[id];return validGroupSnapshot(s,staffEquipment)&&validTactic(s.tactic)&&validTacticSnapshot(s)&&s.trainingKit&&validGroupCombatFighter(s)&&([4,5,6,7,8,9,10].includes(rules)?validCombatAttributes(s.attributes)&&s.str===s.attributes.STR&&s.dex===s.attributes.DEX&&s.end===s.attributes.CON&&s.skill===s.classLevel&&s.difficulty===p[GROUP_IDS[0]].difficulty:sharedKeys.every(k=>s[k]===p[GROUP_IDS[0]][k]&&Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e6))&&Number.isInteger(s.difficulty)&&s.difficulty<=7&&s.skill>=1;
+  const s=p[id];return validGroupSnapshot(s,staffEquipment)&&s.classKitRevision===undefined&&validTactic(s.tactic)&&validTacticSnapshot(s)&&s.trainingKit&&validGroupCombatFighter(s)&&([4,5,6,7,8,9,10].includes(rules)?validCombatAttributes(s.attributes)&&s.str===s.attributes.STR&&s.dex===s.attributes.DEX&&s.end===s.attributes.CON&&s.skill===s.classLevel&&s.difficulty===p[GROUP_IDS[0]].difficulty:sharedKeys.every(k=>s[k]===p[GROUP_IDS[0]][k]&&Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e6))&&Number.isInteger(s.difficulty)&&s.difficulty<=7&&s.skill>=1;
  });
 }
 import {frozenStanceUnlockLevel} from "./fighter-unlocks.mjs";
@@ -41,11 +41,19 @@ function validFrozenStances(s){
  if(s.stanceGate!==undefined&&(s.stanceGate!==1||early))return false;
  return !early&&s.stanceGate===undefined||s.recruitment===true&&players.every(p=>Number.isInteger(p.recruitLevel)&&(p.recruitLevel>=frozenStanceUnlockLevel(p)||p.tactic==="balanced"));
 }
+// The fence identifies the exact combination so a previous reader cannot reinterpret a newer fight.
+const kitFence=(revision,layout)=>revision===SPECIALIZATION_KIT_REVISION?SPECIALIZATION_KIT_FENCE:
+ layout!==undefined?ARENA_LAYOUT_FENCE:BASE_CLASS_KIT_FENCE;
+export function freezeArenaKit(revision,layout){
+ if(revision===undefined&&layout===undefined)return {};
+ return {...(revision===undefined?{}:{classKitRevision:revision}),arenaTactics:kitFence(revision,layout),
+  ...(layout===undefined?{}:{arenaLayoutRevision:layout})};
+}
 function validFrozenTactics(s){
- const revised=s.arenaLayoutRevision!==undefined||s.arenaTactics===ARENA_LAYOUT_FENCE;
+ const revised=s.arenaLayoutRevision!==undefined||s.classKitRevision===SPECIALIZATION_KIT_REVISION;
  if(revised&&(s.arenaLayoutRevision!==ARENA_LAYOUT_REVISION||s.arenaFavorites===undefined))return false;
- if(revised||s.classKitRevision!==undefined||s.arenaTactics===BASE_CLASS_KIT_FENCE)return s.classKitRevision===BASE_CLASS_KIT_REVISION&&
-  s.arenaTactics===(revised?ARENA_LAYOUT_FENCE:BASE_CLASS_KIT_FENCE)&&s.groupCombatRules===10&&s.classInstincts===true&&
+ if(revised||s.classKitRevision!==undefined)return supportedClassKit(s.classKitRevision)&&
+  s.arenaTactics===kitFence(s.classKitRevision,s.arenaLayoutRevision)&&s.groupCombatRules===10&&s.classInstincts===true&&
   s.teamInstincts===TEAM_INSTINCTS_VERSION&&s.teamFocus===TEAM_FOCUS_VERSION&&s.fightTiming===INSTANT_FIGHT_TIMING;
  if(s.fightTiming!==undefined&&s.fightTiming!==INSTANT_FIGHT_TIMING)return false;
  if(s.teamFocus===undefined&&s.fightTiming!==undefined)return false;
@@ -62,7 +70,7 @@ export function validGroupSession(s){
 }
 export function startGroupSession(group,shared,teamworkLevel,seed,carry={}){
  const staffEquipment=carry.staffEquipment!==false;
- const s={...(carry.classInstincts===true?{classInstincts:true}:{}),...(carry.arenaTactics===ARENA_TACTICS_VERSION?{arenaTactics:ARENA_TACTICS_VERSION}:{}),...freezeTeamInstincts(carry.teamInstincts),...freezeTeamFocus(carry.teamFocus),...(carry.classKitRevision===undefined?{}:{classKitRevision:carry.classKitRevision,arenaTactics:BASE_CLASS_KIT_FENCE}),...(carry.arenaLayoutRevision===undefined?{}:{arenaLayoutRevision:carry.arenaLayoutRevision,arenaTactics:ARENA_LAYOUT_FENCE}),...(carry.partyWideBuffs===true?{partyWideBuffs:true}:{}),...(staffEquipment?{staffEquipment:true}:{}),timelineVersion:GROUP_TIMELINE_VERSION,groupCombatRules:carry.rules??GROUP_COMBAT_RULES_VERSION,seed,elapsedMs:0,prizeCursor:0,teamworkLevel,
+ const s={...(carry.classInstincts===true?{classInstincts:true}:{}),...(carry.arenaTactics===ARENA_TACTICS_VERSION?{arenaTactics:ARENA_TACTICS_VERSION}:{}),...freezeTeamInstincts(carry.teamInstincts),...freezeTeamFocus(carry.teamFocus),...freezeArenaKit(carry.classKitRevision,carry.arenaLayoutRevision),...(carry.partyWideBuffs===true?{partyWideBuffs:true}:{}),...(staffEquipment?{staffEquipment:true}:{}),timelineVersion:GROUP_TIMELINE_VERSION,groupCombatRules:carry.rules??GROUP_COMBAT_RULES_VERSION,seed,elapsedMs:0,prizeCursor:0,teamworkLevel,
   coinRemainder:carry.coinRemainder??0,teamworkRemainder:carry.teamworkRemainder??0,
   players:groupSnapshots(group,shared,carry.rules??GROUP_COMBAT_RULES_VERSION,staffEquipment,carry.classInstincts===true),...(recruitmentEnabled(group)?{recruitment:true}:{}),...(carry.arenaFavorites!==undefined?{arenaFavorites:[...carry.arenaFavorites]}:{}),...(carry.bonus?{raidBonus:carry.bonus}:{}),...(carry.clanSnapshot?{clanSnapshot:carry.clanSnapshot}:{}),rank:carry.rank??initialGroupRank(cloneRewardGrade(shared.skill))};
  if(!validGroupSession(s))throw new RangeError("Invalid frozen group session");
@@ -76,7 +84,7 @@ function bout(s,index,includePartyBuffTimeline=false,explainStrikes=false,settle
  const roll=seededCombatRandom((seed^0x749ae237)>>>0);
  const positioning=s.arenaFavorites===undefined?chooseArena(players[Math.floor(roll()*players.length)],enemies[Math.floor(roll()*enemies.length)],roll,groupArenaPool(s.groupCombatRules??1)):{arena:choosePreferredGroupArena(s.arenaFavorites,roll)};
  const terrain=positioning.arena;
- const result=resolveTeamBattle(players,enemies,seed,terrain,{settlementOnly,player:s.teamworkLevel,enemy:bracket.teamworkLevel,groupCombatRules:s.groupCombatRules??1,partyWideBuffs:s.partyWideBuffs===true,includePartyBuffTimeline,explainStrikes,arenaTactics:[TEAM_INSTINCTS_FENCE,TEAM_FOCUS_FENCE,INSTANT_FIGHT_FENCE,BASE_CLASS_KIT_FENCE,ARENA_LAYOUT_FENCE].includes(s.arenaTactics)?ARENA_TACTICS_VERSION:s.arenaTactics,...(s.classKitRevision===undefined?{}:{classKitRevision:s.classKitRevision}),...(s.arenaLayoutRevision===undefined?{}:{arenaLayoutRevision:s.arenaLayoutRevision}),teamInstincts:s.teamInstincts,teamFocus:s.teamFocus,classInstincts:s.classInstincts===true,...(s.raidBonus?{playerBonus:s.raidBonus}:{}),...(s.clanSnapshot?{playerClanBonus:s.clanSnapshot.combat}:{})});
+ const result=resolveTeamBattle(players,enemies,seed,terrain,{settlementOnly,player:s.teamworkLevel,enemy:bracket.teamworkLevel,groupCombatRules:s.groupCombatRules??1,partyWideBuffs:s.partyWideBuffs===true,includePartyBuffTimeline,explainStrikes,arenaTactics:[TEAM_INSTINCTS_FENCE,TEAM_FOCUS_FENCE,INSTANT_FIGHT_FENCE,BASE_CLASS_KIT_FENCE,ARENA_LAYOUT_FENCE,SPECIALIZATION_KIT_FENCE].includes(s.arenaTactics)?ARENA_TACTICS_VERSION:s.arenaTactics,...(s.classKitRevision===undefined?{}:{classKitRevision:s.classKitRevision}),...(s.arenaLayoutRevision===undefined?{}:{arenaLayoutRevision:s.arenaLayoutRevision}),teamInstincts:s.teamInstincts,teamFocus:s.teamFocus,classInstincts:s.classInstincts===true,...(s.raidBonus?{playerBonus:s.raidBonus}:{}),...(s.clanSnapshot?{playerClanBonus:s.clanSnapshot.combat}:{})});
  return {result,enemies,positioning,terrain};
 }
 export function groupCombatAtTime(s,elapsedMs=s?.elapsedMs,includePartyBuffTimeline=false,explainStrikes=false){
