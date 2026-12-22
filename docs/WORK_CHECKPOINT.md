@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **VIGIL-COIN-HISTORY — PENDING REVIEW.** Open the ! next to the coin balance to see the last ten paid equipment purchases. The [receipt checks](../tools/test_coin_history.mjs) use synthetic saves. No economy tuning or database change. Keep the paired #272 target intact through its supervised delivery. Check the subsequent release and its matching Updates entry separately.
+
 - **VIGIL-PVP-XP — IN REVIEW.** [#272](https://github.com/janisp123/idle_game/pull/272) integrates [#363](https://github.com/janisp123/idle_game/pull/363) on the current Arena build. Publish only through the approved paired migration path. Keep activation off until schema, package, recovery and [retention checks](PVP_CASUAL.md) pass. A rollback after activation must still enforce earned member capacity.
 
 - **VIGIL-PERSONAL-RAID-CLOCK — ACTIVATE NEW ATTEMPTS.** The personal Ironjaw raid still used fixed five-second rounds despite Arena-style effects. Freeze paced attempt version 3 separately from resolver v1; old v1/v2 attempts keep their saved clocks. New pacing removes empty round padding, retains Arena impact groups and one-tile movement with an independent 750 ms spacing, and makes the persisted finish independent of browser frame delays. Enable new writes only after the [compatible reader #365](https://github.com/janisp123/idle_game/pull/365) is verified live, and keep that exact build as the rollback floor. Outcomes, rewards, 120-round cap and World Boss stay unchanged.

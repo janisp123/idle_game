@@ -76,3 +76,24 @@
 
 .vigil-clan-overview:not([hidden]){display:flex;align-items:baseline;gap:.2rem .55rem;flex-wrap:wrap}
 .vigil-clan-name[data-gear-grade="S"]{font-family:Georgia,serif;font-size:1.13em;letter-spacing:.015em}
+
+.coin-pocket {display:flex;align-items:center;gap:.45rem;max-width:100%}
+#coinHistoryButton {position:relative;flex:none;margin:0;padding:0;width:44px;height:44px;
+ border:1px solid #947649;border-radius:50%;font:bold 1.5rem Georgia,serif;color:#e3c592}
+#coinHistoryButton[data-unread=true] {background:linear-gradient(#ffe197,#bb8437);
+ color:#3e210b;border-color:#ffe7ad;box-shadow:inset 0 0 0 3px #8f592b,0 0 12px #e6a54452}
+#coinHistoryButton[data-unread=true]::after {content:attr(data-count);position:absolute;right:-5px;top:-5px;
+ min-width:20px;padding:0 3px;background:#8b221a;border:1px solid #ffdf97;border-radius:12px;
+ font:700 .72rem/18px system-ui,sans-serif;color:#fff4d8}
+#coinHistoryButton:focus-visible {outline:2px solid #ffe4a0;outline-offset:3px}
+#coinHistoryStatus {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#coinHistoryDialog {box-sizing:border-box;width:min(28rem,calc(100vw - 24px));padding:16px;overflow-wrap:anywhere}
+#coinHistoryDialog form {float:right;margin-left:8px}
+#coinHistoryDialog button {min-height:44px;width:auto;padding:6px 12px}
+#coinHistoryTitle {margin:0;line-height:44px;font-size:1.28rem}
+#coinHistoryIntro {clear:both;margin:6px 0 12px;font-size:.88rem}
+#coinHistoryList {margin:0;padding:0;max-height:56vh;max-height:56dvh;overflow-y:auto;overscroll-behavior:contain}
+#coinHistoryList li {display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:12px 4px;
+ border-top:1px solid #93785680;font-size:.95rem;line-height:1.3}
+#coinHistoryList b {color:#ffd37a;font-variant-numeric:tabular-nums}
+#coinHistoryList small {grid-column:1/-1;color:#d4c8b7;font-size:.86rem}
