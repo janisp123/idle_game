@@ -2,7 +2,7 @@
 
 - **VIGIL-SPECIALTIES-001 · READER.** [Simulation evidence and release order](mechanics/SPECIALTIES.md). Verify the compatible reader before selecting revision 2 in new Arena fights. Keep the existing casual PvP ticket, Tower, raids and prior results. Once new sessions exist, retain this reader as the rollback floor.
 
-- **VIGIL-COIN-HISTORY · MERGED.** [#369](https://github.com/janisp123/idle_game/pull/369) merged at `4d1cdc8b`. The ! shows the last ten paid equipment upgrades. Verify delivery separately.
+- **VIGIL-COIN-HISTORY · LIVE.** [#369](https://github.com/janisp123/idle_game/pull/369) merged at `4d1cdc8b`. The ! shows the last ten paid equipment upgrades. Both live build identifiers matched the release.
 
 - **VIGIL-PVP-XP · LIVE.** [#272](https://github.com/janisp123/idle_game/pull/272) verified live at `b5406964`. Public PvP, daily clan XP and Barracks passed the separate activation check. Keep earned member capacity on rollback.
 

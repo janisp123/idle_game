@@ -2,9 +2,9 @@
 
 ## 22 December 2026 · VIGIL-SPECIALTIES-001 · Work · Arena reader
 
-The [level 40 and 50 path](mechanics/SPECIALTIES.md) adds two specialization skills to each of the 31 existing paths. The current level 30 kit stays intact. [Compatibility checks](../tools/test_arena_kit_revision.mjs) preserve existing sessions and the casual matchmaking rules. The reader accepts revision 2. New Arena fights and the class guide remain on the existing rules until this build is live and rollback is verified. Next activate only new Arena encounters and add the player-facing Updates entry.
+[Reader PR](https://github.com/janisp123/idle_game/pull/370). The [level 40 and 50 path](mechanics/SPECIALTIES.md) adds two specialization skills to each of the 31 existing paths. The current level 30 kit stays intact. [Compatibility checks](../tools/test_arena_kit_revision.mjs) preserve existing sessions and the casual matchmaking rules. The reader accepts revision 2. New Arena fights and the class guide remain on the existing rules until this build is live and rollback is verified. Next activate only new Arena encounters and add the player-facing Updates entry.
 
-Local checks covered both skills on every class, 10,000 fights per revision and 186 guide previews. The class tests previously expected an older map layout at the end of a bout. The updated checks distinguish that layout from both the current one and the incoming version.
+Thorn Edge replaced an extra heal after the level 50 sample showed more round limits. The final sample reduced those limits from 41 to 31. Local checks covered both skills on every class, 10,000 fights per revision and 186 guide previews. The class tests previously expected an older map layout at the end of a bout. The updated checks distinguish that layout from both the current one and the incoming version.
 
 ## 2026-12-22 — VIGIL-COIN-HISTORY · Work · candidate on b5406964
 

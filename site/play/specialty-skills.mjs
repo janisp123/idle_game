@@ -41,7 +41,7 @@ const paths={
   ally("Spirit Ink","arcane",5,"Allies gain # magic impact.")],
  grovewarden:[
   perk("Root Armour","casterGuard",12,"Reduce damage from magic strikes by #."),
-  perk("Spring Sap","selfHeal",32,"Your self-heal restores # more HP.")],
+  perk("Thorn Edge","thorns",18,"At or below half HP, gain # strike impact.")],
  wardchanter:[
   ally("Song of Granite","stone",4,"Allies take # less damage from physical strikes."),
   ally("Song of Mist","mist",7,"Allies take # less damage from magic strikes.")],
@@ -168,6 +168,7 @@ export function specialtyStrike(m,a,b,weapon,distance){
   if(s.lowHit&&low(a))m.impact*=1+s.lowHit;
  }
  if(s.reach&&distance===1&&weapon.move==="thrust")m.impact*=1+s.reach;
+ if(s.thorns&&low(a))m.impact*=1+s.thorns;
  if(s.rage&&danger(a)&&weapon.move==="axe")m.impact*=1+s.rage;
  if(s.stillAim&&a.kitStationary>=2)m.aim+=s.stillAim;
  if(a.kitStationary===1&&a.kitRound>1){
@@ -202,7 +203,7 @@ export function mendFactor(a,b,group=false){
  if(s.triage&&injured(b))scale*=1+s.triage;
  if(s.meleeHeal&&b.role==="melee")scale*=1+s.meleeHeal;
  if(s.shieldHeal&&b.role==="tank")scale*=1+s.shieldHeal;
- if(s.selfHeal&&a===b)scale*=1+s.selfHeal;
+
  if(s.cleanse&&(b.bleed||b.stagger||b.classWeaken||b.kitSlowUntil||b.kitDisruptUntil||Object.keys(b.controlEffects??{}).length))scale*=1+s.cleanse;
  return scale;
 }

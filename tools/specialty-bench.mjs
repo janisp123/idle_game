@@ -11,7 +11,9 @@ import {GROUP_ARENAS} from "../site/play/arenas.mjs";
 import {BASE_CLASS_KIT_REVISION as base,SPECIALIZATION_KIT_REVISION as candidate} from "../site/play/class-kits.mjs";
 import {resolveTeamBattle} from "../site/play/team-combat.mjs";
 
-const {values}=parseArgs({options:{seed:{type:"string",default:"20261222"},battles:{type:"string",default:"96"}}});
+const {values}=parseArgs({options:{seed:{type:"string",default:"20261222"},battles:{type:"string",default:"96"},level:{type:"string"}}});
+const only=values.level===undefined?null:Number(values.level);
+assert(only===null||[30,40,50].includes(only));
 const seed=Number(values.seed),battles=Number(values.battles);
 assert(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,"Use an unsigned 32-bit seed");
 assert(Number.isInteger(battles)&&battles>=2&&battles<=100000&&battles%2===0,"Use an even battle count from 2 to 100000");
@@ -55,6 +57,7 @@ for(let pair=0;pair<battles/2;pair++){
     teams=[[],[]];
     for(let i=0;i<size*2;i++)teams[i%2].push(deck[cursor++%deck.length]);
   }
+  if(only&&row.level!==only)continue;
   const [a,b]=teams.map(ids=>ids.map((id,i)=>{
     row.classes.add(id);
     return {...bank.get(id),name:"Member "+(i+1),recruitLevel:row.level};
@@ -72,6 +75,7 @@ for(let pair=0;pair<battles/2;pair++){
       if(result.reason==="simulation_limit"){
         assert.equal(result.outcome,"double_death");
         stats.caps++;
+        if(teams.some(t=>t.includes("grovewarden")))stats.withGrovewarden=(stats.withGrovewarden??0)+1;
       }else{
         assert.equal(result.reason,"knockout");
         const field={victory:"wins",defeat:"losses",double_death:"draws"}[result.outcome];
@@ -89,8 +93,8 @@ for(let pair=0;pair<battles/2;pair++){
     if(JSON.stringify(results[base])!==JSON.stringify(results[candidate]))row.changed++;
   }
 }
-console.log(JSON.stringify({seed,battlesPerRevision:battles,paritySamples:verified.size,
-  rows:rows.map(({classes,...row})=>{
+console.log(JSON.stringify({seed,scheduledPerRevision:battles,only,paritySamples:verified.size,
+  rows:rows.filter(r=>!only||r.level===only).map(({classes,...row})=>{
     for(const stats of [row[base],row[candidate]])stats.ms=Math.round(stats.ms*10)/10;
     return {...row,classes:classes.size};
   })}));
