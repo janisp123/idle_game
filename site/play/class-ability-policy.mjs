@@ -1,7 +1,7 @@
-import {mendFactor,splashFactor,pactFactor} from "./specialty-skills.mjs";
+import {mendFactor,splashFactor,pactFactor,specialtyStrike} from "./specialty-skills.mjs";
 import {GROUP_MEND_FRACTION,GROUP_MEND_COOLDOWN,arenaAttackRange,arenaHealPriority,backlineThreat,clearArenaLine,inArenaReach} from "./arena-tactics.mjs";
 // Independent cooldowns and a single action budget for class kits.
-import {pilotKit,mainClassSkill,kitStrength,KIT_BALANCE as B} from "./class-kits.mjs";
+import {pilotKit,mainClassSkill,kitStrength,KIT_BALANCE as B,SPECIALIZATION_KIT_REVISION} from "./class-kits.mjs";
 import {kitStatus,kitHeal,kitControlAllowed,kitControlDuration,controlEligible,applyControl,hasControl,clearControl,applyPartySupport,partyBuffPower,partyGuardPower,healingFactor,incapacitated} from "./class-effects.mjs";
 import {resolveStrike,wound,protection,intactArmourSum,flatGuard} from "./physical-actions.mjs?v=kits-001";
 import {statHealing,statMagicDamageFactor,classStatusLands} from "./stat-combat.mjs";
@@ -25,6 +25,8 @@ const kitSplashTargets=(a,target,actors,ability,weapon)=>actors.filter(x=>x!==ta
 
 const ratio=a=>a.hp/a.maxHP;
 const alive=a=>a.hp>0;
+const trained=a=>a.classKitRevision===SPECIALIZATION_KIT_REVISION&&!a.novice&&a.recruitLevel>=40&&a.arenaMap?.layoutRevision===1;
+const emergency=x=>ratio(x)<B.healEmergency;
 const harmful=x=>Boolean(x.bleed||x.stagger||x.classWeaken||x.kitSlowUntil||x.kitDisruptUntil||hasControl(x));
 const alliesIn=(a,actors,range)=>actors.filter(x=>x.side===a.side&&alive(x)&&dist(a,x)<=range).sort((x,y)=>ratio(x)-ratio(y)||x.hp-y.hp);
 const healThreshold=a=>a.activeTactic==="defensive"?.90:a.activeTactic==="aggressive"?.58:.78;
@@ -32,7 +34,10 @@ const healChoices=(a,actors,round,ability)=>{
  const targets=a.arenaMap?alliesIn(a,actors,3).filter(x=>inArenaReach(a.arenaMap,a,x,3)):alliesIn(a,actors,ability.range);
  const enemies=a.arenaMap?actors.filter(x=>x.side!==a.side&&alive(x)):null;
  return targets.filter(x=>ratio(x)<(!a.arenaMap&&tankPriorityActor(a)&&x.role==="tank"?1:healThreshold(a))&&round>=(x.nextHealRound??0))
-  .sort((x,y)=>enemies?arenaHealPriority(y,enemies,a.arenaMap)-arenaHealPriority(x,enemies,a.arenaMap):tankHealOrder(a,x,y)||ratio(x)-ratio(y));
+  .sort((x,y)=>{
+   if(trained(a)&&emergency(x)!==emergency(y))return Number(emergency(y))-Number(emergency(x));
+   return enemies?arenaHealPriority(y,enemies,a.arenaMap)-arenaHealPriority(x,enemies,a.arenaMap):tankHealOrder(a,x,y)||ratio(x)-ratio(y);
+  });
 };
 const threatened=(x,actors)=>actors.some(y=>y.side!==x.side&&alive(y)&&dist(x,y)<=1);
 const sanctuaryChoices=(a,actors,round,ability)=>alliesIn(a,actors,ability.range).filter(x=>(!a.arenaMap||inArenaReach(a.arenaMap,a,x,3))&&!x.kitBraceUntil&&(harmful(x)||threatened(x,actors))&&ratio(x)<.85).sort((x,y)=>tankHealOrder(a,x,y));
@@ -65,14 +70,29 @@ export function openPartySupport(a,actors,record){
   }
  }
 }
+const groupAmount=(a,x)=>Math.max(1,Math.round((x.maxHP-x.hp)*GROUP_MEND_FRACTION*
+ ((x.encounterHealMaxHP??x.maxHP)/x.maxHP)*healingFactor(x)*mendFactor(a,x,true)));
+const mendFraction=(a,x,ability)=>ability.amount*statHealing(a)*mendFactor(a,x);
 export function tryGroupMend(a,actors,map,round,record){
  if(a.role!=="healer"||!(pilotKit(a)||mainClassSkill(a))||a.recovery>0||round<(a.groupMendReady??1))return false;
  const allies=actors.filter(x=>alive(x)&&x.side===a.side&&x.hp<x.maxHP&&inArenaReach(map,a,x,3)&&round>=(x.nextHealRound??0));
  if(allies.length<2)return false;
+ if(trained(a)){
+  // Save the shared cooldown for meaningful wounds. If one ally is in
+  // danger, compare the real ready mend with the entire group heal.
+  if(allies.every(x=>ratio(x)>.90))return false;
+  const primary=pilotKit(a)?.primary;
+  if(primary?.type==="ally_heal"&&round>=a.kitReady.primary){
+   const critical=allies.filter(emergency);
+   if(critical.length===1){
+    const x=critical[0],urgent=kitHeal(a,{...x},mendFraction(a,x,primary),round);
+    if(urgent>allies.reduce((sum,y)=>sum+groupAmount(a,y),0))return false;
+   }
+  }
+ }
  a.groupMendReady=round+GROUP_MEND_COOLDOWN;a.recovery=1;
  for(const x of allies){
-  const missing=x.maxHP-x.hp,scale=(x.encounterHealMaxHP??x.maxHP)/x.maxHP;
-  const amount=Math.max(1,Math.round(missing*GROUP_MEND_FRACTION*scale*healingFactor(x)*mendFactor(a,x,true)));x.hp+=amount;x.nextHealRound=round+2;
+  const amount=groupAmount(a,x);x.hp+=amount;x.nextHealRound=round+2;
   record(a,x,"heal",{healing:amount,ability:"instinct_group_mend"});
  }
  return true;
@@ -166,7 +186,19 @@ function perform(a,b,actors,round,ability,weapon,ctx){
  }
  switch(ability.type){
  case "tactical_control":{
-  const choices=tacticalChoices(a,b,actors,round,ability,weapon),first=choices[0];if(!first)return false;
+  const choices=tacticalChoices(a,b,actors,round,ability,weapon);
+  let first=choices[0];if(!first)return false;
+  if(ability.area&&trained(a)&&choices.length>2){
+   // Center on a legal caster that catches the most targets, retaining
+   // healer priority on ties and always including the center itself.
+   let best=0;
+   for(const candidate of choices){
+    const count=Math.min(3,choices.filter(x=>dist(candidate,x)<=1).length);
+    if(count>best){best=count;first=candidate;}
+    if(best===3)break;
+   }
+   if(first!==choices[0])choices.unshift(...choices.splice(choices.indexOf(first),1));
+  }
   const effect=ability.effect,targets=ability.area?choices.filter(x=>dist(first,x)<=1).slice(0,3):[first];
   for(const x of targets){
    if(effect==="cleanse"){clearControl(x);x.bleed=0;x.stagger=0;x.classWeaken=0;x.weakenUntil=0;x.kitSlowUntil=0;x.kitDisruptUntil=0;record(x,"cleanse");continue;}
@@ -217,7 +249,7 @@ function perform(a,b,actors,round,ability,weapon,ctx){
   const targets=healChoices(a,actors,round,ability).slice(0,ability.type==="group_heal"?3:1);
   let used=false;
   for(const x of targets){
-   const amount=kitHeal(a,x,ability.amount*statHealing(a)*mendFactor(a,x),round);if(!amount)continue;
+   const amount=kitHeal(a,x,mendFraction(a,x,ability),round);if(!amount)continue;
    used=true;record(x,"heal",{healing:amount});
    if(ability.cleanse&&harmful(x)){clearControl(x);x.bleed=0;x.stagger=0;x.classWeaken=0;x.weakenUntil=0;x.kitSlowUntil=0;x.kitDisruptUntil=0;record(x,"cleanse");}
    if(ability.pact&&x.role==="melee"){x.kitPactUntil=round+3;x.kitPactFraction=B.pactDamageFraction*s*pactFactor(a);record(x,"blood_pact");}
@@ -254,6 +286,30 @@ function perform(a,b,actors,round,ability,weapon,ctx){
  default:return false;
  }
 }
+// Inspect only this ready strike's legal targets. Keep the existing focus on
+// ties, respect forced targets, and leave all interception and rolls to perform.
+function strikeTarget(a,focus,actors,round,ability,weapon,terrain){
+ if(ability.type!=="strike"||a.tauntBy||a.counter||a.kitDisruptUntil||!trained(a))return focus;
+ const area=ability.splash&&!ability.fireRing;
+ const conditional=["longshot","nightblade","shadebinder","swiftblade","frostweaver","galescourge","dreadguard","hexchief","scrapbreaker","trickblade"].includes(a.classId);
+ if(!area&&!conditional)return focus;
+ function value(x){
+  if(!eligible(a,x,actors,round,ability,weapon,terrain))return 0;
+  // Project only passive effects. No prediction of dice or future turns.
+  const projected={impact:1,aim:0,crit:0,dodge:0,block:0};
+  specialtyStrike(projected,a,x,weapon,dist(a,x));
+  const splash=area?kitSplashTargets(a,x,actors,ability,weapon).length*ability.splash*splashFactor(a):0;
+  return projected.impact*(1+splash);
+ }
+ if(focus.role==="healer"&&kitStrikeReach(a,focus,ability,weapon))return focus;
+ let best=focus,score=Math.max(1,value(focus));
+ for(const x of actors){
+  if(x===focus||x.side===a.side||!alive(x))continue;
+  const candidate=value(x);
+  if(candidate>score){best=x;score=candidate;}
+ }
+ return best;
+}
 export function tryKitAction(a,b,actors,round,weapon,ctx){
  const basic=mainClassSkill(a),kit=pilotKit(a);if((!basic&&!kit)||a.recovery>0||!alive(a)||!alive(b))return false;
  if(basic){
@@ -279,10 +335,20 @@ export function tryKitAction(a,b,actors,round,weapon,ctx){
  const urgent=kit.primary.type==="ally_heal"&&healChoices(a,actors,round,kit.primary).some(x=>ratio(x)<B.healEmergency);
  const priorityHeal=!a.arenaMap&&tankPriorityActor(a)&&[kit.primary,kit.secondary].some((ability,i)=>["ally_heal","group_heal"].includes(ability.type)&&round>=a.kitReady[i?"secondary":"primary"]&&eligible(a,b,actors,round,ability,weapon,ctx.terrain)&&healChoices(a,actors,round,ability)[0]?.role==="tank");
  const primaryTankHeal=priorityHeal&&["ally_heal","group_heal"].includes(kit.primary.type)&&round>=a.kitReady.primary&&eligible(a,b,actors,round,kit.primary,weapon,ctx.terrain)&&healChoices(a,actors,round,kit.primary)[0]?.role==="tank";
- const secondaryFirst=!kit.secondary.readyMelee&&(priorityHeal?!primaryTankHeal:!urgent&&(stance==="defensive"||stance==="balanced"&&(kit.secondary.type!=="strike"||kit.secondary.utility)));
+ // At full specialization, exploit a brief finishing window before using
+ // a setup debuff or a defensive ward. A blocked strike falls through.
+ const primed=trained(a)&&a.recruitLevel>=50&&round>=a.kitReady.primary;
+ const prey=primed&&a.classId==="nightblade"?strikeTarget(a,b,actors,round,kit.primary,weapon,ctx.terrain):null;
+ const finish=primed&&(prey&&3*prey.hp<prey.maxHP||
+  a.classId==="ragebreaker"&&a.hp*10<=3*a.maxHP&&b.hp*2<=b.maxHP||
+  a.classId==="longshot"&&a.kitStationary>=2&&dist(a,b)>=2&&emergency(b));
+ const secondaryFirst=!finish&&!kit.secondary.readyMelee&&(priorityHeal?!primaryTankHeal:!urgent&&(stance==="defensive"||stance==="balanced"&&(kit.secondary.type!=="strike"||kit.secondary.utility)));
  for(const slot of secondaryFirst?["secondary","primary"]:["primary","secondary"]){
-  const ability=kit[slot];if(round<a.kitReady[slot]||!eligible(a,b,actors,round,ability,weapon,ctx.terrain))continue;
-  if(!perform(a,b,actors,round,ability,weapon,ctx))continue;
+  const ability=kit[slot];if(round<a.kitReady[slot])continue;
+  const target=prey&&slot==="primary"?prey:strikeTarget(a,b,actors,round,ability,weapon,ctx.terrain);
+  if(!eligible(a,target,actors,round,ability,weapon,ctx.terrain))continue;
+  if(!perform(a,target,actors,round,ability,weapon,ctx))continue;
+  if(target!==b)a.targetId=target.id;
   a.kitReady[slot]=round+ability.cooldown;a.recovery=Math.max(0,a.recovery,ability.type==="strike"?0:1);
   ctx.record(a,null,"class_ability",{ability:ability.id,slot});return true;
  }

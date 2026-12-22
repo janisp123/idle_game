@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 22 December 2026 · Work · VIGIL-SPECIALTIES-001 and VIGIL-RANKED-001
+
+Prepare [smart Arena decisions](mechanics/SPECIALTIES.md) and support private, server-owned points across full client save replacements. No active writer, balance award, schema, permission or app switch changes. Baseline 9212c9c5. Local build check and 19 focused Node tests passed. Two Django tests passed for forged values, old tabs, unchanged visible saves and conflict detection. Deploy and verify this reader before its first use.
+
 ## 22 December 2026 · VIGIL-SPECIALTIES-001 · Work · Arena reader
 
 [Reader PR](https://github.com/janisp123/idle_game/pull/370). The [level 40 and 50 path](mechanics/SPECIALTIES.md) adds two specialization skills to each of the 31 existing paths. The current level 30 kit stays intact. [Compatibility checks](../tools/test_arena_kit_revision.mjs) preserve existing sessions and the casual matchmaking rules. The reader accepts revision 2. New Arena fights and the class guide remain on the existing rules until this build is live and rollback is verified. Next activate only new Arena encounters and add the player-facing Updates entry.

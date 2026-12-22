@@ -426,9 +426,19 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   // credit, but no replay frames. Observe the same events, including effects
   // that hit several fighters, without materialising all vitals snapshots.
   const deathRounds=levels.settlementOnly===true?Array(players.length).fill(null):null;
+  // A disposable ranked worker can stream numeric board changes without
+  // retaining every actor's complete vitals for up to 1024 rounds.
+  const observe=deathRounds&&typeof levels.onArenaState==="function"?levels.onArenaState:null;
   const events=[];let round=0;
   const record=(a,b,type,extra={})=>{
     if(deathRounds){
+      if(observe){
+        const source=a?actors.indexOf(a):-1;
+        for(let i=0;i<actors.length;i++){
+          const u=actors[i];
+          observe(round,source,i,u.x,u.y,u.hp,u.maxHP,width,height);
+        }
+      }
       for(let i=0;i<players.length;i++)if(deathRounds[i]===null&&actors[i].hp===0)deathRounds[i]=round;
       return;
     }

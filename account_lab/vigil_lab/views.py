@@ -13,6 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.static import serve
 
+from .arena_points import preserve_points, visible_save
 from .models import PlayerSave
 from .player_names import NameClaimError, claim_player_name, claimed_name, name_error
 BASE = Path(__file__).resolve().parents[2]
@@ -49,7 +50,7 @@ def save(request):
             credit_defeated_rewards(owner)
         record = PlayerSave.objects.filter(owner_id=owner).first()
         return JsonResponse({"context": context, "revision": record.revision if record else 0,
-                             "snapshot": record.snapshot if record else None})
+                             "snapshot": visible_save(record.snapshot) if record else None})
     try:
         def reject_non_finite(value):
             raise ValueError("non-finite number")
@@ -81,7 +82,7 @@ def save(request):
         if record.revision != revision:
             return failure("revision_conflict", 409, revision=record.revision)
         record.revision += 1
-        record.snapshot = snapshot
+        record.snapshot = preserve_points(record.snapshot, snapshot)
         record.save(update_fields=["revision", "snapshot"])
     return JsonResponse({"revision": record.revision})
 

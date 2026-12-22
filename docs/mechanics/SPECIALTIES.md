@@ -43,3 +43,18 @@ The initial candidate used an extra self-heal on Grovewarden. See the final leve
 Grovewarden appeared in 33 of the first 41 capped fights. In a targeted comparison the proposed 32% self-heal boost became an 18% strike bonus while at or below half health. In the exact same Grovewarden matches, limits fell to 23. The final implementation keeps the original healing skill and uses Thorn Edge as the level 50 unlock.
 
 Run `node tools/specialty-bench.mjs --battles 10000 --seed 20261222 --level 50` for the final paired comparison. This selects the 3,332 level 50 battles from the same sequence. There were 1,654 wins, 1,647 losses, 31 limits and 320,891 rounds, with 32 full replay checks. The old rules produced 33 limits. Measured settlement took 38,117 ms against 37,776 ms in that run. Reuse the level 30 and 40 results above. No unlock at those levels changed. All 186 mobile previews passed with the final skill names. The local combined Arena, replay, roster, casual worker, clock and coin suite passed 149 checks before this adjustment. All nine focused skill and revision checks passed afterward.
+
+## Skill decisions and ranked playback · 22 December 2026
+
+The earlier #370 reader was selected at `9212c9c5`. It is superseded before enabling any new fights. Keep the **updated** reader as the rollback floor once verified. Battles with a specialist at level 40 or higher can now compare available healing, avoid wasting group cooldowns on scratches, prefer an enemy cluster for splash attacks or targeted silences, and exploit conditional bonuses. Mature finishers can use their damage window before a less useful buff. The selection only compares actors already on the board, respects forced targets and existing ability checks, and consumes no extra random draws. No new movement, animation or networking loop. The optional playback observer runs only when a caller supplies it.
+
+Re-run the same 10,000 schedule with `--level 40` and `--level 50` separately. The updated decision path starts at 40, so the level 30 comparison above is unchanged. Ran these two filtered samples concurrently on Node 24.24. All 64 full playback and repeated settlement checks passed. The two sides remained within 2.7 percentage points. Round limits are draws, never wins. Smarter healing can prolong stalemates. Monitor this small increase before changing balance.
+
+| Level | Rules | Wins | Losses | Limits | Rounds | ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 40 | Previous | 1615 | 1686 | 33 | 332441 | 47361 |
+| 40 | Skills and decisions | 1604 | 1693 | 37 | 318014 | 48171 |
+| 50 | Previous | 1615 | 1684 | 33 | 332331 | 46635 |
+| 50 | Skills and decisions | 1632 | 1656 | 44 | 324599 | 48589 |
+
+Level 40 changed 3025 outcomes or other result fields. Level 50 changed 3176. The mean extra server simulation cost on the slower sample was about 0.6 ms per battle. These concurrent local measurements do not measure mobile rendering. See `tools/test_skill_decisions.mjs` for direct ability use, reach, taunt, cooldown and replay assertions. An initial test of a silence overlooked deterministic resists. It now checks both casts and resists.
