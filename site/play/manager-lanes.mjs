@@ -1,3 +1,4 @@
+import {readCoinHistory,recordSpending} from "./coin-history.mjs";
 import {NEW_BASE_CLASS_KIT} from "./class-kits.mjs";
 import {NEW_TEAM_FOCUS} from "./team-focus.mjs";
 import {ARENA_TACTICS_VERSION,NEW_TEAM_INSTINCTS} from "./arena-tactics.mjs";
@@ -55,7 +56,7 @@ export function readManagerGame(value){
     if(!validManagerShape(raw)||raw.timingProfile!==TIMING_PROFILE)return null;
     const s=readSave(raw);
     if(!s||!s.teamSecond||raw.battleAnalytics!==undefined&&!validBattleAnalytics(raw.battleAnalytics))return null;
-    return {...s,combatSession:s.combatSession?.timelineVersion===GROUP_TIMELINE_VERSION?s.combatSession:fasterTeamSession(s.combatSession),managerVersion:MANAGER_LANES_VERSION,
+    return {...s,...(raw.arenaOnly?readCoinHistory(raw.coinHistory):{}),combatSession:s.combatSession?.timelineVersion===GROUP_TIMELINE_VERSION?s.combatSession:fasterTeamSession(s.combatSession),managerVersion:MANAGER_LANES_VERSION,
       ...(raw.alphaClan!==undefined?{alphaClan:structuredClone(raw.alphaClan)}:{}),...(raw.retiredTestClan!==undefined?{retiredTestClan:structuredClone(raw.retiredTestClan)}:{}),...(raw.arenaPreferences!==undefined?{arenaPreferences:structuredClone(raw.arenaPreferences)}:{}),...(raw.raidBuff!==undefined?{raidBuff:raw.raidBuff}:{}),battleAnalytics:raw.battleAnalytics??blankBattleAnalytics(),...(raw.battleGroup?{battleGroup:raw.arenaOnly?migrateGroupAttributes(s.battleGroup):s.battleGroup,groupAnalytics:structuredClone(raw.groupAnalytics)}:{}),...(raw.arenaOnly?{arenaOnly:true}:{managerWork:{...raw.managerWork},overlapParity:raw.overlapParity}),armourRequests:{...raw.armourRequests},managerTactics:structuredClone(raw.managerTactics)};
   }catch{return null;}
 }
@@ -88,7 +89,9 @@ function automateEquipment(out){
  const s=out.state;if(!s.battleGroup)return automateManagerEquipment(out);
  // An old frozen bout remains unchanged; no legacy purchases after opt-in.
  const u=upgradeBattleGroup(normalizeRecruitChoices(syncRecruitment(s.battleGroup,s.skills.fighting.level)),s.coins,s.skills.fighting.level);
- return {...out,state:{...s,battleGroup:u.group,coins:u.coins},autoEquipment:{upgrades:u.upgrades,acquisitions:[],equipped:[],spent:u.spent,preview:u.pending}};
+ // Record each debit before any later class change can replace the result summary.
+ const state=recordSpending({...s,battleGroup:u.group,coins:u.coins},u.upgrades);
+ return {...out,state,autoEquipment:{upgrades:u.upgrades,acquisitions:[],equipped:[],spent:u.spent,preview:u.pending}};
 }
 export function chooseManagerGroupClass(s,member,race,mainClass,classId,now=s.settledAtMs,random=Math.random){
  selectGroupClass(s.battleGroup,member,race,mainClass,classId);

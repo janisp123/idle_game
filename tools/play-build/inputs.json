@@ -36,6 +36,8 @@
   "class-kits.mjs",
   "class-tactical-info.mjs",
   "clone-opponents.mjs",
+  "coin-history-view.mjs",
+  "coin-history.mjs",
   "combat-art.mjs",
   "combat-skills.mjs",
   "combat-verdict.mjs",

@@ -1,3 +1,4 @@
+import {createCoinHistoryView} from "./coin-history-view.mjs";
 import {ARENA_SAMPLE_MS} from "./arena-display.mjs";
 import {planningWindow,planningMs} from "./team-focus.mjs";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
@@ -112,10 +113,16 @@ function renderPlanning(mode){
  $("raidProgress").hidden=mode==="raid"&&planning;
  $("towerFightProgress").hidden=mode==="tower"&&planning;
 }
+const renderSpending=createCoinHistoryView(log=>enqueue(()=>{
+ // Acknowledge only what was opened. A later purchase must keep its notice.
+ if(!state||blocked||state.coinHistory!==log)return;
+ commit({state:{...state,coinHistory:{...log,unread:0}},reports:[]});
+}));
 function render(){
  if(!state)return;
  text("character-heading",state.name==="Wanderer"?"Your Arena":state.name);
  text("coinWallet",fmt(state.coins)+" coins");
+ renderSpending(state.coinHistory);
  editor.render(state.battleGroup);renderPreferences();
  text("arenaStage","Arena difficulty: "+ITEM_GRADES[state.combatSession?.rank?.grade??cloneRewardGrade(state.skills.fighting.level)]);text("fightingLevel","Fighting Lv "+state.skills.fighting.level);meter("fightingXP",state.skills.fighting);
  text("arenaNext", "Automatic matchmaking · Teamwork Lv "+state.teamwork.level);

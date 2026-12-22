@@ -1,5 +1,11 @@
 # Changelog and task handoffs
 
+## 2026-12-22 — VIGIL-COIN-HISTORY · Work · candidate on b5406964
+
+Paid equipment purchases append a receipt at the existing automatic upgrade step before any later class change. The optional manager save field coinHistory holds ten newest-first receipts and an unread count. The button next to the wallet acknowledges only the history opened under the usual save lock. Older saves start empty. Invalid optional history is discarded independently of player progress. Reading an older build can drop receipts but does not reverse gear or change coins.
+
+Local checks with `node tools/test_coin_history.mjs` covered first purchases, batched and offline upgrades, old saves, acknowledgement and invalid history. The 1,000-coin synthetic account spent 171 across 19 real purchases and retained the latest ten. No live player save was used. Rebuild with the locked tools/play-build project. Playable delivery follows the pending paired release.
+
 ## 2026-12-21 — VIGIL-PVP-XP STARTED (cw)
 
 Continue [casual PvP](https://github.com/janisp123/idle_game/pull/272) on `feat/pvp-casual-offline-core` with the [World Boss clan XP and Barracks draft](https://github.com/janisp123/idle_game/pull/363). The integration uses main `6fb20d67` and both existing candidates. Rebuilt the game bundle. Local checks passed for PvP, the clan panel and XP including concurrent requests on a disposable database. Ranked-only coverage was skipped. In a local Chromium session at 390 and 1100 pixels, two synthetic players opened the queue from the signed-in game and received opposite results in 46 rounds. A daily Queen Ant receipt raised XP from 9 to 10 only once. The limit went from 10 to 15 and held with awards paused. Next verify the final packaged app and private cleanup before activation. Keep activation separate from the additive schema release.

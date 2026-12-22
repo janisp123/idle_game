@@ -10,14 +10,16 @@
 <link rel="stylesheet" href="./manager-ui.css?v=knockout-003">
 <link rel="stylesheet" href="./fantasy-ui.css?v=shared-board-first-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
-<link rel="stylesheet" href="./vigil-style.css?v=clan-overview-001">
-<script type="module" src="./play.bundle.mjs?v=03ed82aabfcb8bb8"></script>
+<link rel="stylesheet" href="./vigil-style.css?v=coin-history-001">
+<script type="module" src="./play.bundle.mjs?v=26a9110464a842a2"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
 <header class="manager-top"><a href="../">✣ THE LONG VIGIL</a><div class="vigil-top-actions"><span id="saveStatus" role="status">Loading…</span></div></header>
 <main id="game" class="manager-shell">
-<header class="manager-heading"><div><p class="eyebrow">THE ARENA · ALPHA</p><h1 id="character-heading">Your Arena</h1></div><div class="vigil-heading-actions"><button type="button" id="vigilStyle" aria-label="Grimdark visual style" aria-pressed="false" hidden>Style: Blue</button><strong id="coinWallet">0 coins</strong></div></header>
+<header class="manager-heading"><div><p class="eyebrow">THE ARENA · ALPHA</p><h1 id="character-heading">Your Arena</h1></div><div class="vigil-heading-actions"><button type="button" id="vigilStyle" aria-label="Grimdark visual style" aria-pressed="false" hidden>Style: Blue</button><div class="coin-pocket"><strong id="coinWallet">0 coins</strong>
+<button id="coinHistoryButton" type="button" aria-label="View last 10 coin purchases" aria-haspopup="dialog" aria-controls="coinHistoryDialog" data-unread="false" title="Coin spending">!</button>
+<span id="coinHistoryStatus" role="status" aria-atomic="true"></span></div></div></header>
 <p id="migrationNotice" role="status" hidden></p>
 <p id="raidResumeNotice" class="quiet" role="status" hidden></p>
 <div class="manager-grid">
@@ -75,6 +77,13 @@
 </div>
 <footer><span class="project-credit"><a href="https://paegle.dev/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">paegle.dev</a> · 2026</span></footer>
 </main>
+<dialog id="coinHistoryDialog" aria-labelledby="coinHistoryTitle" aria-describedby="coinHistoryIntro">
+<form method="dialog"><button autofocus>Close</button></form>
+<h2 id="coinHistoryTitle">Coin spending</h2>
+<p id="coinHistoryIntro">Last 10 equipment purchases · Newest first</p>
+<p id="coinHistoryEmpty">No purchases recorded yet. Automatic upgrades will appear here.</p>
+<ol id="coinHistoryList"></ol>
+</dialog>
 <dialog id="arenaFighterDialog" aria-labelledby="arenaFighterHeading">
 <form method="dialog"><button autofocus>Back</button></form>
 <h2 id="arenaFighterHeading">Character progress</h2>
