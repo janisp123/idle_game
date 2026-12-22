@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 22 December 2026 · VIGIL-SPECIALTIES-001 · Work · STARTED
+
+Branch `work/arena-specialties`. Keep every existing level 30 specialization and add a single skill at character levels 40 and 50 with mobile previews. Baseline #369. The roster has 31 paths and a separate mastery scale. Preserve frozen results and original level 30 skills. Next verify actual effects, replay compatibility and settlement cost with mirrored teams before admitting new bouts.
+
 ## 2026-12-22 — VIGIL-COIN-HISTORY · Work · candidate on b5406964
 
 Paid equipment purchases append a receipt at the existing automatic upgrade step before any later class change. The optional manager save field coinHistory holds ten newest-first receipts and an unread count. The button next to the wallet acknowledges only the history opened under the usual save lock. Older saves start empty. Invalid optional history is discarded independently of player progress. Reading an older build can drop receipts but does not reverse gear or change coins.
