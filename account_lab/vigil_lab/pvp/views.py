@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from vigil_lab.models import PlayerSave
 from vigil_lab.views import verified
-from . import battle, queue
+from . import battle, queue, ranked
 from .worker_slot import WorkerBusy, WorkerUnavailable, worker_slot
 
 
@@ -20,6 +20,8 @@ def ticket(request):
         return JsonResponse(queue.status(request.user))
     if request.method == "DELETE":
         return JsonResponse(queue.leave(request.user))
+    if getattr(settings, "VIGIL_PUBLIC_PVP", False):
+        return JsonResponse({"error": "use_ranked_arena"}, status=410)
     try:
         with worker_slot():
             return _ticket_post(request)
@@ -60,7 +62,7 @@ def match(request, match_id):
     if not verified(request):
         return JsonResponse({"error": "verified_sign_in_required"}, status=401)
     own = queue.own_match(request.user, match_id)
-    if own is None:
+    if own is None or (own.result or {}).get("state") == "ranked":
         return JsonResponse({"error": "match_not_found"}, status=404)
     return JsonResponse({**battle.participant_result(own, request.user.pk), "match": str(match_id)})
 
@@ -71,7 +73,7 @@ def acknowledge(request, match_id):
     if not verified(request):
         return JsonResponse({"error": "verified_sign_in_required"}, status=401)
     own = queue.own_match(request.user, match_id)
-    if own is None:
+    if own is None or (own.result or {}).get("state") == "ranked":
         return JsonResponse({"error": "match_not_found"}, status=404)
     battle.expire_stale_claim(match_id)
     if not queue.acknowledge(request.user, match_id):
@@ -83,6 +85,10 @@ def acknowledge(request, match_id):
 @require_GET
 @verified_email_required
 def lab_page(request):
+    if getattr(settings, "VIGIL_PUBLIC_PVP", False):
+        if not verified(request):
+            return JsonResponse({"error": "verified_sign_in_required"}, status=401)
+        return render(request, "vigil_pvp/ranked.html", {"board": ranked.board(request.user.pk)})
     return render(request, "vigil_pvp/index.html", {
         "public_casual_pvp": getattr(settings, "VIGIL_PUBLIC_PVP", False),
     })

@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./fantasy-ui.css?v=shared-board-first-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=arena-specialties-001">
-<script type="module" src="./play.bundle.mjs?v=9dab713e20b72cc8"></script>
+<script type="module" src="./play.bundle.mjs?v=0a1c524b5f6a2beb"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -57,7 +57,7 @@
 </section>
 <details id="alphaClanPanel" class="manager-card stats-card" aria-labelledby="clanHeading"><summary id="clanHeading">✦ Clan</summary><p id="clanOverview" class="vigil-clan-overview" hidden><span>Your clan:</span> <strong id="clanOverviewName" class="vigil-clan-name"></strong> <span id="clanOverviewLevel"></span> <small id="clanOverviewRank" hidden></small> <small id="clanOverviewWorldBossXP" hidden></small></p><p id="clanJoinIntro" class="quiet">Join or found a real clan from your account. Guest play does not join any clan automatically.</p><a id="openRealClans" href="https://idlegame.paegle.dev/clans/" target="_blank" rel="noopener noreferrer">Open clan directory ↗</a>
 <details id="clanWarsPanel" class="future-clan-panel" aria-labelledby="clanWarsHeading"><summary id="clanWarsHeading">Clan Wars <span class="future-status">Coming soon</span></summary><p class="quiet">Clan-versus-clan warfare is not available yet.</p></details></details>
-<details id="pvpPanel" class="manager-card future-panel" aria-labelledby="pvpHeading"><summary id="pvpHeading">PvP <span class="future-status">Coming soon</span></summary><p class="quiet">Player-versus-player battles are not available yet.</p></details>
+<details id="pvpPanel" class="manager-card future-panel" aria-labelledby="pvpHeading"><summary id="pvpHeading">PvP <span class="future-status">Ranked Arena</span></summary><p class="quiet">Sign in to challenge a saved party, even while its player is offline. <a class="ranked-arena-link" href="https://idlegame.paegle.dev/pvp/" target="_blank" rel="noopener noreferrer">Open Arena rankings ↗</a></p></details>
 <details id="leaderboardPanel" class="manager-card" aria-labelledby="leaderboardHeading"><summary id="leaderboardHeading">Leaderboard</summary><p class="quiet">Players with a public name are ranked automatically using their last synced Fighting level, even while offline. Sign-in required.</p><a href="https://idlegame.paegle.dev/leaderboard/" target="_blank" rel="noopener noreferrer">Open Fighting leaderboard ↗</a></details>
 <details id="endlessTowerPanel" class="manager-card" aria-labelledby="endlessTowerHeading"><summary id="endlessTowerHeading">Endless Tower</summary><p class="quiet">Clear floors 10, 20, 30, 40 and 50 to unlock the existing raid bosses. Win to advance automatically. A loss or draw ends the climb; cleared floors stay cleared.</p><p id="towerHighest"></p><p id="towerNext" class="quiet"></p><button id="towerAttempt" type="button" disabled>Start climbing</button><p id="towerLast" class="quiet" role="status"></p></details>
 <details id="raidPanel" class="manager-card stats-card"><summary>Raid bosses</summary><p id="raidBuff" class="raid-blessing"></p><p class="quiet">Unlock raids by clearing tower floors 10, 20, 30, 40 and 50. Choose an unlocked raid. Your team fights automatically, then returns to the arena. One blessing lasts 24 hours; lower raids cannot refresh higher blessings.</p><div id="raidChoices" class="raid-choices"></div><p id="raidLast" class="quiet" role="status"></p></details>

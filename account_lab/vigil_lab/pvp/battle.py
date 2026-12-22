@@ -93,23 +93,23 @@ def _bounded_exchange(argv, body, *, cwd, env, timeout=8, pass_fds=()):
 
 
 def invoke(operation, **fields):
-    # This runtime exists only in the synthetic settings. The command is
+    # Production uses the pinned runtime. The command is
     # fixed; saved data can supply JSON inputs, never a command or file.
     live = getattr(settings, "VIGIL_PUBLIC_PVP", False)
     if live:
         node = getattr(settings, "VIGIL_PVP_NODE", None)
-        if node != "/opt/vigil-pvp/bin/node" or operation not in {"freeze", "resolve"}:
+        if node != "/opt/vigil-pvp/bin/node" or operation not in {"freeze", "resolve", "ranked"}:
             raise BattleUnavailable("Casual battle runner unavailable")
     else:
         node = shutil.which("node")
         if not getattr(settings, "VIGIL_PVP_LAB_RUNNER", False) or not node:
             raise BattleUnavailable("Synthetic battle runner unavailable")
     try:
-        body = json.dumps({"operation": operation, **fields}, allow_nan=False).encode()
+        body = json.dumps({"operation": operation, **fields}, allow_nan=False, separators=(",", ":"), ensure_ascii=False).encode()
         output = _bounded_exchange(
             [node, "--max-old-space-size=96", str(ROOT / "tools" / "pvp-lab-runner.mjs")],
             body, cwd=ROOT, env={"PATH": str(Path(node).parent)},
-            pass_fds=child_fds() if operation in {"freeze", "resolve"} else (),
+            pass_fds=child_fds() if operation in {"freeze", "resolve", "ranked"} else (),
         )
         return json.loads(output)
     except BattleUnavailable:

@@ -1,4 +1,4 @@
-import {freezeCasualRoster, resolveFrozenCasualMatch} from "./pvp-casual.mjs";
+import {freezeCasualRoster, resolveFrozenCasualMatch, resolveRankedMatch} from "./pvp-casual.mjs";
 import {newArenaManager} from "../site/play/manager-lanes.mjs";
 
 try {
@@ -12,6 +12,10 @@ try {
   let out;
   if (input.operation === "freeze") out = freezeCasualRoster(input.snapshot);
   else if (input.operation === "resolve") out = resolveFrozenCasualMatch(input.first, input.second, input.seed);
+  else if (input.operation === "ranked") {
+    if (Object.keys(input).length !== 4) throw Error("Unexpected ranked fields");
+    out = resolveRankedMatch(input.first, input.second, input.seed);
+  }
   else if (input.operation === "fixture") out = newArenaManager(1770000000000, true);
   else throw Error("Unknown synthetic operation");
   process.stdout.write(JSON.stringify(out));

@@ -49,7 +49,6 @@ function promotion(m,c){
 }
 export function pathLevel(m,id){
  if(!m.recruitment)return undefined;
- if(!m.pathTraining&&GROUP_CLASSES[m.selected].race===GROUP_CLASSES[id].race)return m.recruitment.level;
  if(m.selected===id)return m.recruitment.level;
  const c=GROUP_CLASSES[id],race=m.raceProgress?.[c.race];
  if(race?.selected===id)return race.level;
@@ -185,24 +184,7 @@ function requireMember(id){if(!GROUP_IDS.includes(id))throw new RangeError("Unkn
 export function initialBattleGroup(){
  return Object.fromEntries(GROUP_IDS.map((id,i)=>{const selected=DEFAULT_GROUP_CLASSES[i];return [id,{selected,stance:"balanced",stances:Object.fromEntries(TACTIC_IDS.map(t=>[t,skill()])),classes:{[selected]:freshProgress(selected)}}];}));
 }
-// Until the writer activates, never create pathTraining for an old save.
-function selectLegacyClass(group,member,race,mainClass,classId){
- group=migrateGroupAttributes(group);requireMember(member);resolveGroupClass(race,mainClass,classId);
- const m=group[member],activeRace=GROUP_CLASSES[m.selected].race;
- if(m.recruitment?.active===false)throw new RangeError("Character or specialization locked");
- let next=m;
- if(m.recruitment&&activeRace!==race){
-  const {[race]:target,...inactive}=m.raceProgress??{};
-  const {active,level,xp}=m.recruitment;
-  next={...m,recruitment:{active,level:target?.level??1,xp:target?.xp??0},
-   raceProgress:{...inactive,[activeRace]:{level,xp,selected:m.selected}}};
-  next.stance=effectiveGroupStance(next);
- }
- if(!mainClassUnlocked(next)&&basicRace(race).id!==classId||!specializationUnlocked(next)&&basicClass(race,mainClass).id!==classId)throw new RangeError("Character or specialization locked");
- return {...group,[member]:equipOwned({...next,selected:classId,...(next.raceProgress?{raceProgressAnchor:classId}:{}),classes:{...next.classes,[classId]:next.classes[classId]??freshProgress(classId)}})};
-}
 export function selectGroupClass(group,member,race,mainClass,classId){
- if(!group?.[member]?.pathTraining)return selectLegacyClass(group,member,race,mainClass,classId);
  group=migrateGroupAttributes(group);requireMember(member);
  const c=resolveGroupClass(race,mainClass,classId);
  let m=group[member];
@@ -274,16 +256,7 @@ function awardSkill(s,ms,rate=1){
  return {...s,xp:s.xp+Math.min(remaining,Math.min(ms,remaining)*rate)};
 }
 function advanceSkill(s){return s.level<50&&s.xp===tacticRequiredXP(s.level)?{...s,level:s.level+1,xp:0}:s;}
-function awardRacePractice(m,c,ms){
- if(!m.recruitment)return {};
- if(GROUP_CLASSES[m.selected].race===c.race)return {recruitment:awardSkill(m.recruitment,ms,RECRUIT_PRACTICE_RATE)};
- // A bout may finish after a race change. Its frozen class identifies the
- // race that did the work; do not credit the newly selected race.
- const saved=m.raceProgress?.[c.race]??{...skill(),selected:c.id};
- return {raceProgressAnchor:m.selected,raceProgress:{...m.raceProgress,[c.race]:awardSkill(saved,ms,RECRUIT_PRACTICE_RATE)}};
-}
 function awardPathPractice(m,c,ms){
- if(!m.pathTraining)return awardRacePractice(m,c,ms);
  if(!m.recruitment)return {};
  if(m.selected===c.id)return {recruitment:awardSkill(m.recruitment,ms,RECRUIT_PRACTICE_RATE)};
  // Frozen class IDs also identify a path after any number of switches.

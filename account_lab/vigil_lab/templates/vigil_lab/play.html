@@ -18,13 +18,13 @@
         {% if not public_signup %}<p>Private test. Do not enter real credentials.</p>{% endif %}
         <p><strong>Sign-in email</strong><br><span id="accountEmail">{{ request.user.email }}</span><br>Only visible to you.</p>
         {% if public_player_name %}
-        <p><strong>Public player name</strong><br><span id="lockedPlayerName">{{ public_player_name }}</span><br>Shown in clan rosters and the Fighting leaderboard.</p>
+        <p><strong>Public player name</strong><br><span id="lockedPlayerName">{{ public_player_name }}</span><br>Shown in clan rosters, the Fighting leaderboard and Arena rankings.</p>
         {% else %}
         <form id="playerNameForm" method="post">
           {% csrf_token %}
           <input type="hidden" name="profile_context" value="{{ profile_context }}">
           <label for="playerName">Public player name</label>
-          <p>Set it once. It’s shown in clan rosters and the Fighting leaderboard, not used to sign in.</p>
+          <p>Set it once. It’s shown in clan rosters, the Fighting leaderboard and Arena rankings, not used to sign in.</p>
           <div class="vigil-name-editor">
             <input id="playerName" name="player_name" minlength="3" maxlength="24" pattern="[A-Za-z0-9]{3,24}" required autocomplete="nickname" value="{{ public_name_suggestion }}">
             <button type="submit">Set name</button>
@@ -38,7 +38,7 @@
         {% url 'fighting_leaderboard' as fighting_board %}
         {% if fighting_board %}<p><a href="{{ fighting_board }}">Fighting leaderboard</a></p>{% endif %}
         {% url 'vigil_casual_pvp' as casual_pvp %}
-        {% if casual_pvp %}<p><a id="accountCasualPvp" href="{{ casual_pvp }}" target="_blank" rel="noopener">Play casual PvP (opens in a new tab)</a></p>{% endif %}
+        {% if casual_pvp %}<p><a id="accountCasualPvp" href="{{ casual_pvp }}" target="_blank" rel="noopener">Ranked Arena · Attack a saved team (opens in a new tab)</a></p>{% endif %}
         <p id="accountStatus" role="status">Loading account save…</p>
         <div class="vigil-row">
           <button id="saveAccount" type="button" disabled>Sync save</button>
@@ -54,11 +54,15 @@
     {# Verified live releases only. Keep the ten most recent, newest first. #}
     <ol>
       <li><time datetime="2026-12-22">22 December 2026</time>
+        {% if casual_pvp %}Ranked Arena replaces the live queue. Open PvP, choose any saved team and tap Attack. See the fight, winner and Arena points, even when your opponent is offline.{% endif %}
+        A new class starts at level 1. Return to a trained class to resume its level. Each fighter keeps matching gear upgrades across classes.</li>
+      <li><time datetime="2026-12-22">22 December 2026</time>
+        Specialize at character level 30. Each of the 31 paths gains a skill at 40 and another at 50. Tap the info button to preview both. Experienced fighters make smarter choices about healing, area attacks and finishing moves.</li>
+      <li><time datetime="2026-12-22">22 December 2026</time>
         Tap ! beside your coins to review the last 10 equipment purchases and clear the new purchase count.</li>
-      {% if casual_pvp or clan_xp_enabled %}
+      {% if clan_xp_enabled %}
       <li><time datetime="2026-12-21">21 December 2026</time>
-        {% if casual_pvp %}Join casual PvP to fight another player with your saved team. Wins and losses don’t affect your progress.{% endif %}
-        {% if clan_xp_enabled %}Deal damage to the Queen Ant to earn 1 clan XP once a day.{% if barracks_enabled %} Barracks start with 10 member slots and add 5 every 10 XP.{% endif %}{% endif %}
+        Deal damage to the Queen Ant to earn 1 clan XP once a day.{% if barracks_enabled %} Barracks start with 10 member slots and add 5 every 10 XP.{% endif %}
       </li>
       {% endif %}
       <li><time datetime="2026-12-21">21 December 2026</time>
@@ -72,12 +76,8 @@
       <li><time datetime="2026-12-21">21 December 2026</time>
         The shared Queen Ant fight can now continue past round 24, and healers can restore only part of the damage she deals.</li>
       <li><time datetime="2026-12-21">21 December 2026</time>
-        Defeated fighters now fall and disappear promptly. Thinner raid arrows and smaller numbers make it easier to see the fight.</li>
-      <li><time datetime="2026-12-21">21 December 2026</time>
         In personal raids and World Boss fights, teammates move together and attacks and heals appear in groups like Arena, with at least 0.75 seconds between each fighter’s steps.</li>
-      <li><time datetime="2026-12-21">21 December 2026</time>
-        A lantern now glows while the game applies your offline progress.</li>
-      {% if not casual_pvp and not clan_xp_enabled %}
+      {% if not clan_xp_enabled %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         New Arena, Tower and personal raid fights start without the planning countdown.</li>
       {% endif %}

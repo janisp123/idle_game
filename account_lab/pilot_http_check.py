@@ -21,7 +21,8 @@ class Browser:
     def __init__(self):
         self.cookies = {}
 
-    def request(self, path, *, method="GET", form=None, snapshot=None, tls=True, csrf=False, timeout=5, boss=False):
+    def request(self, path, *, method="GET", form=None, snapshot=None, tls=True, csrf=False, timeout=5,
+                boss=False, sent=None):
         headers = {"Host": HOST}
         if tls:
             headers["X-Forwarded-Proto"] = "https"
@@ -43,6 +44,8 @@ class Browser:
         conn = http.client.HTTPConnection("127.0.0.1", 18085, timeout=timeout)
         try:
             conn.request(method, path, body=data, headers=headers)
+            if sent is not None:
+                sent.set()
             response = conn.getresponse()
             body = response.read()
             self.retry_after = response.getheader("Retry-After")
@@ -71,6 +74,10 @@ class Browser:
                                        "csrfmiddlewaretoken": self.cookies["__Host-vigil-pilot-csrf"]})
         check(status == 302 and "__Host-vigil-pilot-session" in self.cookies, "login not accepted")
 
+    def logout(self):
+        status, _ = self.request("/accounts/logout/", method="POST",
+                                 form={"csrfmiddlewaretoken": self.cookies["__Host-vigil-pilot-csrf"]})
+        check(status == 302 and self.request("/api/save/")[0] == 401, "logout did not end session")
 
 
 def default_off():
@@ -87,10 +94,12 @@ def default_off():
     a.login()
     status, play = a.request("/account-lab/")
     check(status == 200 and b"Private test" in play, "owner game shell absent")
-    check(b'id="accountCasualPvp"' not in play, "casual PvP link exposed by default")
-    check(b"Join casual PvP" not in play and b"1 clan XP" not in play, "inactive update exposed")
-    check(a.request("/pvp/")[0] == 404, "casual PvP page exposed by default")
-    check(a.request("/api/pvp/queue/")[0] == 404, "casual PvP queue exposed by default")
+    check(b'id="accountCasualPvp"' not in play, "PvP link exposed by default")
+    check(b"Ranked Arena" not in play and b"Join casual PvP" not in play and b"1 clan XP" not in play,
+          "inactive update exposed")
+    check(a.request("/pvp/")[0] == 404, "PvP page exposed by default")
+    check(a.request("/api/pvp/queue/")[0] == 404, "PvP queue exposed by default")
+    check(a.request("/api/pvp/attack/", method="POST", snapshot={})[0] == 404, "attack exposed by default")
     check(a.request("/lab-game/index.html")[0] == 200, "actual game entry absent")
     status, before = a.request("/api/save/")
     check(status == 200, "save state load failed")
@@ -100,9 +109,7 @@ def default_off():
     status, _ = a.request("/api/save/", method="PUT",
                           snapshot={"context": state["context"], "revision": 0, "snapshot": sample})
     check(status == 200, "owner save not acknowledged")
-    status, _ = a.request("/accounts/logout/", method="POST",
-                          form={"csrfmiddlewaretoken": a.cookies["__Host-vigil-pilot-csrf"]})
-    check(status == 302 and a.request("/api/save/")[0] == 401, "logout did not end session")
+    a.logout()
     b = Browser()
     b.login()
     status, body = b.request("/api/save/")
@@ -111,14 +118,16 @@ def default_off():
           "fresh owner session did not recover the save")
     print("PILOT_PACKAGE_PASS closed signup, secure cookies, sign-in/out and fresh-session save")
 
+
 def integrated_pvp():
     # This route exists only during the explicit private disposable override.
     from concurrent.futures import ThreadPoolExecutor
-    from time import monotonic, sleep
+    from threading import Event
+    from time import monotonic
     import select
     import subprocess
     from pathlib import Path
-    from uuid import UUID
+    from uuid import uuid4
 
     override = Path(os.environ["VIGIL_PVP_CI_OVERRIDE"]).resolve(strict=True)
     root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
@@ -134,36 +143,69 @@ with worker_slot():
     if sys.stdin.readline() != 'release\\n':
         raise SystemExit(3)
 """
-    a, b, outsider = Browser(), Browser(), Browser()
+    a, b, outsider, guest = Browser(), Browser(), Browser(), Browser()
     queue = "/api/pvp/queue/"
-    check(Browser().request(queue)[0] == 401, "anonymous PvP access")
-    for browser, identity in zip((a, b, outsider),
-                                 ("pvp-one@example.test", "pvp-two@example.test", "pvp-outsider@example.test")):
-        browser.login(identity)
-    status, page = a.request("/account-lab/")
-    check(status == 200 and b'id="accountCasualPvp"' in page, "public PvP link absent")
-    check(b"Join casual PvP" in page and b"1 clan XP" in page and page.count(b"<time ") == 10,
-          "combined player update missing or oversized")
-    check(a.request("/pvp/")[0] == 200, "public PvP page absent")
+    endpoint = "/api/pvp/attack/"
+    attacker, defender = "PilotRed", "PilotBlue"
+    payload = {"opponent": defender, "request_id": str(uuid4())}
+    match = "/api/pvp/match/" + payload["request_id"] + "/"
 
     def get(client, url, expected=200, **options):
         status, content = client.request(url, **options)
-        check(status == expected, f"unexpected status {status}, expected {expected}")
+        check(status == expected, f"{url} returned {status}, expected {expected}")
         return json.loads(content)
 
+    def board(client, timeout=5):
+        status, html = client.request("/pvp/", timeout=timeout)
+        data = re.search(rb'<script id="initial-board" type="application/json">(.*?)</script>', html, re.S)
+        check(status == 200 and re.search(rb"<title>[^<]*Ranked Arena", html) and data, "ranked board absent")
+        return json.loads(data[1])
+
+    def check_board(data, viewer, delta):
+        rows = data["players"]
+        check(len(rows) == 2 and all(set(row) == {"name", "points", "rank", "self"} for row in rows),
+              "private fields or ineligible players on the board")
+        check({row["name"]: row["points"] for row in rows} == {attacker: 1000 + delta, defender: 1000 - delta}
+              and rows[0]["points"] >= rows[1]["points"] and rows[0]["rank"] == 1
+              and rows[1]["rank"] == (2 if delta else 1), "unexpected ratings or rank order")
+        check(all(row["self"] is (row["name"] == viewer) for row in rows), "board has wrong session identity")
+
+    check(guest.request(queue)[0] == 401, "anonymous PvP access")
+    check(guest.request("/accounts/login/")[0] == 200
+          and guest.request(endpoint, method="POST", snapshot=payload)[0] == 401, "anonymous attack accepted")
+    for browser, identity in zip((a, b, outsider),
+                                 ("pvp-one@example.test", "pvp-two@example.test", "pvp-outsider@example.test")):
+        browser.login(identity)
     saves = [get(browser, "/api/save/") for browser in (a, b)]
     check(all(s["revision"] == 1 and isinstance(s["snapshot"], dict) for s in saves),
           "signed synthetic saves were not loaded")
-    check(get(a, queue, method="POST", csrf=True, timeout=20) == {"state":"waiting"}, "first join failed")
+    for browser, name, save in zip((a, b), (attacker, defender), saves):
+        form = {"player_name": name, "profile_context": save["context"],
+                "csrfmiddlewaretoken": browser.cookies["__Host-vigil-pilot-csrf"]}
+        check(get(browser, "/account-lab/", method="POST", form=form) == {"player_name": name},
+              "synthetic player name claim failed")
+    status, page = a.request("/account-lab/")
+    check(status == 200 and b'id="accountCasualPvp"' in page, "public PvP link absent")
+    updates = page.partition(b'id="gameUpdates"')[2].partition(b"</dialog>")[0]
+    check(b"Ranked Arena" in updates and b"1 clan XP" in updates and updates.count(b"<time ") == 10,
+          "combined player update missing or oversized")
+    b.logout()
+    initial = board(a)
+    check_board(initial, attacker, 0)
+    check(initial["can_attack"] is True and board(outsider)["can_attack"] is False, "wrong attack eligibility")
+    check(a.request(queue, method="POST", csrf=True)[0] == 410, "retired public queue accepted joins")
+    check(a.request(endpoint, method="POST", form={})[0] == 403, "attack without CSRF token accepted")
+    forged = {**payload, "outcome": "victory", "points": 9999}
+    check(a.request(endpoint, method="POST", snapshot=forged)[0] == 400, "forged result accepted")
     with subprocess.Popen([*cmd, hold], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           text=True) as process:
         try:
             check(select.select([process.stdout], [], [], 6)[0], "worker slot not ready")
             check(process.stdout.readline().strip() == "HELD", "worker slot failed")
-            check(get(b, queue, 429, method="POST", csrf=True, timeout=2).get("error") == "worker_busy"
-                  and b.retry_after == "1", "occupied slot did not back off")
-            check(get(a, queue, timeout=2) == {"state":"waiting"}, "waiting state changed while busy")
-            check(get(b, queue, timeout=2) == {"state":"not_queued"}, "busy join consumed a ticket")
+            check(get(a, endpoint, 429, method="POST", snapshot=payload, timeout=2).get("error") == "worker_busy"
+                  and a.retry_after == "1", "occupied slot did not back off")
+            check(board(a, timeout=2) == initial, "busy attack changed the board")
+            check(get(a, queue, timeout=2) == {"state": "not_queued"}, "busy attack consumed a ticket")
             check(a.request("/health/", timeout=2)[0] == 200, "health blocked by PvP contention")
         finally:
             try:
@@ -173,41 +215,45 @@ with worker_slot():
                 process.wait(timeout=3)
                 raise
     check(process.returncode == 0, "worker slot helper failed")
-    # Exercise a separate reader while the real packaged worker resolves.
-    # A "paired" receipt brackets claim and terminal publication. A missed
-    # window is explicitly inconclusive, never evidence of a responsive read.
+    # Measure an independent read while the attack HTTP request is pending.
+    # A fast reply can miss the window. This does not time the resolver itself.
     observed_ms = None
+    sent = Event()
     with ThreadPoolExecutor(max_workers=1) as pool:
-        joining = pool.submit(get, b, queue, method="POST", csrf=True, timeout=20)
-        deadline = monotonic() + 10
-        while not joining.done() and monotonic() < deadline:
-            current = get(a, queue, timeout=2)
-            if current.get("state") == "matched":
-                started = monotonic()
-                view = get(a, "/api/pvp/match/" + current["match"] + "/", timeout=2)
-                if view.get("state") == "paired":
-                    observed_ms = round(1000 * (monotonic() - started), 1)
-                    break
-            sleep(0.025)
-        pair = joining.result()
+        pending = pool.submit(get, a, endpoint, method="POST", snapshot=payload, timeout=20, sent=sent)
+        check(sent.wait(timeout=2), "attack request was not sent")
+        started = monotonic()
+        check(get(outsider, match, 404, timeout=2).get("error") == "match_not_found", "private match exposed")
+        if not pending.done():
+            observed_ms = round(1000 * (monotonic() - started), 1)
+        result = pending.result()
     print("PILOT_PVP_ACTIVE_READ_MS", observed_ms if observed_ms is not None else "unobserved")
-    check(pair.get("state") == "matched", "second join did not create a match")
-    check(get(a, queue) == pair, "participants disagree on the match")
-    check(str(UUID(pair["match"])) == pair["match"], "invalid match identifier")
-    match = "/api/pvp/match/" + pair["match"] + "/"
-    first, second = [get(browser, match) for browser in (a, b)]
-    check(first.get("state") == second.get("state") == "finished", "PvP result not terminal")
-    check(type(first.get("rounds")) is int and first["rounds"] > 0
-          and all(first.get(key) == second.get(key) for key in ("rounds", "arena", "reason"))
-          and all(isinstance(first.get(key), str) and first[key] for key in ("arena", "reason")),
-          "participants disagree on the finished battle")
-    outcomes = {"victory": "defeat", "defeat": "victory", "double_death": "double_death"}
-    check(first.get("outcome") in outcomes and outcomes[first["outcome"]] == second.get("outcome"),
-          "results are not reciprocal")
-    check(get(outsider, match, 404).get("error") == "match_not_found", "match exposed to another account")
-    check(get(b, queue, method="POST", csrf=True, timeout=20) == pair and get(b, match) == second,
-          "retry changed a settled match")
-    check([get(browser, "/api/save/") for browser in (a, b)] == saves, "PvP changed a game save")
+    battle = result["battle"]
+    check((battle["attacker"], battle["opponent"]) == (attacker, defender)
+          and type(battle["rounds"]) is int and battle["rounds"] > 0
+          and all(isinstance(battle[key], str) and battle[key] for key in ("arena", "reason"))
+          and "@example.test" not in json.dumps(result), "invalid or private battle data")
+    replay = battle["replay"]
+    check(replay["playerCount"] == 7 and len(replay["units"]) == 14 and 0 < len(replay["frames"]) <= 4096,
+          "full teams or bounded battle playback missing")
+    delta = {"victory": 16, "defeat": -16, "double_death": 0}[battle["outcome"]]
+    check((battle["delta"], battle["points"]) == (delta, 1000 + delta), "wrong equal-rating change")
+    check_board(result["board"], attacker, delta)
+    retry = get(a, endpoint, method="POST", snapshot=payload)
+    check(retry["battle"] == battle, "retry changed a settled battle")
+    check_board(retry["board"], attacker, delta)
+    status, content = outsider.request(endpoint, method="POST", snapshot=payload)
+    check(status in (404, 409) and "battle" not in json.loads(content), "retry disclosed another player's battle")
+    b.login("pvp-two@example.test")
+    for browser, name, save in zip((a, b), (attacker, defender), saves):
+        check_board(board(browser), name, delta)
+        check(get(browser, queue) == {"state": "not_queued"}, "attack created a queue ticket")
+        restored = get(browser, "/api/save/")
+        # A fresh defender session has a new context, never a new save.
+        expected = save if browser is a else {**save, "context": restored["context"]}
+        check(restored == expected, "PvP changed a game save")
+    for browser in (a, b, outsider):
+        check(get(browser, match, 404).get("error") == "match_not_found", "ranked result exposed on old route")
     mine = "/clans/mine/"
     before = get(a, mine)["clan"]
     check((before["worldBossXP"], before["memberCapacity"]) == (9, 10), "wrong initial capacity")
@@ -222,7 +268,7 @@ with worker_slot():
           "combined image lost or duplicated clan XP")
     check(get(b, mine) == {"clan": None}, "opponent got clan data")
     print("PILOT_CLAN_XP_PASS one daily award, replay and Barracks threshold")
-    print("PILOT_PVP_HTTP_PASS signed match, contention, isolation and unchanged saves")
+    print("PILOT_PVP_HTTP_PASS offline attack, ratings, replay, contention, isolation and unchanged saves")
 
 
 if __name__ == "__main__":

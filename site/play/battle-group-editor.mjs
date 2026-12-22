@@ -205,7 +205,7 @@ export function createGroupEditor(onClass){
     message+=" · Character Lv "+lv+"\n"+(next?"Next Arena skill at Lv "+next.level+" · "+next.name:"All Arena skills unlocked");
    }
   }
-  if(m.pathTraining)message+="\nPromotions keep your level. New paths start at Lv 1. Returning restores your progress. This fighter shares matching gear across paths.";
+  if(m.recruitment)message+="\nPromotions keep your level. New paths start at Lv 1. Returning restores your progress. This fighter shares matching gear across paths.";
   if($("classChoiceStatus").textContent!==message)$("classChoiceStatus").textContent=message;
   const dialog=$("arenaFighterDialog"),own=dialog.open&&!$("characterClassOptions").hidden;
   if(own){

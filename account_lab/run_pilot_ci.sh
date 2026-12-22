@@ -107,7 +107,13 @@ printf '%s\n' "$owner_password" | python account_lab/pilot_http_check.py --pvp-e
 peak=$(pvp_compose exec -T app cat /sys/fs/cgroup/memory.peak)
 [[ "$peak" =~ ^[0-9]+$ && "$peak" -le 241172480 && "$(oom)" == "$before" ]]
 [[ "$(pvp_compose ps -q app)" == "$measured_container" && "$(identity "$measured_container")" == "$start" ]]
-pvp_compose exec -T app python -m django shell -c 'from vigil_lab.pvp.models import Match; assert Match.objects.count() == 1'
+pvp_compose exec -T app python -m django shell -c '
+from vigil_lab.pvp.models import Match, Ticket
+match = Match.objects.get()
+assert match.result["state"] == "ranked" and match.result["battle"]["replay"]
+assert match.first_roster is None and match.second_roster is None
+assert not Ticket.objects.exists()
+'
 # A pause must leave capacity enforcement and private expiration available.
 pvp_compose exec -T -e VIGIL_WORLD_BOSS_CLAN_XP=0 -e VIGIL_WORLD_BOSS=0 -e VIGIL_PUBLIC_PVP=0 app \
   python -m django shell -c 'from django.conf import settings; from vigil_clans.models import Clan; from vigil_clans.views import barracks_progress; assert not settings.VIGIL_WORLD_BOSS_CLAN_XP and not settings.VIGIL_PUBLIC_PVP and barracks_progress(Clan.objects.get(name="Pilot"))["memberCapacity"] == 15'
