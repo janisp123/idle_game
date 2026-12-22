@@ -7,7 +7,7 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 ### Active, in priority order
 
 - **VIGIL-RANKED-001 · Owner** — Replace public matchmaking with a list of saved teams, Attack, Arena playback, winner and points. Verify that rollback and stale sync preserve private points before activation. Keep roster and game progress unchanged by a challenge.
-- **VIGIL-CLASS-PATHS-001 · Owner** — A fighter starts a new class at 1 and shares owned equipment upgrades across compatible classes. Retain earned progress on return.
+- **VIGIL-CLASS-PATHS-001 · Owner** — A fighter starts a new class at 1 and shares owned equipment upgrades across compatible classes. Retain earned progress on return. Confirm the path-aware rollback pair before enabling new paths.
 
 - **VIGIL-SPECIALTIES-001 · Arena** — Verify the [compatible reader](mechanics/SPECIALTIES.md), then activate new Arena fights with one additional skill per path at levels 40 and 50. Keep current level 30 specialization and all frozen results.
 

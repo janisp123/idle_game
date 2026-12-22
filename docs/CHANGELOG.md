@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 22 December 2026 · Work · VIGIL-CLASS-PATHS-001 · Compatibility
+
+Extend #371 before any level or ranked writes. A rollback must understand a level 1 specialist, banked class training and matching equipment. Earlier clients receive the existing save conflict response if they encounter a path-aware save. Preserve existing class choices for accounts without class training records. Local bundle, 13 class and rollback checks and three server save checks passed.
+
 ## 22 December 2026 · Work · VIGIL-SPECIALTIES-001 and VIGIL-RANKED-001
 
 Prepare [smart Arena decisions](mechanics/SPECIALTIES.md) and support private, server-owned points across full client save replacements. No active writer, balance award, schema, permission or app switch changes. Baseline 9212c9c5. Local build check and 19 focused Node tests passed. Two Django tests passed for forged values, old tabs, unchanged visible saves and conflict detection. Deploy and verify this reader before its first use.
