@@ -1,8 +1,7 @@
 import {NEW_ARENA_CLASS_KIT,SPECIALIZATION_KIT_REVISION,MAIN_CLASS_SKILLS} from "./class-kits.mjs";
 import {specialtySkills} from "./specialty-skills.mjs";
-// Button-only three-step selection. A race/main-class draft never spends
-// coins or changes the active class until the player chooses a specialization.
-import {GROUP_IDS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,mainClassUnlocked,specializationUnlocked,basicRace,basicClass,raceSelection} from "./battle-group.mjs?v=individual-stats-001";
+// Main-class browsing remains a draft once the specialization picker opens.
+import {GROUP_IDS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,mainClassUnlocked,specializationUnlocked,basicClass,raceSelection,pathLevel,pathChoicesUnlocked} from "./battle-group.mjs?v=individual-stats-001";
 import {GROUP_CLASSES,GROUP_RACES,RACE_LABELS,groupMainClasses,groupSpecializations} from "./battle-group-classes.mjs?v=group-001";
 import {ROLE_ICONS,renderGroupProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {NEW_TEAM_INSTINCTS} from "./arena-tactics.mjs";
@@ -61,7 +60,7 @@ function renderSkillPath(id,c,level){
 const guide=id=>classTacticalInfo(id,8,Boolean(NEW_TEAM_INSTINCTS),NEW_ARENA_CLASS_KIT);
 function openClassInfo(id,level){
  const c=guide(id),dialog=$("classInfoDialog");
- if(showSkills)renderSkillPath(id,c,level());
+ if(showSkills)renderSkillPath(id,c,level(id));
  $("classInfoHeading").textContent=c.name;
  $("classInfoEquipment").textContent=c.race+" · "+c.role+" · "+c.weapon+" · "+c.armour+" armour";
  $("classInfoAction").textContent=c.instinct??"Abilities activate automatically when conditions and cooldowns permit.";
@@ -153,37 +152,60 @@ export function createGroupEditor(onClass){
  $("classInfoClose").addEventListener("click",()=>$("classInfoDialog").close());
  let current=null,selected=GROUP_IDS[0],draft=null,lastProgress="";
  // Choice buttons can survive both a level-up and a fighter change.
- const level=()=>current[selected].recruitment?.level;
+ const level=id=>pathLevel(current[selected],id);
  const race=$("raceChoice"),main=$("mainClassChoice"),special=$("specialClassChoice");
  if(showSkills)special.classList.add("skill-options");
  function render(group){
   if(!group)return;current=group;
   if(!$("arenaFighterDialog").open||$("characterClassOptions").hidden){lastProgress="";return;}
   const m=group[selected],c=GROUP_CLASSES[m.selected],r=draft?.race??c.race,k=draft?.main??c.mainClass,novice=!specializationUnlocked(m),raceOnly=!mainClassUnlocked(m);
-  choices(race,GROUP_RACES.map(id=>[id,RACE_LABELS[id]]),r,id=>{
+  const mainLocked=!pathChoicesUnlocked(m,MAIN_CLASS_LEVEL),specialLocked=!pathChoicesUnlocked(m,SPECIALIZATION_LEVEL);
+  const label=(title,lv)=>lv===undefined?title:title+" · Lv "+lv;
+  choices(race,GROUP_RACES.map(id=>[id,label(RACE_LABELS[id],level(raceSelection(m,id).id))]),r,id=>{
    if(id!==r){if(m.recruitment){const next=raceSelection(m,id);draft=null;onClass(selected,next);return;}draft={race:id,main:groupMainClasses(id)[0]};render(current);}
   },id=>raceEmblem(id,{decorative:true}));
-  mainChoices(main,r,groupMainClasses(r).map(id=>[id,raceOnly?"🔒 "+id+" · Unlock Lv "+MAIN_CLASS_LEVEL:novice?id+" · "+MAIN_CLASS_SKILLS[id].name:id]),raceOnly?null:k,id=>{if(raceOnly)return;if(novice){const next=basicClass(r,id);draft=null;if(next.id!==m.selected)onClass(selected,next);else render(current);return;}draft={race:r,main:id};render(current);},level);
-  main.dataset.locked=String(raceOnly);
-  for(const b of main.querySelectorAll("[data-choice]")){b.disabled=raceOnly;b.dataset.locked=String(raceOnly);const ability=MAIN_CLASS_SKILLS[b.dataset.choice];b.title=ability.name+" — "+ability.description+" Cooldown: "+ability.cooldown+" rounds."; }
-  specializationChoices(special,(raceOnly?groupMainClasses(r).flatMap(id=>groupSpecializations(r,id)):groupSpecializations(r,k)).map(x=>[x.id,novice?"🔒 "+x.name+" · Unlock Lv "+SPECIALIZATION_LEVEL:ROLE_ICONS[x.role]+" "+x.name+(showSkills?" · Mastery ":" · Lv ")+(m.classes[x.id]?.mastery.level??1)]),!novice&&c.race===r&&c.mainClass===k?c.id:null,id=>{
-   if(novice)return;
-   const next=GROUP_CLASSES[id];draft=null;if(id===m.selected){render(current);return;}onClass(selected,next);
+  // A tap on the default option is a real choice at a promotion, too.
+  function commit(next,stage){
+   draft=null;
+   if(next.id!==m.selected||m.recruitment&&(m.pathTraining?.[next.id]?.stage??0)<stage)onClass(selected,next);
+   else render(current);
+  }
+  const mainEntries=groupMainClasses(r).map(id=>{
+   const lv=!m.recruitment?undefined:c.mainClass===id?level(c.id):Math.max(...groupSpecializations(r,id).map(x=>level(x.id)));
+   return [id,mainLocked?"🔒 "+id+" · Unlock Lv "+MAIN_CLASS_LEVEL:label(id,lv)+(specialLocked?" · "+MAIN_CLASS_SKILLS[id].name:"")];
+  });
+  mainChoices(main,r,mainEntries,mainLocked?null:k,id=>{
+   if(mainLocked)return;
+   if(specialLocked)return commit(basicClass(r,id),MAIN_CLASS_LEVEL);
+   draft={race:r,main:id};render(current);
   },level);
-  special.dataset.locked=String(novice);
-  for(const b of special.querySelectorAll("[data-choice]")){b.disabled=novice;b.dataset.locked=String(novice);b.title=novice?"Unlocks at character level "+SPECIALIZATION_LEVEL:"";}
-  const status=raceOnly?"Character level "+m.recruitment.level+" · Choose a race. Main class unlocks at "+MAIN_CLASS_LEVEL+". Specialization unlocks at "+SPECIALIZATION_LEVEL+".":novice?"Character level "+m.recruitment.level+" · Specializations unlock at level "+SPECIALIZATION_LEVEL+". Active class skill: "+MAIN_CLASS_SKILLS[c.mainClass].name+" — "+MAIN_CLASS_SKILLS[c.mainClass].description:draft&&(c.race!==r||c.mainClass!==k)?"Choose a specialization to change class. Active: "+c.name:"Active: "+c.name;
-  let message=status;
+  main.dataset.locked=String(mainLocked);
+  for(const b of main.querySelectorAll("[data-choice]")){b.disabled=mainLocked;b.dataset.locked=String(mainLocked);const ability=MAIN_CLASS_SKILLS[b.dataset.choice];b.title=ability.name+" — "+ability.description+" Cooldown: "+ability.cooldown+" rounds."; }
+  const options=mainLocked?groupMainClasses(r).flatMap(id=>groupSpecializations(r,id)):groupSpecializations(r,k);
+  const entries=options.map(x=>[x.id,specialLocked?"🔒 "+x.name+" · Unlock Lv "+SPECIALIZATION_LEVEL:
+   label(ROLE_ICONS[x.role]+" "+x.name,level(x.id))+(showSkills||m.recruitment?" · Mastery ":" · Lv ")+(m.classes[x.id]?.mastery.level??1)]);
+  specializationChoices(special,entries,!specialLocked&&c.race===r&&c.mainClass===k?c.id:null,id=>{
+   if(!specialLocked)commit(GROUP_CLASSES[id],SPECIALIZATION_LEVEL);
+  },level);
+  special.dataset.locked=String(specialLocked);
+  for(const b of special.querySelectorAll("[data-choice]")){b.disabled=specialLocked;b.dataset.locked=String(specialLocked);b.title=specialLocked?"Unlocks at character level "+SPECIALIZATION_LEVEL:"";}
+  const lv=level(c.id),training=specialLocked?c.mainClass:c.name;
+  let message=raceOnly?"Character level "+lv+" · "+(mainLocked?"Choose a race.":"Training "+training+".")+" Main class unlocks at "+MAIN_CLASS_LEVEL+". Specialization unlocks at "+SPECIALIZATION_LEVEL+".":
+   novice?"Character level "+lv+" · Training "+training+". Specialization unlocks at "+SPECIALIZATION_LEVEL+". Active class skill: "+MAIN_CLASS_SKILLS[c.mainClass].name+" — "+MAIN_CLASS_SKILLS[c.mainClass].description:
+   "Active: "+c.name;
+  if(draft&&(c.race!==r||c.mainClass!==k))message="Choose a specialization to change class. "+message;
   if(showSkills){
-   const path=$("classSkillPath"),lv=level();
-   if(path&&$("classInfoDialog").open&&path.dataset.level!==String(lv)){
-    const id=path.dataset.specialization;renderSkillPath(id,guide(id),lv);
+   const path=$("classSkillPath");
+   if(path&&$("classInfoDialog").open){
+    const id=path.dataset.specialization,preview=level(id);
+    if(path.dataset.level!==String(preview))renderSkillPath(id,guide(id),preview);
    }
    if(!novice&&lv!==undefined){
     const next=specialtySkills(c.id).find(skill=>skill.level>lv);
     message+=" · Character Lv "+lv+"\n"+(next?"Next Arena skill at Lv "+next.level+" · "+next.name:"All Arena skills unlocked");
    }
   }
+  if(m.pathTraining)message+="\nPromotions keep your level. New paths start at Lv 1. Returning restores your progress. This fighter shares matching gear across paths.";
   if($("classChoiceStatus").textContent!==message)$("classChoiceStatus").textContent=message;
   const dialog=$("arenaFighterDialog"),own=dialog.open&&!$("characterClassOptions").hidden;
   if(own){

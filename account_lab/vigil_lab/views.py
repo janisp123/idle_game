@@ -37,6 +37,13 @@ def verified(request):
     ).exists()
 
 
+def needs_path_reader(snapshot):
+    group = snapshot.get("battleGroup") if isinstance(snapshot, dict) else None
+    return isinstance(group, dict) and any(
+        isinstance(member, dict) and "pathTraining" in member for member in group.values()
+    )
+
+
 @never_cache
 @require_http_methods(["GET", "PUT"])
 def save(request):
@@ -44,11 +51,14 @@ def save(request):
         return failure("sign_in_with_verified_email", 401)
     owner = request.user.pk
     context = session_context(request)
+    old_client = request.headers.get("X-Vigil-Class-Paths") != "1"
     if request.method == "GET":
         if getattr(settings, "VIGIL_WORLD_BOSS", False):
             from .world_boss import credit_defeated_rewards
             credit_defeated_rewards(owner)
         record = PlayerSave.objects.filter(owner_id=owner).first()
+        if old_client and record and needs_path_reader(record.snapshot):
+            return failure("reload_for_class_paths", 409)
         return JsonResponse({"context": context, "revision": record.revision if record else 0,
                              "snapshot": visible_save(record.snapshot) if record else None})
     try:
@@ -78,7 +88,11 @@ def save(request):
     with transaction.atomic():
         # Serialize first writes on PostgreSQL as well as updates; one row per owner.
         get_user_model().objects.select_for_update().get(pk=owner)
+        if old_client and needs_path_reader(snapshot):
+            return failure("reload_for_class_paths", 409)
         record, _ = PlayerSave.objects.get_or_create(owner_id=owner)
+        if old_client and needs_path_reader(record.snapshot):
+            return failure("reload_for_class_paths", 409)
         if record.revision != revision:
             return failure("revision_conflict", 409, revision=record.revision)
         record.revision += 1
