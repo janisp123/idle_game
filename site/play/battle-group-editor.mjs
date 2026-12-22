@@ -1,15 +1,16 @@
-import {NEW_BASE_CLASS_KIT} from "./class-kits.mjs";
+import {NEW_ARENA_CLASS_KIT,SPECIALIZATION_KIT_REVISION,MAIN_CLASS_SKILLS} from "./class-kits.mjs";
+import {specialtySkills} from "./specialty-skills.mjs";
 // Button-only three-step selection. A race/main-class draft never spends
 // coins or changes the active class until the player chooses a specialization.
 import {GROUP_IDS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,mainClassUnlocked,specializationUnlocked,basicRace,basicClass,raceSelection} from "./battle-group.mjs?v=individual-stats-001";
 import {GROUP_CLASSES,GROUP_RACES,RACE_LABELS,groupMainClasses,groupSpecializations} from "./battle-group-classes.mjs?v=group-001";
 import {ROLE_ICONS,renderGroupProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
-import {MAIN_CLASS_SKILLS} from "./class-kits.mjs";
 import {NEW_TEAM_INSTINCTS} from "./arena-tactics.mjs";
 import {classTacticalInfo,groupMendDescription} from "./class-tactical-info.mjs?v=class-info-002";
 import {CHARACTER_CLASS_PROFILES,CHARACTER_ATTRIBUTE_IDS} from "./character-attributes.mjs";
 import {raceEmblem} from "./race-emblems.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+const showSkills=NEW_ARENA_CLASS_KIT===SPECIALIZATION_KIT_REVISION;
 function classInfoButton(){
  const button=node("button");button.type="button";button.className="class-info-button";
  const mark=node("span","i");mark.className="class-info-mark";mark.setAttribute("aria-hidden","true");
@@ -30,8 +31,37 @@ function choices(host,entries,value,onChoice,decorate){
  }
  for(const b of host.children){b.setAttribute("aria-pressed",String(b.dataset.choice===value));b.onclick=()=>onChoice(b.dataset.choice);}
 }
-function openClassInfo(id){
- const c=classTacticalInfo(id,8,Boolean(NEW_TEAM_INSTINCTS),NEW_BASE_CLASS_KIT),dialog=$("classInfoDialog");
+function renderSkillPath(id,c,level){
+ const dialog=$("classInfoDialog");
+ let path=$("classSkillPath");
+ if(!path){
+  path=node("section");path.id="classSkillPath";path.setAttribute("aria-labelledby","classSkillTitle");
+  $("classInfoAttributes").before(path);
+  dialog.prepend($("classInfoClose"));dialog.classList.add("has-skill-path");
+ }
+ path.dataset.specialization=id;
+ path.dataset.level=String(level);
+ const heading=node("h3","New Arena fights");heading.id="classSkillTitle";
+ heading.append(node("small",level===undefined?"Character levels":"Character Lv "+level));
+ const list=node("ol"),base={level:SPECIALIZATION_LEVEL,name:"Specialization",description:[c.passive.name,...c.abilities.map(a=>a.name)].join(" · ")};
+ let next=true;
+ for(const skill of [base,...specialtySkills(id)]){
+  const row=node("li"),title=node("div"),available=(level??SPECIALIZATION_LEVEL)>=skill.level;
+  const state=available?"Unlocked":next&&level!==undefined?"Next unlock":"Locked";
+  if(!available)next=false;
+  row.dataset.state=state;
+  title.append(node("strong",skill.name),node("small",state));
+  row.append(node("b","Lv "+skill.level),title,node("p",skill.description));
+  list.append(row);
+ }
+ const scale=node("small","Passive bonuses start at half strength at mastery 1 and reach the values shown at mastery 50.");
+ scale.className="quiet";
+ path.replaceChildren(heading,list,scale);
+}
+const guide=id=>classTacticalInfo(id,8,Boolean(NEW_TEAM_INSTINCTS),NEW_ARENA_CLASS_KIT);
+function openClassInfo(id,level){
+ const c=guide(id),dialog=$("classInfoDialog");
+ if(showSkills)renderSkillPath(id,c,level());
  $("classInfoHeading").textContent=c.name;
  $("classInfoEquipment").textContent=c.race+" · "+c.role+" · "+c.weapon+" · "+c.armour+" armour";
  $("classInfoAction").textContent=c.instinct??"Abilities activate automatically when conditions and cooldowns permit.";
@@ -44,8 +74,9 @@ function openClassInfo(id){
  $("classInfoStrong").textContent=c.strong;$("classInfoBest").textContent=c.best;
  $("classInfoWeak").textContent=c.weak;$("classInfoWorst").textContent=c.worst;
  if(!dialog.open)dialog.showModal();
+ if(showSkills)dialog.scrollTop=0;
 }
-function specializationChoices(host,entries,value,onChoice){
+function specializationChoices(host,entries,value,onChoice,level){
  const key=JSON.stringify(entries);
  if(host.dataset.options!==key){
   const focused=document.activeElement?.dataset?.choice??document.activeElement?.dataset?.classInfo;
@@ -54,7 +85,7 @@ function specializationChoices(host,entries,value,onChoice){
    const wrap=node("div");wrap.className="specialization-option";
    const select=node("button",label);select.type="button";select.dataset.choice=id;
    const info=classInfoButton();info.dataset.classInfo=id;
-   info.setAttribute("aria-label","Information about "+GROUP_CLASSES[id].name);info.onclick=()=>openClassInfo(id);
+   info.setAttribute("aria-label","Information about "+GROUP_CLASSES[id].name);info.onclick=()=>openClassInfo(id,level);
    wrap.append(select,info);return wrap;
   }));
   host.dataset.options=key;
@@ -78,7 +109,7 @@ const MAIN_GUIDES=Object.freeze({
  Scavenger:["Hammer fighter. Crushing Blow briefly opens an enemy guard.","Close-range pressure against defensive targets.","Distant mobile enemies."],
  Artisan:["Durable hammer fighter. Reinforce provides personal protection when injured.","Close-range survival and sustained pressure.","Mobile enemies outside weapon reach."]
 });
-function openMainInfo(race,id){
+function openMainInfo(race,id,level){
  const a=MAIN_CLASS_SKILLS[id],g=MAIN_GUIDES[id],dialog=$("mainInfoDialog"),paths=groupSpecializations(race,id);
  $("mainInfoUnlockLevel").textContent=MAIN_CLASS_LEVEL;
  $("mainInfoHeading").textContent=RACE_LABELS[race]+" "+id;
@@ -94,14 +125,14 @@ function openMainInfo(race,id){
  $("mainInfoCooldown").textContent=NEW_TEAM_INSTINCTS&&a.type==="support_buff"?"Battle opening":a.cooldown+" combat rounds";
  $("mainInfoPaths").replaceChildren(...paths.map(c=>{
   const row=node("div");row.className="specialization-option main-path";
-  const detail=node("div"),name=node("strong",c.name+" · "+c.role),summary=node("p",classTacticalInfo(c.id,8,Boolean(NEW_TEAM_INSTINCTS),NEW_BASE_CLASS_KIT).summary);
+  const detail=node("div"),name=node("strong",c.name+" · "+c.role),summary=node("p",guide(c.id).summary);
   detail.append(name,summary);
-  const info=classInfoButton();info.dataset.pathInfo=c.id;info.setAttribute("aria-label","Information about "+c.name);info.onclick=()=>openClassInfo(c.id);
+  const info=classInfoButton();info.dataset.pathInfo=c.id;info.setAttribute("aria-label","Information about "+c.name);info.onclick=()=>openClassInfo(c.id,level);
   row.append(detail,info);return row;
  }));
  if(!dialog.open)dialog.showModal();
 }
-function mainChoices(host,race,entries,value,onChoice){
+function mainChoices(host,race,entries,value,onChoice,level){
  const key=JSON.stringify([race,entries]);
  if(host.dataset.options!==key){
   const active=document.activeElement,restore=host.contains(active),isInfo=!!active?.dataset?.mainInfo,focused=active?.dataset?.mainInfo??active?.dataset?.choice;
@@ -109,7 +140,7 @@ function mainChoices(host,race,entries,value,onChoice){
    const wrap=node("div");wrap.className="specialization-option";
    const select=node("button",label);select.type="button";select.dataset.choice=id;
    const info=classInfoButton();info.dataset.mainInfo=id;
-   info.setAttribute("aria-label","Information about "+RACE_LABELS[race]+" "+id);info.onclick=()=>openMainInfo(race,id);
+   info.setAttribute("aria-label","Information about "+RACE_LABELS[race]+" "+id);info.onclick=()=>openMainInfo(race,id,level);
    wrap.append(select,info);return wrap;
   }));
   host.dataset.options=key;
@@ -121,7 +152,10 @@ export function createGroupEditor(onClass){
  $("mainInfoClose").addEventListener("click",()=>$("mainInfoDialog").close());
  $("classInfoClose").addEventListener("click",()=>$("classInfoDialog").close());
  let current=null,selected=GROUP_IDS[0],draft=null,lastProgress="";
+ // Choice buttons can survive both a level-up and a fighter change.
+ const level=()=>current[selected].recruitment?.level;
  const race=$("raceChoice"),main=$("mainClassChoice"),special=$("specialClassChoice");
+ if(showSkills)special.classList.add("skill-options");
  function render(group){
   if(!group)return;current=group;
   if(!$("arenaFighterDialog").open||$("characterClassOptions").hidden){lastProgress="";return;}
@@ -129,17 +163,28 @@ export function createGroupEditor(onClass){
   choices(race,GROUP_RACES.map(id=>[id,RACE_LABELS[id]]),r,id=>{
    if(id!==r){if(m.recruitment){const next=raceSelection(m,id);draft=null;onClass(selected,next);return;}draft={race:id,main:groupMainClasses(id)[0]};render(current);}
   },id=>raceEmblem(id,{decorative:true}));
-  mainChoices(main,r,groupMainClasses(r).map(id=>[id,raceOnly?"🔒 "+id+" · Unlock Lv "+MAIN_CLASS_LEVEL:novice?id+" · "+MAIN_CLASS_SKILLS[id].name:id]),raceOnly?null:k,id=>{if(raceOnly)return;if(novice){const next=basicClass(r,id);draft=null;if(next.id!==m.selected)onClass(selected,next);else render(current);return;}draft={race:r,main:id};render(current);});
+  mainChoices(main,r,groupMainClasses(r).map(id=>[id,raceOnly?"🔒 "+id+" · Unlock Lv "+MAIN_CLASS_LEVEL:novice?id+" · "+MAIN_CLASS_SKILLS[id].name:id]),raceOnly?null:k,id=>{if(raceOnly)return;if(novice){const next=basicClass(r,id);draft=null;if(next.id!==m.selected)onClass(selected,next);else render(current);return;}draft={race:r,main:id};render(current);},level);
   main.dataset.locked=String(raceOnly);
   for(const b of main.querySelectorAll("[data-choice]")){b.disabled=raceOnly;b.dataset.locked=String(raceOnly);const ability=MAIN_CLASS_SKILLS[b.dataset.choice];b.title=ability.name+" — "+ability.description+" Cooldown: "+ability.cooldown+" rounds."; }
-  specializationChoices(special,(raceOnly?groupMainClasses(r).flatMap(id=>groupSpecializations(r,id)):groupSpecializations(r,k)).map(x=>[x.id,novice?"🔒 "+x.name+" · Unlock Lv "+SPECIALIZATION_LEVEL:ROLE_ICONS[x.role]+" "+x.name+" · Lv "+(m.classes[x.id]?.mastery.level??1)]),!novice&&c.race===r&&c.mainClass===k?c.id:null,id=>{
+  specializationChoices(special,(raceOnly?groupMainClasses(r).flatMap(id=>groupSpecializations(r,id)):groupSpecializations(r,k)).map(x=>[x.id,novice?"🔒 "+x.name+" · Unlock Lv "+SPECIALIZATION_LEVEL:ROLE_ICONS[x.role]+" "+x.name+(showSkills?" · Mastery ":" · Lv ")+(m.classes[x.id]?.mastery.level??1)]),!novice&&c.race===r&&c.mainClass===k?c.id:null,id=>{
    if(novice)return;
    const next=GROUP_CLASSES[id];draft=null;if(id===m.selected){render(current);return;}onClass(selected,next);
-  });
+  },level);
   special.dataset.locked=String(novice);
   for(const b of special.querySelectorAll("[data-choice]")){b.disabled=novice;b.dataset.locked=String(novice);b.title=novice?"Unlocks at character level "+SPECIALIZATION_LEVEL:"";}
   const status=raceOnly?"Character level "+m.recruitment.level+" · Choose a race. Main class unlocks at "+MAIN_CLASS_LEVEL+". Specialization unlocks at "+SPECIALIZATION_LEVEL+".":novice?"Character level "+m.recruitment.level+" · Specializations unlock at level "+SPECIALIZATION_LEVEL+". Active class skill: "+MAIN_CLASS_SKILLS[c.mainClass].name+" — "+MAIN_CLASS_SKILLS[c.mainClass].description:draft&&(c.race!==r||c.mainClass!==k)?"Choose a specialization to change class. Active: "+c.name:"Active: "+c.name;
-  if($("classChoiceStatus").textContent!==status)$("classChoiceStatus").textContent=status;
+  let message=status;
+  if(showSkills){
+   const path=$("classSkillPath"),lv=level();
+   if(path&&$("classInfoDialog").open&&path.dataset.level!==String(lv)){
+    const id=path.dataset.specialization;renderSkillPath(id,guide(id),lv);
+   }
+   if(!novice&&lv!==undefined){
+    const next=specialtySkills(c.id).find(skill=>skill.level>lv);
+    message+=" · Character Lv "+lv+"\n"+(next?"Next Arena skill at Lv "+next.level+" · "+next.name:"All Arena skills unlocked");
+   }
+  }
+  if($("classChoiceStatus").textContent!==message)$("classChoiceStatus").textContent=message;
   const dialog=$("arenaFighterDialog"),own=dialog.open&&!$("characterClassOptions").hidden;
   if(own){
    const key=JSON.stringify([selected,m]);

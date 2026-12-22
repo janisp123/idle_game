@@ -16,13 +16,12 @@ const marker=instant?1:undefined,wait=instant?0:5000;
 const now=1800000000000,rand=()=>.5;
 const reload=s=>{const restored=readArenaManager(JSON.stringify(s));assert.ok(restored);return restored;};
 // The clock parity fixtures compare the same pre-class-revision combat kit.
-const oldClock=s=>{const {fightTiming,classKitRevision,...old}=s;return {...old,arenaTactics:3};};
-const fastClock=s=>{const {classKitRevision,...old}=s;return {...old,arenaTactics:4,fightTiming:1};};
+const oldClock=s=>{const {fightTiming,classKitRevision,arenaLayoutRevision,...old}=s;return {...old,arenaTactics:3};};
+const fastClock=s=>{const {classKitRevision,arenaLayoutRevision,...old}=s;return {...old,arenaTactics:4,fightTiming:1};};
 const bouts=out=>out.reports.reduce((n,r)=>n+(r.arena?.bouts??0),0);
-const arena=()=>{
+const arena=(seed=2)=>{
  const s=newArenaManager(now,true);
- // Nonzero fractional carry and a winning seed exercise both rollover paths.
- Object.assign(s.combatSession,{seed:2,coinRemainder:6,teamworkRemainder:19});
+ Object.assign(s.combatSession,{seed,coinRemainder:6,teamworkRemainder:19});
  return s;
 };
 
@@ -60,7 +59,8 @@ test("new timing preserves focus, seeded actions, practice, recovery and prizes 
 for(const [mode,settle] of [["live",settleArenaLive],["return",enterArenaWithoutTestClan]]){
  const step=(s,t)=>settle(reload(s),now+t,rand,now+t);
  test(mode+" Arena pays once at the creation clock boundary and preserves both reward remainders",()=>{
-  const s=arena(),end=10000+wait,expected=settleGroupSession(s.combatSession,end);
+  // Seed 18 wins on both historical layouts and the revision 2 layout.
+  const s=arena(18),end=10000+wait,expected=settleGroupSession(s.combatSession,end);
   assert.ok(expected.coins>0&&expected.teamworkXP>0);
   const before=step(step(s,5000).state,end-1);assert.equal(bouts(before),0);assert.equal(before.state.coins,s.coins);
   const finish=step(before.state,end);assert.equal(bouts(finish),1);

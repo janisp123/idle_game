@@ -1,7 +1,7 @@
 // Tactical intentions, not guaranteed results. Equipment and cooldowns come from registry.
 import {GROUP_CLASSES,GROUP_CLASS_IDS,RACE_LABELS} from "./battle-group-classes.mjs?v=group-001";
 import {GROUP_MEND_FRACTION,GROUP_MEND_COOLDOWN} from "./arena-tactics.mjs";
-import {CLASS_KITS,CONTROL_CLASS_KITS,pilotKit,BASE_CLASS_KIT_REVISION,KIT_BALANCE as B} from "./class-kits.mjs";
+import {CLASS_KITS,CONTROL_CLASS_KITS,pilotKit,supportedClassKit,KIT_BALANCE as B} from "./class-kits.mjs";
 const rows=[
   [
     "blademaster",
@@ -327,7 +327,7 @@ const instinctText=Object.freeze({
 });
 export function classTacticalInfo(id,rules=3,instincts=false,revision){
  const c=GROUP_CLASSES[id],info=CLASS_TACTICAL_INFO[id],
-  kit=revision===BASE_CLASS_KIT_REVISION?pilotKit({classId:id,classKitRevision:revision,groupCombatRules:10}):([7,8].includes(rules)?CONTROL_CLASS_KITS:CLASS_KITS)[id];
+  kit=supportedClassKit(revision)?pilotKit({classId:id,classKitRevision:revision,groupCombatRules:10}):([7,8].includes(rules)?CONTROL_CLASS_KITS:CLASS_KITS)[id];
  if(!c||!info||!kit||!passives[id])throw RangeError("Unknown class");
  const abilities=[kit.primary,kit.secondary].map(a=>({id:a.id,name:a.name,cooldown:instincts&&a.type==="group_heal"?GROUP_MEND_COOLDOWN:a.cooldown,effect:abilityEffect(a,instincts),opening:instincts&&a.type==="support_buff"}));
  const summary=instincts&&id==="warcaller"?"Casts a party damage chant at the start, then attacks from range.":info.summary;

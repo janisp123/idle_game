@@ -97,3 +97,25 @@
  border-top:1px solid #93785680;font-size:.95rem;line-height:1.3}
 #coinHistoryList b {color:#ffd37a;font-variant-numeric:tabular-nums}
 #coinHistoryList small {grid-column:1/-1;color:#d4c8b7;font-size:.86rem}
+
+/* Character levels unlock Arena skills independently of class mastery. */
+#specialClassChoice.skill-options {grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))}
+.skill-options button[data-choice] {overflow-wrap:anywhere}
+.skill-options + #classChoiceStatus {white-space:pre-line;line-height:1.55;overflow-wrap:anywhere}
+#classInfoDialog.has-skill-path #classInfoClose {float:right;width:auto;min-height:44px;margin:0 0 .4rem .5rem}
+.has-skill-path #classInfoHeading {overflow-wrap:anywhere}
+#classSkillPath {clear:both;margin:1rem 0;border-block:1px solid #9c8b6780;padding:.75rem 0}
+#classSkillPath ol {list-style:none;padding:0;margin:0}
+#classSkillPath h3,#classSkillPath li div {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.12rem .5rem}
+#classSkillPath h3 {margin:0 0 .25rem;font:600 1.05rem Georgia,serif;color:#f1dbad}
+#classSkillPath small {font:500 .78rem/1.35 system-ui,sans-serif}
+#classSkillPath > small {display:block;margin-top:.7rem;line-height:1.45}
+#classSkillPath li {display:grid;grid-template-columns:3rem minmax(0,1fr);gap:.15rem .65rem;
+  padding-top:.7rem;line-height:1.35;overflow-wrap:anywhere}
+#classSkillPath b {grid-row:1/3;align-self:start;text-align:center;padding:.18rem 0;
+  border:1px solid #a7987f;border-radius:4px;font:600 .8rem/1.25 system-ui,sans-serif}
+#classSkillPath strong {font:600 .98rem/1.35 Georgia,serif}
+#classSkillPath p {grid-column:2;font-size:.85rem;line-height:1.45;margin:0}
+#classSkillPath [data-state="Unlocked"] b {background:#eddaa9;color:#2c2115;border-color:#fff0c2}
+#classSkillPath [data-state="Next unlock"] :is(b,small) {color:#ffd37a;border-color:currentColor}
+#classSkillPath [data-state="Locked"] b {border-style:dashed}

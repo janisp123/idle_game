@@ -157,6 +157,12 @@ export function createArenaBoard(board,clock=()=>performance.now()){
     group.append(title,svg("circle",{r:14,fill:player?"#23537a":"#7b4036",stroke:player?"#b2d8fa":"#ffd0bd","stroke-width":2}),
      svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#171721"}),hp);
     if(role)group.append(glyph(role,{transform:"translate(-10 -11) scale(.8)",color:"#fff","data-role-glyph":fighter.role}),svg("circle",{cx:11,cy:7,r:5,fill:player?"#142f45":"#4d271f"}));
+    if(fighter.companion){
+     const pet=svg("g",{"data-companion":fighter.companion,transform:"translate(-11 -9)"});
+     pet.append(svg("circle",{r:5.7,fill:"#1d1929",stroke:"#ffd489","stroke-width":1}),
+      svg("path",{d:"M-3 -3L-1 -2H1L3 -3V1L0 3L-3 1Z",fill:"#ffd489"}));
+     group.append(pet);
+    }
     group.append(label);
     tokens.set(fighter.id,{group,title,hp,role});units.append(group);
    }

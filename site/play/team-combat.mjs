@@ -1,7 +1,8 @@
+import {prepareSpecialties} from "./specialty-skills.mjs";
 // Team geometry and decisions; all damage and durability use physical-actions.
 import { PHYSICAL_RULES,WEAPONS,TACTICS,seededRandom,fighter,wound,vitals,mobility,resolveStrike } from "./physical-actions.mjs?v=kits-001";
 import {COUNTERS,GROUP_COMBAT_RULES_VERSION,SUPPORTED_GROUP_COMBAT_RULES,tacticalActor,intactTank,tankPriorityActor,tankFirstTargets,geometryActor,engagementGeometry,RANGED_GEOMETRY_RULES_VERSION,terrainTileBlocked,terrainApproachFactor,ELIMINATION_RULES_VERSION,ELIMINATION_MAX_ROUNDS} from "./group-counter-rules.mjs";
-import {kitActor,pilotKit,mainClassSkill,BASE_CLASS_KIT_REVISION} from "./class-kits.mjs";
+import {kitActor,pilotKit,mainClassSkill,supportedClassKit,SPECIALIZATION_KIT_REVISION} from "./class-kits.mjs";
 import {prepareKitActor,expireKitEffects,markKitMovement,kitApproach,kitTargetDisrupted,rooted,silenced,incapacitated,partySupportReadout} from "./class-effects.mjs";
 import {openPartySupport,tryGroupMend,tryKitAction} from "./class-ability-policy.mjs";
 import { coordinationChance } from "./teamwork.mjs?v=team-002";
@@ -330,11 +331,14 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
     if(teamInstincts&&levels.teamFocus===TEAM_FOCUS_VERSION)actor.teamFocus=TEAM_FOCUS_VERSION;
   }
   const raid=levels.raid,bonus=levels.playerBonus;
+  // Only the frozen bout can select a rules revision. Never trust a per-fighter override.
+  if(actors.some(a=>a.classKitRevision!==undefined))throw new RangeError("Invalid fighter class kit override");
   if(levels.classKitRevision!==undefined){
-    if(levels.classKitRevision!==BASE_CLASS_KIT_REVISION||rules!==10||raid||levels.clanEncounter||levels.towerFactor!==undefined||
+    if(!supportedClassKit(levels.classKitRevision)||rules!==10||raid||levels.clanEncounter||levels.towerFactor!==undefined||
+      levels.classKitRevision===SPECIALIZATION_KIT_REVISION&&levels.arenaLayoutRevision!==1||
       !teamInstincts||levels.teamFocus!==TEAM_FOCUS_VERSION||levels.arenaTactics!==ARENA_TACTICS_VERSION||levels.classInstincts!==true)
       throw new RangeError("Invalid frozen Arena class kit");
-    for(const actor of actors)actor.classKitRevision=BASE_CLASS_KIT_REVISION;
+    for(const actor of actors)actor.classKitRevision=levels.classKitRevision;
   }
   if(raid){
     if(![4,5].includes(rules)||!validRaidVersion(raid.version)||enemies.length!==7)throw new RangeError("Invalid raid rules");
@@ -432,6 +436,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       vitals:Object.fromEntries(actors.map(c=>[c.id,{...vitals(c),x:c.x,y:c.y,...([7,8,9,10].includes(c.groupCombatRules)?{control:{...c.controlEffects}}:{})}]))});
   };
   const has=side=>actors.some(a=>a.side===side&&alive(a));
+  if(levels.classKitRevision===SPECIALIZATION_KIT_REVISION)prepareSpecialties(actors);
   record(null,null,"engage");
   if(teamInstincts)for(const a of actors.filter(alive))openPartySupport(a,actors,record);
   const buffTimeline=levels.includePartyBuffTimeline&&(levels.partyWideBuffs===true||teamInstincts)?[partySupportReadout(actors)]:null;

@@ -1,8 +1,10 @@
 # Current working checkpoint
 
-- **VIGIL-COIN-HISTORY — PENDING REVIEW.** Open the ! next to the coin balance to see the last ten paid equipment purchases. The [receipt checks](../tools/test_coin_history.mjs) use synthetic saves. No economy tuning or database change. Keep the paired #272 target intact through its supervised delivery. Check the subsequent release and its matching Updates entry separately.
+- **VIGIL-SPECIALTIES-001 · READER.** [Simulation evidence and release order](mechanics/SPECIALTIES.md). Verify the compatible reader before selecting revision 2 in new Arena fights. Keep the existing casual PvP ticket, Tower, raids and prior results. Once new sessions exist, retain this reader as the rollback floor.
 
-- **VIGIL-PVP-XP — IN REVIEW.** [#272](https://github.com/janisp123/idle_game/pull/272) integrates [#363](https://github.com/janisp123/idle_game/pull/363) on the current Arena build. Publish only through the approved paired migration path. Keep activation off until schema, package, recovery and [retention checks](PVP_CASUAL.md) pass. A rollback after activation must still enforce earned member capacity.
+- **VIGIL-COIN-HISTORY · LIVE.** [#369](https://github.com/janisp123/idle_game/pull/369) merged at `4d1cdc8b`. The ! shows the last ten paid equipment upgrades. Both live build identifiers matched the release.
+
+- **VIGIL-PVP-XP · LIVE.** [#272](https://github.com/janisp123/idle_game/pull/272) verified live at `b5406964`. Public PvP, daily clan XP and Barracks passed the separate activation check. Keep earned member capacity on rollback.
 
 - **VIGIL-PERSONAL-RAID-CLOCK — ACTIVATE NEW ATTEMPTS.** The personal Ironjaw raid still used fixed five-second rounds despite Arena-style effects. Freeze paced attempt version 3 separately from resolver v1; old v1/v2 attempts keep their saved clocks. New pacing removes empty round padding, retains Arena impact groups and one-tile movement with an independent 750 ms spacing, and makes the persisted finish independent of browser frame delays. Enable new writes only after the [compatible reader #365](https://github.com/janisp123/idle_game/pull/365) is verified live, and keep that exact build as the rollback floor. Outcomes, rewards, 120-round cap and World Boss stay unchanged.
 

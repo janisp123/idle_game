@@ -14,6 +14,10 @@ The public [landing page](../../site/index.html) links to [Play Now](../../site/
 | Tower and personal raid qualification | [Endless Tower](../../site/play/endless-tower.mjs), [raid session](../../site/play/raid-session.mjs), [raid rules](../../site/play/raid-rules.mjs) | [Tower tests](../../tools/test_endless_tower.mjs), [raid design and provenance](RAIDS_PLAN.md). New personal raids use group combat rule 5 and [personal pursuit version 2](RAIDS_PLAN.md#personal-raid-pursuit-and-frozen-attempts). Frozen version 1 keeps the original targeting. |
 | Local clan membership, treasury, buildings and weekly raids | [Alpha clan](../../site/play/alpha-clan.mjs), [clan raid](../../site/play/clan-raid.mjs) | [Clan tests](../../tools/test_alpha_clan.mjs), [progression tests](../../tools/test_clan_progression.mjs), [buildings plan](../CLAN_BUILDINGS_PLAN.md) |
 
+## Arena specialization milestones
+
+The [specialization progression report](SPECIALTIES.md) covers the compatible reader, the 31 level 40 and 50 paths, the guide and the seeded comparison. Read the [effect registry](../../site/play/specialty-skills.mjs) for exact triggers.
+
 ## Validation and calibration
 
 - Use the [stabilization test sequence](STABILIZATION_EXECUTION_PLAN.md) and [S00 results](STABILIZATION_BASELINE_RESULTS.md) for save, offline and browser verification. [Browser smoke](../../tools/browser-smoke.mjs) serves the Pages entry locally and checks mobile and desktop behavior. Document exact baselines and preserve deterministic frozen outcomes when editing formulas.

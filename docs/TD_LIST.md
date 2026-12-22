@@ -1,10 +1,12 @@
 # Active project tasks
 
-## Current index — 2026-12-20
+## Current index — 2026-12-22
 
 This is the canonical Idle Game to-do list on GitHub `main`. See the [production game](https://idlegame.paegle.dev/) and [checkpoint](WORK_CHECKPOINT.md). [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not the public account service. PRs hold evidence and implementation details; they are not competing backlogs.
 
 ### Active, in priority order
+
+- **VIGIL-SPECIALTIES-001 · Arena** — Verify the [compatible reader](mechanics/SPECIALTIES.md), then activate new Arena fights with one additional skill per path at levels 40 and 50. Keep current level 30 specialization and all frozen results.
 
 - **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. [PR #347](https://github.com/janisp123/idle_game/pull/347) tracks the single game download, raid pursuit and boss playback fixes. Check its release receipt before selecting work. [PR #345](https://github.com/janisp123/idle_game/pull/345) tracks public file revalidation. Long offline returns must still preserve exact progress. The owner revised the target to 5 seconds or less to usable controls on 2026-12-21 (the task ID remains for continuity); do not delay independent gameplay releases for this target. The last comparable one-day, seven-character result (6.56 seconds) does not meet it.
 

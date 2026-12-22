@@ -68,6 +68,7 @@
   "raid-view.mjs",
   "shared-battle-screen.mjs",
   "smith.mjs",
+  "specialty-skills.mjs",
   "stat-combat.mjs",
   "team-combat.mjs",
   "team-focus.mjs",
