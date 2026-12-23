@@ -6,7 +6,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
-- **VIGIL-PRESENCE-001 · In review.** [#381](https://github.com/janisp123/idle_game/pull/381) on `feat/active-account-count` from `995fbedf` supersedes [#271](https://github.com/janisp123/idle_game/pull/271). [Aggregate activity, expiry and guest transfer](mechanics/ONLINE_PLAYERS.md) passed locally. Next check the reviewed head, merge and verify the signed app and assets. Requested by Owner, added by cw.
+- **VIGIL-CLAN-INACTIVITY-001 · In review.** [#382](https://github.com/janisp123/idle_game/pull/382) on `feat/clan-hourly-eligibility` from 2af63f00. Owner separately approved the [hourly check](mechanics/VIGIL_SHARED_CLANS.md#hourly-inactivity-check) after a successful dry run. Next verify PostgreSQL, the checked release and a fresh status. Requested by Owner, added by cw.
+- **VIGIL-PRESENCE-001 · Merged at 2af63f00.** [#381](https://github.com/janisp123/idle_game/pull/381) passed all 60 jobs. The [aggregate online count](mechanics/ONLINE_PLAYERS.md) supersedes #271. [Release readback](https://github.com/janisp123/server-infrastructure/actions/runs/51323275420/job/158551645235) showed a staged package with no journal receipt. Reconcile before another signed release. Keep the verified #380 pair.
 - **VIGIL-BUFF-ICONS-001 · LIVE.** [#380](https://github.com/janisp123/idle_game/pull/380) [signed release](https://github.com/janisp123/server-infrastructure/actions/runs/51303028373/job/158483096592) verified app `263d1368` and assets `995fbedf`. Both Arena teams share the icon key.
 - **VIGIL-SUPPORT-001 · LIVE.** [#379](https://github.com/janisp123/idle_game/pull/379) [signed release](https://github.com/janisp123/server-infrastructure/actions/runs/51259025674/job/158336952436) verified the [five support effects](mechanics/SUPPORTS.md). Retain the #378 pair for rollback. The reference sample had 149 capped draws in 10,368 revised fights. Monitor caps on future combat changes.
 - **VIGIL-SMITH-002 · LIVE** — [signed #378 deployment](https://github.com/janisp123/server-infrastructure/actions/runs/51255699873/job/158325902660) verified both builds. New [equipment costs](mechanics/RECRUIT_PRICES.md) include 80 coins from D Masterwork to C Poor and 13,500 for the final upgrade. Existing items and receipts are unchanged.
@@ -29,7 +30,6 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 
 - **VIGIL-PVP-001 / VIGIL-LEADERBOARD-001 · LIVE.** [#272](https://github.com/janisp123/idle_game/pull/272) added clan XP and Barracks. [#372](https://github.com/janisp123/idle_game/pull/372) replaced the old live queue with offline ranked challenges.
-- **VIGIL-CLAN-INACTIVITY-001 — TODO, not enabled.** The clan setting exists; automated seven-day inactivity cleanup has not been enabled on the VPS. The current clan directory, member lists, and applications do not depend on it. Do not treat the setting as an active cleanup job. **Added by:** Owner. **Implemented by:** Timer not deployed.
 
 - **Arena readability — HOLD, draft only.** [PR #334](https://github.com/janisp123/idle_game/pull/334) is open and GitHub reports it cannot merge against current `main`. Do not select or merge this stale candidate automatically. If separately resumed, reconcile with current Arena code and recheck the new head before proposing integration.
 
