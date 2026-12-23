@@ -2,7 +2,7 @@
 
 ## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · Reader
 
-[Reader #377](https://github.com/janisp123/idle_game/pull/377) adds [20,736 mirrored comparisons and five openings](mechanics/SUPPORTS.md). Preserve earlier replays and new fence 15 on rollback. Keep the writer on revision 2 until #377 passes review, checks and live verification. Review found a legacy timed support regression. Reproduced the exception, restored the pre-existing turn formula and added a regression. Mixed-level attacks now receive War Dance recovery in revision 3 only. All 53 focused tests, the bundle and 310 mobile class previews passed.
+[Reader #377](https://github.com/janisp123/idle_game/pull/377) adds [20,736 mirrored comparisons and five openings](mechanics/SUPPORTS.md). Preserve earlier replays and new fence 15 on rollback. Keep the writer on revision 2 until #377 passes review, checks and live verification. Review found a legacy timed support regression. Reproduced the exception, restored the pre-existing turn formula and added a regression. Mixed-level attacks now receive War Dance recovery in revision 3 only. Pre-recruitment specialists also use the strongest source only. All 54 focused tests, the bundle and 310 mobile class previews passed.
 
 ## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · STARTED
 

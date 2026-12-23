@@ -37,10 +37,10 @@ test("only the strongest living trained source at the opening counts, independen
  weak.hp=50;
  assert.equal(drainHeal(weak,10,1),2);
  assert.equal(drainHeal(strong,100,1),0);
- for(const extra of [{recruitLevel:29},{novice:true},{hp:0},{classKitRevision:2},{recruitLevel:undefined}]){
+ for(const extra of [{recruitLevel:29},{novice:true},{hp:0},{classKitRevision:2},{recruitLevel:null}]){
   const copy=actor("warcaller",extra),ally=actor("longshot",{hp:20,drain:.5});
   prepareSupport([copy,ally]);
-  assert.equal(teamAura(copy),undefined);
+  assert.ok(!teamAura(copy));
   assert.equal(drainHeal(ally,100,1),0);
  }
 });
@@ -110,4 +110,11 @@ test("War Dance tempo works in mixed-level parties but preserves pre-revision no
   ally.classKitRevision=2;
   assert.equal(kitStrikeModifiers(ally,enemy,hit,0).recovery,0);
  }
+});
+test("already specialized legacy parties cannot stack seven copies in new fights",()=>{
+ const team=Array.from({length:7},(_,i)=>actor("runesage",{id:"member"+i,recruitLevel:undefined}));
+ begin(team);
+ assert.equal(partyBuffPower(team[0]),.14);
+ assert.equal(healingFactor(team[0]),1.25);
+ assert.equal(team[0].partySupport.size,1);
 });

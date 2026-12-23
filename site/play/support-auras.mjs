@@ -14,8 +14,13 @@ const buffs=Symbol("support party"),opening=Symbol("opening");
 export function prepareSupport(actors){
  const teams={player:{},enemy:{}};
  for(const a of actors){
-  if(a.classKitRevision!==SUPPORT_KIT_REVISION||a.hp<=0||a.novice||
-   !Number.isInteger(a.recruitLevel)||a.recruitLevel<SPECIALIZATION_LEVEL||!Object.hasOwn(SUPPORTS,a.classId))continue;
+  if(a.classKitRevision!==SUPPORT_KIT_REVISION||a.hp<=0||a.novice||!Object.hasOwn(SUPPORTS,a.classId))continue;
+  // Pre-recruitment fighters already hold a specialization. Novices keep
+  // their main-class skills. An explicit invalid level grants no opening.
+  if(a.recruitLevel!==undefined&&(!Number.isInteger(a.recruitLevel)||a.recruitLevel<SPECIALIZATION_LEVEL)){
+   a[opening]=false;
+   continue;
+  }
   const team=teams[a.side],old=team[a.classId],power=kitStrength(a);
   a[opening]=false;
   if(old&&old.power>=power)continue;
