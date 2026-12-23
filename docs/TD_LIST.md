@@ -6,10 +6,12 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
-- **VIGIL-CLAN-WARS-001 · Owner · Active** — Leaders and officers can challenge other clans. One member against one member, no healing between duels, last clan standing wins. [Separate clan standings, HP carry and replay checks](mechanics/CLAN_WARS.md) prepared on #374. Verify deployment of both builds.
+- **VIGIL-SUPPORT-001 · Reader** — Owner requested [five distinct party roles and slot comparisons](mechanics/SUPPORTS.md). Verify the [#377 reader](https://github.com/janisp123/idle_game/pull/377) on both production builds before activation. Added by cw.
+- **VIGIL-SMITH-002 · Owner** — Reprice future recruit purchases by gear tier. Preserve paid equipment, receipts, coin balances and clone budgets. Added by cw.
+- **VIGIL-CLAN-WARS-001 · Owner · LIVE** — Leaders and officers can challenge other clans. One member against one member, no healing between duels, last clan standing wins. [Separate clan standings, HP carry and replay checks](mechanics/CLAN_WARS.md) verified with [#375](https://github.com/janisp123/idle_game/pull/375) at e47786b2.
 - **VIGIL-RANKED-001 / VIGIL-CLASS-PATHS-001 / VIGIL-SPECIALTIES-001 · LIVE** — [#372](https://github.com/janisp123/idle_game/pull/372) verified at eda6b2a1.
 
-- **VIGIL-PLAYABLE-2500 (OPEN)** — [PR #346](https://github.com/janisp123/idle_game/pull/346) is deployed. [PR #347](https://github.com/janisp123/idle_game/pull/347) tracks the single game download, raid pursuit and boss playback fixes. Check its release receipt before selecting work. [PR #345](https://github.com/janisp123/idle_game/pull/345) tracks public file revalidation. Long offline returns must still preserve exact progress. The owner revised the target to 5 seconds or less to usable controls on 2026-12-21 (the task ID remains for continuity); do not delay independent gameplay releases for this target. The last comparable one-day, seven-character result (6.56 seconds) does not meet it.
+- **VIGIL-PLAYABLE-2500 · IN REVIEW** — Owner target ≤5 seconds to playable after exact settlement. [#367](https://github.com/janisp123/idle_game/pull/367) measured 9.57–9.59 seconds on a signed-in high-rank return. [#376](https://github.com/janisp123/idle_game/pull/376) prepares the repeating bouts in two browser workers. The three cold starts took 5,318 / 6,314 / 5,304 ms. Keep #376 in draft. Keep [#345](https://github.com/janisp123/idle_game/pull/345) separate. Independent gameplay work can proceed.
 
 - **VIGIL-PERSONAL-RAID-CLOCK — ACTIVATION CANDIDATE.** New personal raids should use paced action waves rather than a fixed five-second wait per round. Keep legacy resumes exact and only activate after the compatible reader is live. [Checkpoint](WORK_CHECKPOINT.md).
 

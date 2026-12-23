@@ -1,4 +1,4 @@
-import {NEW_ARENA_CLASS_KIT,SPECIALIZATION_KIT_REVISION,MAIN_CLASS_SKILLS} from "./class-kits.mjs";
+import {NEW_ARENA_CLASS_KIT,hasSpecializations,MAIN_CLASS_SKILLS} from "./class-kits.mjs";
 import {specialtySkills} from "./specialty-skills.mjs";
 // Main-class browsing remains a draft once the specialization picker opens.
 import {GROUP_IDS,MAIN_CLASS_LEVEL,SPECIALIZATION_LEVEL,mainClassUnlocked,specializationUnlocked,basicClass,raceSelection,pathLevel,pathChoicesUnlocked} from "./battle-group.mjs?v=individual-stats-001";
@@ -9,7 +9,7 @@ import {classTacticalInfo,groupMendDescription} from "./class-tactical-info.mjs?
 import {CHARACTER_CLASS_PROFILES,CHARACTER_ATTRIBUTE_IDS} from "./character-attributes.mjs";
 import {raceEmblem} from "./race-emblems.mjs";
 const $=id=>document.getElementById(id),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
-const showSkills=NEW_ARENA_CLASS_KIT===SPECIALIZATION_KIT_REVISION;
+const showSkills=hasSpecializations(NEW_ARENA_CLASS_KIT);
 function classInfoButton(){
  const button=node("button");button.type="button";button.className="class-info-button";
  const mark=node("span","i");mark.className="class-info-mark";mark.setAttribute("aria-hidden","true");
@@ -42,7 +42,7 @@ function renderSkillPath(id,c,level){
  path.dataset.level=String(level);
  const heading=node("h3","New Arena fights");heading.id="classSkillTitle";
  heading.append(node("small",level===undefined?"Character levels":"Character Lv "+level));
- const list=node("ol"),base={level:SPECIALIZATION_LEVEL,name:"Specialization",description:[c.passive.name,...c.abilities.map(a=>a.name)].join(" · ")};
+ const list=node("ol"),base={level:SPECIALIZATION_LEVEL,name:c.opening?.name??"Specialization",description:c.opening?.effect??[c.passive.name,...c.abilities.map(a=>a.name)].join(" · ")};
  let next=true;
  for(const skill of [base,...specialtySkills(id)]){
   const row=node("li"),title=node("div"),available=(level??SPECIALIZATION_LEVEL)>=skill.level;

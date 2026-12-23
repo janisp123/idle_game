@@ -1,5 +1,5 @@
 import {readCoinHistory,recordSpending} from "./coin-history.mjs";
-import {NEW_ARENA_CLASS_KIT,SPECIALIZATION_KIT_REVISION} from "./class-kits.mjs";
+import {NEW_ARENA_CLASS_KIT,hasSpecializations} from "./class-kits.mjs";
 import {NEW_TEAM_FOCUS} from "./team-focus.mjs";
 import {ARENA_TACTICS_VERSION,NEW_TEAM_INSTINCTS,NEW_ARENA_LAYOUT} from "./arena-tactics.mjs";
 // Public arena-only manager and historical save/fixture compatibility.
@@ -81,7 +81,7 @@ export function enableArenaOnly(s){
  const {managerWork,overlapParity,...next}=enableBattleGroupManager(s);
  return {...next,battleGroup:migrateGroupAttributes(next.battleGroup),arenaOnly:true,items:Object.fromEntries(Object.keys(s.items).map(id=>[id,0]))};
 }
-export function newArenaManager(now=Date.now(),recruit=false){const s=enableArenaOnly(newBattleGroupManager(now));if(!recruit)return s;const battleGroup=initialRecruitGroup();return {...s,battleGroup,combatSession:startGroupSession(battleGroup,desiredArenaPlayer(s),s.teamwork.level,now>>>0,{rules:10,arenaFavorites:[],classInstincts:true,partyWideBuffs:true,teamInstincts:NEW_TEAM_INSTINCTS,teamFocus:NEW_TEAM_INSTINCTS?NEW_TEAM_FOCUS:undefined,arenaTactics:ARENA_TACTICS_VERSION,classKitRevision:NEW_ARENA_CLASS_KIT,arenaLayoutRevision:NEW_ARENA_CLASS_KIT===SPECIALIZATION_KIT_REVISION?NEW_ARENA_LAYOUT:undefined})};}
+export function newArenaManager(now=Date.now(),recruit=false){const s=enableArenaOnly(newBattleGroupManager(now));if(!recruit)return s;const battleGroup=initialRecruitGroup();return {...s,battleGroup,combatSession:startGroupSession(battleGroup,desiredArenaPlayer(s),s.teamwork.level,now>>>0,{rules:10,arenaFavorites:[],classInstincts:true,partyWideBuffs:true,teamInstincts:NEW_TEAM_INSTINCTS,teamFocus:NEW_TEAM_INSTINCTS?NEW_TEAM_FOCUS:undefined,arenaTactics:ARENA_TACTICS_VERSION,classKitRevision:NEW_ARENA_CLASS_KIT,arenaLayoutRevision:hasSpecializations(NEW_ARENA_CLASS_KIT)?NEW_ARENA_LAYOUT:undefined})};}
 function managerUpgradePreview(s){
  return s.battleGroup?previewGroupUpgrade(s.battleGroup,s.coins,s.skills.fighting.level):managerEquipmentPreview(s);
 }

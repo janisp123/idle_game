@@ -67,9 +67,12 @@ def verify(browser, revision, width, theme):
           const dialog=$("classInfoDialog");
           check(dialog.open&&$("classInfoHeading").textContent===c.name,c.id+" heading");
           for(const d of [dialog,$("arenaFighterDialog")])check(d.scrollWidth<=d.clientWidth+1,c.id+" width");
-          if(revision===2){
+          if(revision>=2){
             check(states()==="Unlocked|Unlocked|Next unlock",c.id+" level 40");
             const text=$("classSkillPath").textContent;
+            if(revision===3&&c.role==="support"){
+              check(text.includes("%")&&$("classInfoAction").textContent.includes("do not stack"),c.id+" opening");
+            }
             check(text.includes("mastery 1")&&text.includes("mastery 50"),"bonus scaling");
             for(const s of specialtySkills(c.id))check(text.includes(s.name)&&text.includes(s.description),c.id+" preview");
             check(document.activeElement===$("classInfoClose")&&dialog.scrollTop===0,c.id+" focus");
@@ -80,7 +83,7 @@ def verify(browser, revision, width, theme):
         }
         check(before===JSON.stringify(group)&&changes===0,c.id+" roster changed");
       }
-      if(revision===2){
+      if(revision>=2){
         show(GROUP_CLASSES.oathkeeper,29);
         document.querySelector("[data-class-info=oathkeeper]").click();
         check(states()==="Next unlock|Locked|Locked","level 29");
@@ -136,5 +139,7 @@ if __name__ == "__main__":
             verify(chromium, 1, 320, "blue")
             verify(chromium, 2, 320, "blue")
             verify(chromium, 2, 390, "grim")
+            verify(chromium, 3, 320, "blue")
+            verify(chromium, 3, 390, "grim")
         finally:
             chromium.close()

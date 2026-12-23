@@ -122,7 +122,7 @@ test("live bridge keeps a marked fight and old reader rejects it without changin
  const settled=app.settleArenaLive(part,now+10001,()=>.5).state.combatSession;
  assert.equal(settled.classKitRevision,NEW_ARENA_CLASS_KIT);
  assert.equal(settled.arenaLayoutRevision,1);
- assert.equal(settled.arenaTactics,NEW_ARENA_CLASS_KIT===2?14:13);
+ assert.equal(settled.arenaTactics,NEW_ARENA_CLASS_KIT===3?15:NEW_ARENA_CLASS_KIT===2?14:13);
  if(process.env.VIGIL_PREVIOUS_ASSETS){
   const base=process.env.VIGIL_PREVIOUS_ASSETS+"/site/play/";
   const prior=await import(base+"arena-manager.mjs"),timeline=await import(base+"battle-group-timeline.mjs");
@@ -186,7 +186,7 @@ test("activation keeps the current fight, marks the next, and is readable by the
  assert.equal(offline.combatSession.arenaLayoutRevision,1);
  const live=app.settleArenaLive(next,now+10000,()=>.5).state;
  assert.equal(live.combatSession.classKitRevision,NEW_ARENA_CLASS_KIT);
- assert.equal(live.combatSession.arenaTactics,NEW_ARENA_CLASS_KIT===2?14:13);
+ assert.equal(live.combatSession.arenaTactics,NEW_ARENA_CLASS_KIT===3?15:NEW_ARENA_CLASS_KIT===2?14:13);
  assert.equal(live.combatSession.arenaLayoutRevision,1);
  assert.ok(app.readArenaManager(JSON.stringify(live)));
  if(process.env.VIGIL_LAYOUT_ROLLBACK_ASSETS){

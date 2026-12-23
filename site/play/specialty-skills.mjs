@@ -1,6 +1,6 @@
 // Specializations keep their level-30 kit. No new save fields, actions or timers.
 import {GROUP_CLASS_IDS} from "./battle-group-classes.mjs?v=group-001";
-import {SPECIALIZATION_KIT_REVISION,kitStrength} from "./class-kits.mjs";
+import {hasSpecializations,kitStrength} from "./class-kits.mjs";
 
 const perk=(name,effect,percent,text)=>({name,effect,value:percent/100,description:text.replace("#",percent+"%")});
 const ally=(name,effect,value,text)=>perk(name,effect,value,text+" Same skill does not stack.");
@@ -105,7 +105,7 @@ const specs=Object.freeze(Object.fromEntries(Object.entries(paths).map(([id,row]
 if(GROUP_CLASS_IDS.some(id=>specs[id]?.length!==2))throw Error("Missing specialization path");
 export const specialtySkills=id=>specs[id];
 export function companionName(snapshot,revision){
- if(revision!==SPECIALIZATION_KIT_REVISION||snapshot?.novice||!(snapshot?.recruitLevel>=40))return null;
+ if(!hasSpecializations(revision)||snapshot?.novice||!(snapshot?.recruitLevel>=40))return null;
  const first=specs[snapshot.classId]?.[0];
  return first?.effect==="companion"?first.name:null;
 }
@@ -117,7 +117,7 @@ const auras=new Set(["edges","embers","stone","mist","rescue","beast","insight",
 export function prepareSpecialties(actors){
  const party={player:{},enemy:{}};
  for(const a of actors){
-  if(a.classKitRevision!==SPECIALIZATION_KIT_REVISION)continue;
+  if(!hasSpecializations(a.classKitRevision))continue;
   const team=party[a.side],self=a[powers]={team,hits:0};
   if(a.novice||a.hp<=0||!Number.isInteger(a.recruitLevel)||a.recruitLevel<40)continue;
   const strength=kitStrength(a);

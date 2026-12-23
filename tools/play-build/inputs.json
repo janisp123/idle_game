@@ -70,6 +70,7 @@
   "smith.mjs",
   "specialty-skills.mjs",
   "stat-combat.mjs",
+  "support-auras.mjs",
   "team-combat.mjs",
   "team-focus.mjs",
   "team-timeline.mjs",

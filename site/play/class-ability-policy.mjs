@@ -1,7 +1,8 @@
+import {teamAura} from "./support-auras.mjs";
 import {mendFactor,splashFactor,pactFactor,specialtyStrike} from "./specialty-skills.mjs";
 import {GROUP_MEND_FRACTION,GROUP_MEND_COOLDOWN,arenaAttackRange,arenaHealPriority,backlineThreat,clearArenaLine,inArenaReach} from "./arena-tactics.mjs";
 // Independent cooldowns and a single action budget for class kits.
-import {pilotKit,mainClassSkill,kitStrength,KIT_BALANCE as B,SPECIALIZATION_KIT_REVISION} from "./class-kits.mjs";
+import {pilotKit,mainClassSkill,kitStrength,KIT_BALANCE as B,hasSpecializations} from "./class-kits.mjs";
 import {kitStatus,kitHeal,kitControlAllowed,kitControlDuration,controlEligible,applyControl,hasControl,clearControl,applyPartySupport,partyBuffPower,partyGuardPower,healingFactor,incapacitated} from "./class-effects.mjs";
 import {resolveStrike,wound,protection,intactArmourSum,flatGuard} from "./physical-actions.mjs?v=kits-001";
 import {statHealing,statMagicDamageFactor,classStatusLands} from "./stat-combat.mjs";
@@ -25,7 +26,7 @@ const kitSplashTargets=(a,target,actors,ability,weapon)=>actors.filter(x=>x!==ta
 
 const ratio=a=>a.hp/a.maxHP;
 const alive=a=>a.hp>0;
-const trained=a=>a.classKitRevision===SPECIALIZATION_KIT_REVISION&&!a.novice&&a.recruitLevel>=40&&a.arenaMap?.layoutRevision===1;
+const trained=a=>hasSpecializations(a.classKitRevision)&&!a.novice&&a.recruitLevel>=40&&a.arenaMap?.layoutRevision===1;
 const emergency=x=>ratio(x)<B.healEmergency;
 const harmful=x=>Boolean(x.bleed||x.stagger||x.classWeaken||x.kitSlowUntil||x.kitDisruptUntil||hasControl(x));
 const alliesIn=(a,actors,range)=>actors.filter(x=>x.side===a.side&&alive(x)&&dist(a,x)<=range).sort((x,y)=>ratio(x)-ratio(y)||x.hp-y.hp);
@@ -58,12 +59,14 @@ const supportChoices=(a,actors,ability,mode,round)=>{
 // Apply permanent opening effects once, independently of turn order and cooldowns.
 export function openPartySupport(a,actors,record){
  const main=mainClassSkill(a),kit=pilotKit(a);
- const abilities=[main,kit?.primary,kit?.secondary].filter(x=>x?.type==="support_buff");
+ const opening=teamAura(a);
+ if(opening===false)return; // A stronger copy of this class already provides the opening.
+ const abilities=opening?[opening]:[main,kit?.primary,kit?.secondary].filter(x=>x?.type==="support_buff");
  // Utility-focused supports still bring an opening blessing; recruits without
  // their main class have not learned its ability yet.
  if(!abilities.length&&a.role==="support"&&(kit||main))abilities.push({id:"party_blessing",mode:"buff",amount:.12,basic:true});
  for(const ability of abilities){
-  const mode=supportMode(a,actors,ability),amount=supportAmount(a,ability);
+  const mode=supportMode(a,actors,ability),amount=opening?opening.amount:supportAmount(a,ability);
   for(const x of actors.filter(x=>x.side===a.side&&alive(x))){
    applyPartySupport(x,a,mode,amount,0,null);
    record(a,x,mode==="guard"?"ward":"buff",{ability:ability.id,magnitude:mode==="guard"?partyGuardPower(x):partyBuffPower(x),contribution:amount,permanent:true});

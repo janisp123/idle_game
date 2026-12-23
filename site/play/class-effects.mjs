@@ -1,5 +1,6 @@
+import {healingAura,supportReadout} from "./support-auras.mjs";
 // Pure bounded class effect state; all values belong to a single bout.
-import {kitActor,mainClassSkill,kitStrength,KIT_BALANCE as B} from "./class-kits.mjs";
+import {SUPPORT_KIT_REVISION,kitActor,mainClassSkill,kitStrength,KIT_BALANCE as B} from "./class-kits.mjs";
 export function prepareKitActor(a){
  if(!kitActor(a))return a;
  return {...a,kitReady:{primary:1,secondary:1},kitStationary:0,kitFocusUntil:0,kitSlowUntil:0,kitDisruptUntil:0,kitBraceUntil:0,kitTotemUntil:0,kitTotemMode:null,kitPactUntil:0,kitPactFraction:0,kitTempoUntil:0,kitSealUntil:0,kitSiege:null};
@@ -18,6 +19,7 @@ export function partySupportReadout(actors,side="player"){
  const values={attack:0,ward:0,tempo:0,spellTempo:0};
  for(const a of actors){
   if(a.side!==side||a.hp<=0||!a.partySupport?.size)continue;
+  if(a.classKitRevision===SUPPORT_KIT_REVISION&&values.drain===undefined)Object.assign(values,supportReadout(a));
   const effects=[...a.partySupport.values()];
   if(effects.some(x=>x.mode!=="guard"))values.attack=Math.max(values.attack,Math.round(partyBuffPower(a)*100));
   if(effects.some(x=>x.mode==="guard"))values.ward=Math.max(values.ward,Math.round(partyGuardPower(a)*100));
@@ -53,7 +55,12 @@ export function kitHeal(a,b,fraction,round){
 }
 export function kitStrikeModifiers(a,b,attack,distance){
  const m={aim:0,dodge:0,impact:1,block:0,crit:0,recovery:0,blockImpact:null,shieldChance:null,parryImpact:null};
- if(!kitActor(a)||!kitActor(b)||a.novice||b.novice)return m;
+ if(!kitActor(a)||!kitActor(b))return m;
+ if(a.novice||b.novice){
+  if(a.classKitRevision===SUPPORT_KIT_REVISION&&attack.recovery>=3)
+   m.recovery+=sumPartySupport(a,x=>x.mode==="tempo",()=>B.tempoRecovery);
+  return m;
+ }
  const vulnerability=attack.type==="magic"?"gloom":"physical_vulnerability";
  if(controlActive(b,vulnerability))m.impact*=1+CONTROL_BALANCE.vulnerability*(b.controlStrength?.[vulnerability]??1);
  const s=kitStrength(a),t=kitStrength(b),knife=attack.move==="knife",shot=attack.move==="shot";
@@ -106,7 +113,7 @@ export function kitStrikeModifiers(a,b,attack,distance){
  export const rooted=a=>controlActive(a,"root");
  export const silenced=a=>controlActive(a,"silence");
  export const incapacitated=a=>["stun","paralysis","sleep"].find(k=>controlActive(a,k));
- export const healingFactor=a=>controlActive(a,"antiheal")?1-CONTROL_BALANCE.antihealFraction*(a.controlStrength?.antiheal??1):1;
+ export const healingFactor=a=>healingAura(a)*(controlActive(a,"antiheal")?1-CONTROL_BALANCE.antihealFraction*(a.controlStrength?.antiheal??1):1);
  const hardOrMove=new Set(["root","stun","paralysis","sleep"]);
  export const controlEligible=(a,key,round)=>[7,8,9,10].includes(a.groupCombatRules)&&a.hp>0&&!controlActive(a,key)&&(!hardOrMove.has(key)||kitControlAllowed(a,round))&&(key!=="silence"||round>=(a.silenceImmuneUntil??0));
  export function applyControl(a,key,round,source){

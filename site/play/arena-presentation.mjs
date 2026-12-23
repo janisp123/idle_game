@@ -73,8 +73,9 @@ export function activePartyBuffLine(p,elapsedMs,boutMs,finished=false,side="play
  const inside=elapsedMs%boutMs-planning,duration=boutMs-planning-(p.recovering?GROUP_RECOVERY_MS:0);
  if(inside<0||inside>=duration)return "None active";
  const index=Math.min(timeline.length-1,Math.floor(inside/duration*timeline.length));
- const {attack,ward,tempo,spellTempo}=timeline[index];
- return [attack?"Attack +"+attack+"% max":"",ward?"Ward "+ward+"% max":"",tempo?"Attack tempo ×"+tempo:"",spellTempo?"Spell tempo ×"+spellTempo:""].filter(Boolean).join(" · ")||"None active";
+ const {attack,ward,tempo,spellTempo,mending,drain,cut}=timeline[index];
+ return [attack?"Attack +"+attack+"% max":"",ward?"Ward "+ward+"% max":"",tempo?"Attack tempo ×"+tempo:"",spellTempo?"Spell tempo ×"+spellTempo:"",
+  mending?"Healing +"+mending+"%":"",drain?"Life drain "+drain+"%":"",cut?"Enemy healing −"+cut+"% at ≤50% HP":""].filter(Boolean).join(" · ")||"None active";
 }
 // Presentation slots only: never add placeholder objects to combat snapshots.
 export function arenaRosterSlots(preview,side){

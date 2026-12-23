@@ -1,4 +1,4 @@
-import {supportedClassKit,BASE_CLASS_KIT_FENCE,SPECIALIZATION_KIT_REVISION,SPECIALIZATION_KIT_FENCE} from "./class-kits.mjs";
+import {hasSpecializations,SUPPORT_KIT_REVISION,SUPPORT_KIT_FENCE,supportedClassKit,BASE_CLASS_KIT_FENCE,SPECIALIZATION_KIT_REVISION,SPECIALIZATION_KIT_FENCE} from "./class-kits.mjs";
 import {ARENA_TACTICS_VERSION,ARENA_LAYOUT_REVISION,ARENA_LAYOUT_FENCE,TEAM_INSTINCTS_VERSION,TEAM_INSTINCTS_FENCE,freezeTeamInstincts} from "./arena-tactics.mjs";
 // Versioned seven-member timeline; not yet integrated into manager saves.
 // Owner-approved 10-second cadence, 1-second recovery and fractional payout.
@@ -42,7 +42,8 @@ function validFrozenStances(s){
  return !early&&s.stanceGate===undefined||s.recruitment===true&&players.every(p=>Number.isInteger(p.recruitLevel)&&(p.recruitLevel>=frozenStanceUnlockLevel(p)||p.tactic==="balanced"));
 }
 // The fence identifies the exact combination so a previous reader cannot reinterpret a newer fight.
-const kitFence=(revision,layout)=>revision===SPECIALIZATION_KIT_REVISION?SPECIALIZATION_KIT_FENCE:
+const kitFence=(revision,layout)=>revision===SUPPORT_KIT_REVISION?SUPPORT_KIT_FENCE:
+ revision===SPECIALIZATION_KIT_REVISION?SPECIALIZATION_KIT_FENCE:
  layout!==undefined?ARENA_LAYOUT_FENCE:BASE_CLASS_KIT_FENCE;
 export function freezeArenaKit(revision,layout){
  if(revision===undefined&&layout===undefined)return {};
@@ -50,7 +51,7 @@ export function freezeArenaKit(revision,layout){
   ...(layout===undefined?{}:{arenaLayoutRevision:layout})};
 }
 function validFrozenTactics(s){
- const revised=s.arenaLayoutRevision!==undefined||s.classKitRevision===SPECIALIZATION_KIT_REVISION;
+ const revised=s.arenaLayoutRevision!==undefined||hasSpecializations(s.classKitRevision);
  if(revised&&(s.arenaLayoutRevision!==ARENA_LAYOUT_REVISION||s.arenaFavorites===undefined))return false;
  if(revised||s.classKitRevision!==undefined)return supportedClassKit(s.classKitRevision)&&
   s.arenaTactics===kitFence(s.classKitRevision,s.arenaLayoutRevision)&&s.groupCombatRules===10&&s.classInstincts===true&&
@@ -84,7 +85,7 @@ function bout(s,index,includePartyBuffTimeline=false,explainStrikes=false,settle
  const roll=seededCombatRandom((seed^0x749ae237)>>>0);
  const positioning=s.arenaFavorites===undefined?chooseArena(players[Math.floor(roll()*players.length)],enemies[Math.floor(roll()*enemies.length)],roll,groupArenaPool(s.groupCombatRules??1)):{arena:choosePreferredGroupArena(s.arenaFavorites,roll)};
  const terrain=positioning.arena;
- const result=resolveTeamBattle(players,enemies,seed,terrain,{settlementOnly,player:s.teamworkLevel,enemy:bracket.teamworkLevel,groupCombatRules:s.groupCombatRules??1,partyWideBuffs:s.partyWideBuffs===true,includePartyBuffTimeline,explainStrikes,arenaTactics:[TEAM_INSTINCTS_FENCE,TEAM_FOCUS_FENCE,INSTANT_FIGHT_FENCE,BASE_CLASS_KIT_FENCE,ARENA_LAYOUT_FENCE,SPECIALIZATION_KIT_FENCE].includes(s.arenaTactics)?ARENA_TACTICS_VERSION:s.arenaTactics,...(s.classKitRevision===undefined?{}:{classKitRevision:s.classKitRevision}),...(s.arenaLayoutRevision===undefined?{}:{arenaLayoutRevision:s.arenaLayoutRevision}),teamInstincts:s.teamInstincts,teamFocus:s.teamFocus,classInstincts:s.classInstincts===true,...(s.raidBonus?{playerBonus:s.raidBonus}:{}),...(s.clanSnapshot?{playerClanBonus:s.clanSnapshot.combat}:{})});
+ const result=resolveTeamBattle(players,enemies,seed,terrain,{settlementOnly,player:s.teamworkLevel,enemy:bracket.teamworkLevel,groupCombatRules:s.groupCombatRules??1,partyWideBuffs:s.partyWideBuffs===true,includePartyBuffTimeline,explainStrikes,arenaTactics:[TEAM_INSTINCTS_FENCE,TEAM_FOCUS_FENCE,INSTANT_FIGHT_FENCE,BASE_CLASS_KIT_FENCE,ARENA_LAYOUT_FENCE,SPECIALIZATION_KIT_FENCE,SUPPORT_KIT_FENCE].includes(s.arenaTactics)?ARENA_TACTICS_VERSION:s.arenaTactics,...(s.classKitRevision===undefined?{}:{classKitRevision:s.classKitRevision}),...(s.arenaLayoutRevision===undefined?{}:{arenaLayoutRevision:s.arenaLayoutRevision}),teamInstincts:s.teamInstincts,teamFocus:s.teamFocus,classInstincts:s.classInstincts===true,...(s.raidBonus?{playerBonus:s.raidBonus}:{}),...(s.clanSnapshot?{playerClanBonus:s.clanSnapshot.combat}:{})});
  return {result,enemies,positioning,terrain};
 }
 export function groupCombatAtTime(s,elapsedMs=s?.elapsedMs,includePartyBuffTimeline=false,explainStrikes=false){

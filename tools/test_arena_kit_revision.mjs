@@ -18,6 +18,7 @@ const copy=value=>JSON.parse(JSON.stringify(value));
 test("pre-revision and both revision 1 Arena formats preserve full replay and settlement",()=>{
  // Captured before the expansion from #369 f1dbb3f0, default seven, seed 42, first paid bout.
  for(const [rules,fence,expected] of [
+  [v2,14,"578389db3e75dd41f1eec52858b61ffa23179ecc35af89df03989ddec735e906"], // #375
   [{},4,"e110208fc48e00875cc781f5d4d354a767494cab5f05ffa052e3943a0981a58e"],
   [{classKitRevision:1},12,"cbf54ee04ec8fa33cc2bb03f916f664b5736dc68c36610cf3c4d98b0f912a7a5"],
   [{classKitRevision:1,arenaLayoutRevision:1},13,"4342973845c6077c4b602b5a507b92d283fed454c9766e9db685e66b21bdd7db"],
@@ -53,7 +54,7 @@ test("Arena mirrors use one admitted kit revision and reject overrides and encou
  const rules={player:15,enemy:15,groupCombatRules:10,arenaTactics:1,classInstincts:true,teamInstincts:1,teamFocus:1,...v2};
  const fight=(change={},team=roster)=>resolveTeamBattle(roster,team,42,map,{...rules,...change});
  assert.deepEqual(fight(),fight({},copy(roster)));
- for(const bad of [{classKitRevision:3},{teamFocus:undefined},{arenaLayoutRevision:undefined},
+ for(const bad of [{classKitRevision:4},{teamFocus:undefined},{arenaLayoutRevision:undefined},
   {raid:{version:1}},{clanEncounter:{level:1,hp:null}},{towerFactor:1}]){
   assert.throws(()=>fight(bad),/Invalid frozen Arena class kit/);
  }
@@ -63,11 +64,11 @@ test("Arena mirrors use one admitted kit revision and reject overrides and encou
  assert.equal(settled.defeats,Number(played.outcome==="defeat"));
 });
 
-test("offline and displayed fights keep their rules, then the live writer upgrades without downgrading v2",()=>{
+test("offline and displayed fights keep their rules, then the live writer upgrades without downgrading a newer session",()=>{
  const fresh=newArenaManager(now,true);
  assert.equal(fresh.combatSession.classKitRevision,NEW_ARENA_CLASS_KIT);
- for(const revision of [1,2]){
-  const combatSession={...fresh.combatSession,classKitRevision:revision,arenaLayoutRevision:1,arenaTactics:revision===1?13:14};
+ for(const revision of [1,2,3]){
+  const combatSession={...fresh.combatSession,classKitRevision:revision,arenaLayoutRevision:1,arenaTactics:revision===1?13:revision===2?14:15};
   const saved=readArenaManager(copy({...fresh,combatSession}));
   assert.ok(saved);
   assert.equal(freezeCasualRoster(saved).combat.classKitRevision,1);

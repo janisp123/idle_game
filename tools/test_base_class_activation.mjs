@@ -9,11 +9,11 @@ const now=1800000000000,roll=()=>.5;
 function assertArenaKit(session,layout){
  assert.equal(session.classKitRevision,NEW_ARENA_CLASS_KIT);
  assert.equal(session.arenaLayoutRevision,layout);
- assert.equal(session.arenaTactics,NEW_ARENA_CLASS_KIT===2?14:layout===1?13:12);
+ assert.equal(session.arenaTactics,NEW_ARENA_CLASS_KIT===3?15:NEW_ARENA_CLASS_KIT===2?14:layout===1?13:12);
 }
 test("new Arena sessions activate the small class changes but not a new clock",()=>{
  const s=newArenaManager(now,true);
- assertArenaKit(s.combatSession,NEW_ARENA_CLASS_KIT===2?1:undefined);
+ assertArenaKit(s.combatSession,NEW_ARENA_CLASS_KIT>=2?1:undefined);
  assert.equal(s.combatSession.fightTiming,1);
  assert.ok(readArenaManager(JSON.stringify(s)));
 });
