@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · STARTED
+
+Owner requested a measured comparison of the five support classes against an extra damage dealer, healer or tank, with distinct party abilities. Start on `balance/support-reader` from e47786b2901c0ad73ba559d34c48b44738dff579. #375 is live. Keep the separate loading work in #376 intact. First compare the same six fighters with one slot changed, mirrored starts, eight arenas and fixed opponents. Protect existing battles and saves with a compatible reader before activation. No changes to scores, progression or encounter clocks.
+
 ## 23 December 2026 · Work (cw) · VIGIL-CLAN-WARS-001 · Activation
 
 Add [Clan Wars](mechanics/CLAN_WARS.md) on the compatible #374 base. Founders and officers challenge saved clans from the rankings. Every winner keeps their fighters' exact remaining HP. Knocked-out fighters stay down. Score once per war with separate clan points. Local bundle, 15 Node and 24 Django and browser checks passed. The tightened roster and carry checks passed all eight related server and mobile cases. Verify the signed #374 rollback pair, protected CI and final build identifiers before declaring completion.
