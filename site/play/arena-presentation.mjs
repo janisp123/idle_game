@@ -67,15 +67,13 @@ export function liveArenaEventIndex(preview,elapsedMs,boutMs,committed=false,pla
  return arenaDisplayIndex(elapsedMs%boutMs-planning,duration,last);
 }
 
-export function activePartyBuffLine(p,elapsedMs,boutMs,finished=false,side="player",planning=0){
+export function activePartyBuffs(p,elapsedMs,boutMs,finished=false,side="player",planning=0){
  const timeline=side==="enemy"?p?.enemyBuffTimeline:p?.buffTimeline;
- if(finished||!timeline?.length||!(boutMs>0))return "None active";
+ if(finished||!timeline?.length||!(boutMs>0))return null;
  const inside=elapsedMs%boutMs-planning,duration=boutMs-planning-(p.recovering?GROUP_RECOVERY_MS:0);
- if(inside<0||inside>=duration)return "None active";
+ if(inside<0||inside>=duration)return null;
  const index=Math.min(timeline.length-1,Math.floor(inside/duration*timeline.length));
- const {attack,ward,tempo,spellTempo,mending,drain,cut}=timeline[index];
- return [attack?"Attack +"+attack+"% max":"",ward?"Ward "+ward+"% max":"",tempo?"Attack tempo ×"+tempo:"",spellTempo?"Spell tempo ×"+spellTempo:"",
-  mending?"Healing +"+mending+"%":"",drain?"Life drain "+drain+"%":"",cut?"Enemy healing −"+cut+"% at ≤50% HP":""].filter(Boolean).join(" · ")||"None active";
+ return timeline[index];
 }
 // Presentation slots only: never add placeholder objects to combat snapshots.
 export function arenaRosterSlots(preview,side){

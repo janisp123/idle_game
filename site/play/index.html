@@ -7,11 +7,11 @@
 <title>The Long Vigil — Play</title>
 <link rel="icon" href="./vigil-crest.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./manager-ui.css?v=knockout-003">
+<link rel="stylesheet" href="./manager-ui.css?v=buff-icons-001">
 <link rel="stylesheet" href="./fantasy-ui.css?v=shared-board-first-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=arena-specialties-001">
-<script type="module" src="./play.bundle.mjs?v=bf8c4c2887ef49fa"></script>
+<script type="module" src="./play.bundle.mjs?v=d557a8abb538e186"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -51,8 +51,15 @@
     <p class="quiet arena-live-legend"><span>Gold: movement</span><span class="arena-damage-key">Red: damage</span><span class="arena-heal-key">Green: heal</span></p>
   </div>
 <div id="arenaRosters" class="arena-match" hidden>
-  <div class="arena-side"><h3>Your team</h3><p class="quiet arena-team-buffs"><strong>Your party buffs:</strong> <span id="arenaBuffs">None active</span></p><div id="arenaPlayers" class="arena-roster"></div></div>
-  <div class="arena-side"><h3>Enemy team</h3><p class="quiet arena-team-buffs"><strong>Enemy party buffs:</strong> <span id="arenaEnemyBuffs">None active</span></p><div id="arenaEnemies" class="arena-roster"></div></div>
+  <div class="arena-team-headings">
+    <h3 id="arenaPlayerTeam">Your team</h3>
+    <button id="arenaBuffInfo" type="button" aria-label="Explain party buff icons" title="Party buffs" aria-haspopup="dialog" aria-controls="arenaBuffDialog"><span aria-hidden="true">i</span></button>
+    <h3 id="arenaEnemyTeam">Enemy team</h3>
+  </div>
+  <div id="arenaBuffs" class="quiet arena-team-buffs" role="group" aria-label="Your party buffs">No buffs</div>
+  <div id="arenaEnemyBuffs" class="quiet arena-team-buffs" role="group" aria-label="Enemy party buffs">No buffs</div>
+  <div id="arenaPlayers" class="arena-roster" role="group" aria-labelledby="arenaPlayerTeam"></div>
+  <div id="arenaEnemies" class="arena-roster" role="group" aria-labelledby="arenaEnemyTeam"></div>
 </div>
 </section>
 <details id="alphaClanPanel" class="manager-card stats-card" aria-labelledby="clanHeading"><summary id="clanHeading">✦ Clan</summary><p id="clanOverview" class="vigil-clan-overview" hidden><span>Your clan:</span> <strong id="clanOverviewName" class="vigil-clan-name"></strong> <span id="clanOverviewLevel"></span> <small id="clanOverviewRank" hidden></small> <small id="clanOverviewWorldBossXP" hidden></small></p><p id="clanJoinIntro" class="quiet">Join or found a real clan from your account. Guest play does not join any clan automatically.</p><a id="openRealClans" href="https://idlegame.paegle.dev/clans/" target="_blank" rel="noopener noreferrer">Open clan directory ↗</a>
@@ -77,6 +84,11 @@
 </div>
 <footer><span class="project-credit"><a href="https://paegle.dev/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">paegle.dev</a> · 2026</span></footer>
 </main>
+<dialog id="arenaBuffDialog" aria-labelledby="arenaBuffTitle" aria-describedby="arenaBuffIntro">
+  <div class="arena-buff-heading"><h2 id="arenaBuffTitle">Party buffs</h2><form method="dialog"><button autofocus>Close</button></form></div>
+  <p id="arenaBuffIntro">Icons under each team show its active effects.</p>
+  <ul id="arenaBuffList" aria-label="Buff icons and effects" tabindex="0"></ul>
+</dialog>
 <dialog id="coinHistoryDialog" aria-labelledby="coinHistoryTitle" aria-describedby="coinHistoryIntro">
 <form method="dialog"><button autofocus>Close</button></form>
 <h2 id="coinHistoryTitle">Coin spending</h2>

@@ -37,6 +37,12 @@ node --test tools/test_support_auras.mjs tools/test_arena_kit_revision.mjs tools
 
 10,368 fights per revision. Caps rose from 131 to 149 (1.26% to 1.44%). Mean rounds rose from 127.7 to 128.2. Every cap counted as a draw. Watch long defensive matches. No real player, point or daily attempt was involved.
 
+## Reading the Arena icons
+
+[Party buff icons](../../site/play/arena-buff-icons.mjs) show each active effect once under the team that grants it. The sword means stronger strikes, the shield means damage reduction and the chevrons mean faster recovery from slow attacks. The moon applies the speed effect to slow spells. The heart means improved healing received, the droplet means clean hits heal the attacker and the crossed bandage means opponents with low health receive less healing.
+
+The info button between the team names opens a key with those same symbols. The key stays readable as the fight progresses. The [Arena presentation](../../site/play/arena-presentation.mjs) reads the existing player and enemy timelines and clears the icons during planning, recovery and results. The detailed class guides retain the numerical rules. No combat, settlement, save or replay format changes.
+
 ## Compatibility
 
 [Kit revision](../../site/play/class-kits.mjs) 3 requires fence 15 and the complete revised Arena layout. The [signed #378 deployment](https://github.com/janisp123/server-infrastructure/actions/runs/51255699873/job/158325902660) verified app 50391adb3785c0e3d4641013b002aba743ef2ba3 and assets c6b51af9d9a5ced85eddbe09c77c54f184e26ad4. Keep this pair together for rollback. It writes revision 2 and can replay and settle revision 3. [#379](https://github.com/janisp123/idle_game/pull/379) switches new openings to revision 3. In-flight and offline sessions retain their frozen rules. A live bout can upgrade at its next boundary. A reader must never downgrade an existing newer session. Ranked challenges and Clan Wars use the current Arena writer. Casual, Tower, raids and World Boss keep their existing versions. No database or reward changes.

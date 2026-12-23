@@ -1,4 +1,5 @@
 import "./test_raid_board.mjs";
+import {BUFF_ICONS,visibleBuffs} from "../site/play/arena-buff-icons.mjs";
 import {groupBoutMs} from "../site/play/battle-group-timing.mjs";
 import test from "node:test";
 import {readFileSync} from "node:fs";
@@ -8,7 +9,7 @@ import {teamCombatAtTime,startTeamSession,settleTeamSession} from "../site/play/
 import {newManagerGame} from "../site/play/manager-lanes.mjs";
 import {desiredArenaTeam} from "../site/play/engine.mjs";
 import {ARENAS} from "../site/play/arenas.mjs";
-import {buildBattlePreview,battlePercentage,battlePreviewKey,committedBattleResult,activePartyBuffLine} from "../site/play/arena-presentation.mjs";
+import {buildBattlePreview,battlePercentage,battlePreviewKey,committedBattleResult,activePartyBuffs} from "../site/play/arena-presentation.mjs";
 function fixture(seed=73){
  const s=newManagerGame(0),session=startTeamSession(desiredArenaTeam(s),s.teamwork.level,seed);
  return {...s,combatSession:{...session,elapsedMs:BOUT_MS-1000}};
@@ -44,28 +45,51 @@ test("aggregated absence reports cannot be assigned to one frozen roster",()=>{
  assert.equal(actual.coins,r.coins);
 });
 
-test("active party buff line follows the frozen round and clears during recovery",()=>{
+const effectIds=(...args)=>visibleBuffs(activePartyBuffs(...args)).map(effect=>effect.id);
+test("party buff icons sample the frozen round and clear during planning, recovery and results",()=>{
  const p={recovering:true,buffTimeline:[
   {attack:0,ward:0,tempo:0,spellTempo:0},
   {attack:25,ward:0,tempo:1,spellTempo:0},
   {attack:42,ward:25,tempo:2,spellTempo:1},
   {attack:16,ward:0,tempo:0,spellTempo:0},
  ]};
- assert.equal(activePartyBuffLine(p,0,10000),"None active");
- assert.equal(activePartyBuffLine(p,2500,10000),"Attack +25% max · Attack tempo ×1");
- assert.equal(activePartyBuffLine(p,5000,10000),"Attack +42% max · Ward 25% max · Attack tempo ×2 · Spell tempo ×1");
- assert.equal(activePartyBuffLine(p,7000,10000),"Attack +16% max");
- assert.equal(activePartyBuffLine(p,9000,10000),"None active");
- assert.equal(activePartyBuffLine(p,5000,10000,true),"None active");
- assert.equal(activePartyBuffLine(null,5000,10000),"None active");
+ const before=structuredClone(p);
+ assert.deepEqual(effectIds(p,0,10000),[]);
+ assert.deepEqual(effectIds(p,2500,10000),["attack","tempo"]);
+ assert.deepEqual(effectIds(p,5000,10000),["attack","ward","tempo","spellTempo"]);
+ assert.deepEqual(effectIds(p,7000,10000),["attack"]);
+ assert.deepEqual(effectIds(p,9000,10000),[]);
+ assert.deepEqual(effectIds(p,5000,10000,true),[]);
+ assert.deepEqual(effectIds(null,5000,10000),[]);
+ assert.deepEqual(effectIds(p,5000,0),[]);
+ assert.deepEqual(effectIds(p,15000,10000),["attack","ward","tempo","spellTempo"]);
+ for(const [ms,i] of [[2500,1],[5000,2],[7000,3]])assert.deepEqual(activePartyBuffs(p,ms,10000),before.buffTimeline[i]);
+ assert.deepEqual(p,before);
 });
 
-test("the two parties display distinct active effects and clear at battle end",()=>{
+test("each side gets its own effects and a single symbol per type, regardless of strength",()=>{
  const p={buffTimeline:[{attack:24,ward:0,tempo:0,spellTempo:0}],
   enemyBuffTimeline:[{attack:0,ward:22,tempo:0,spellTempo:1}]};
- assert.equal(activePartyBuffLine(p,100,10000),"Attack +24% max");
- assert.equal(activePartyBuffLine(p,100,10000,false,"enemy"),"Ward 22% max · Spell tempo ×1");
- assert.equal(activePartyBuffLine(p,100,10000,true,"enemy"),"None active");
+ assert.deepEqual(effectIds(p,100,10000),["attack"]);
+ assert.deepEqual(effectIds(p,100,10000,false,"enemy"),["ward","spellTempo"]);
+ assert.deepEqual(effectIds(p,100,10000,true,"enemy"),[]);
+ assert.deepEqual(effectIds(p,999,10000,false,"player",1000),[]);
+ assert.deepEqual(effectIds(p,1000,10000,false,"player",1000),["attack"]);
+ assert.deepEqual(effectIds(p,999,10000,false,"enemy",1000),[]);
+ assert.deepEqual(effectIds(p,1000,10000,false,"enemy",1000),["ward","spellTempo"]);
+ assert.deepEqual(visibleBuffs({attack:1,cut:40,mending:25,drain:20,unknown:3}).map(b=>b.id),
+  ["attack","mending","drain","cut"]);
+});
+
+test("all Arena effects have a distinct symbol, name and explanation without amounts",()=>{
+ assert.deepEqual(BUFF_ICONS.map(b=>b.id),["attack","ward","tempo","spellTempo","mending","drain","cut"]);
+ for(const key of ["name","path","description"])assert.equal(new Set(BUFF_ICONS.map(b=>b[key])).size,7);
+ for(const b of BUFF_ICONS){
+  assert.ok(b.name&&b.description&&b.path.startsWith("M"));
+  assert.doesNotMatch(b.name+b.description,/[0-9%×+]/);
+  assert.deepEqual(visibleBuffs({[b.id]:1}),[b]);
+  assert.deepEqual(visibleBuffs({[b.id]:0}),[]);
+ }
 });
 import {groupCombatAtTime,GROUP_BOUT_MS} from "../site/play/battle-group-timeline.mjs";
 import {newArenaManager,enterArenaWithoutTestClan,settleArenaLive} from "../site/play/arena-manager.mjs";

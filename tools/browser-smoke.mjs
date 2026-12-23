@@ -516,6 +516,38 @@ try{
       return document.querySelectorAll("#arenaLiveBoard").length===1 && board.checkVisibility() &&
         teams.checkVisibility() && board.getBoundingClientRect().bottom<=teams.getBoundingClientRect().top;
     })()`),"the single live board is above the Arena rosters");
+    const buffLegend=await evaluate(`(async()=>{
+      const {renderBuffIcons}=await import("/play/arena-buff-icons.mjs");
+      const button=document.getElementById("arenaBuffInfo"),dialog=document.getElementById("arenaBuffDialog");
+      const row=document.getElementById("arenaBuffs"),enemy=document.getElementById("arenaEnemyBuffs");
+      const saved=localStorage.getItem(${JSON.stringify(managerKey)}),previous=row.cloneNode(true),other=enemy.innerHTML;
+      const all={attack:42,ward:22,tempo:2,spellTempo:1,mending:25,drain:20,cut:40};
+      const check=(ok,message)=>{if(!ok)throw Error(message)};
+      try{
+        renderBuffIcons(row,all);
+        const icons=[...row.querySelectorAll('svg[role=img]')],box=button.getBoundingClientRect();
+        check(icons.length===7&&icons.every(svg=>svg.getAttribute("aria-label")&&svg.getBoundingClientRect().width>=24),"buff images");
+        check(enemy.innerHTML===other&&row.scrollWidth<=row.clientWidth+1&&box.height>=44&&box.width>=44,"buff layout");
+        renderBuffIcons(row,{...all,attack:15});
+        check(row.firstElementChild===icons[0],"unchanged buff set repainted");
+        button.focus();button.click();
+        const key=[...dialog.querySelectorAll("li")];
+        check(dialog.open&&dialog.querySelector("button")===document.activeElement&&key.length===7,"buff legend");
+        check(!/[0-9%×+]/.test(dialog.innerText)&&dialog.scrollWidth<=dialog.clientWidth+1,"buff legend text");
+        for(const [i,item] of key.entries()){
+          check(item.querySelector("strong").textContent===icons[i].getAttribute("aria-label")&&
+            item.querySelector("path").getAttribute("d")===icons[i].querySelector("path").getAttribute("d"),"buff key mismatch");
+        }
+        dialog.querySelector("button").click();
+        renderBuffIcons(row,null);
+        check(!row.querySelector("svg")&&row.innerText==="No buffs"&&!dialog.open,"buff reset");
+        return localStorage.getItem(${JSON.stringify(managerKey)})===saved;
+      }finally{
+        row.replaceChildren(...previous.childNodes);
+        row.dataset.effects=previous.dataset.effects;
+      }
+    })()`);
+    assert.equal(buffLegend,true,"the party buff key never edits the save");
     await shot("manager-"+width);
     await evaluate('document.getElementById("alphaTools").open=true;document.getElementById("alphaCoins").click()');
     await until(()=>evaluate('document.getElementById("alphaStatus").textContent==="Test credit added."'),"manager test coins");

@@ -1,7 +1,8 @@
+import {connectBuffLegend,renderBuffIcons} from "./arena-buff-icons.mjs";
 import {planningMs} from "./team-focus.mjs";
 import {arenaRoleIcon} from "./arena-role-icons.mjs";
 // Live Arena draws from the existing bout clock and preview. No scheduler or reward mutation.
-import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffLine,liveArenaEventIndex,arenaOpponentDetails} from "./arena-presentation.mjs?v=raid-001";
+import {battlePreviewKey,battlePercentage,buildBattlePreview,committedBattleResult,battleLabels,arenaRosterSlots,activePartyBuffs,liveArenaEventIndex,arenaOpponentDetails} from "./arena-presentation.mjs?v=raid-001";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raceEmblem} from "./race-emblems.mjs";
 const NS="http://www.w3.org/2000/svg";
@@ -63,6 +64,7 @@ function rosterSlot(slot,inspect,enemy=false){
  return card;
 }
 export function createArenaView(inspectFighter,inspectOpponent,renderer){
+ connectBuffLegend();
  let preview=null,shownKey="!",reveal=null;
  const show=(p)=>{
   const key=p?.key??"";
@@ -90,8 +92,7 @@ export function createArenaView(inspectFighter,inspectOpponent,renderer){
    const index=liveArenaEventIndex(p,s?.elapsedMs??0,boutMs,Boolean(finished),prep);
    if(index!==null)renderer.draw(index);
    for(const [id,side] of [["arenaBuffs","player"],["arenaEnemyBuffs","enemy"]]){
-    const buffs=$(id),line=activePartyBuffLine(p,s?.elapsedMs??0,boutMs,Boolean(finished),side,prep);
-    if(buffs&&buffs.textContent!==line)buffs.textContent=line;
+    renderBuffIcons($(id),activePartyBuffs(p,s?.elapsedMs??0,boutMs,Boolean(finished),side,prep));
    }
    const percent=finished?100:battlePercentage(s),phase=finished?"resolved":planning?"planning":p?"calculating":"preparing";
    $("battleFighters").dataset.phase=phase;

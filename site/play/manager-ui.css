@@ -22,8 +22,7 @@ button.secondary{width:100%;margin-bottom:8px}
 
 .line{font-size:14px}progress{display:block;width:100%;height:10px;margin:8px 0;accent-color:#ba925b}
 .arena-match{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start;margin:12px 0 4px}
-.arena-side{min-width:0}.arena-side h3{text-align:center;font-size:11px;margin:0 0 6px;line-height:1.2}
-.arena-roster{display:grid;gap:6px}.battle-fighter{border:1px solid #544c3c;background:#221c16;border-radius:6px;min-width:0;padding:7px 3px;text-align:center}
+.arena-roster{display:grid;min-width:0;gap:6px}.battle-fighter{border:1px solid #544c3c;background:#221c16;border-radius:6px;min-width:0;padding:7px 3px;text-align:center}
 #arenaEnemies .battle-fighter{border-color:#73483c;background:#281c17}
 .battle-fighter strong{font-size:11px;color:#b9a48c;display:block;line-height:1}
 .arena-fighter-icons,.arena-fighter-stats{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;margin-top:6px}
@@ -91,7 +90,35 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 .group-fighter .arena-fighter-icons .race-emblem{width:18px;height:18px}
 .group-fighter .arena-fighter-icons{column-gap:3px}
 
-.arena-team-buffs{font-size:.75rem;line-height:1.35;overflow-wrap:anywhere;margin:0 0 .45rem;text-align:center}
+/* Keep the rosters aligned when either party has enough buffs to wrap. */
+#arenaRosters{row-gap:5px}
+.arena-team-headings{grid-column:1/-1;display:grid;grid-template-columns:1fr 44px 1fr;align-items:center}
+.arena-team-headings h3{margin:0;text-align:center;font-size:.85rem;line-height:1.25}
+#arenaBuffInfo{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #aa9266}
+#arenaBuffInfo span{font:bold 1.25rem/1.2 Georgia,serif;color:#f5dc9c}
+#arenaBuffInfo:focus-visible,#arenaBuffList:focus-visible{outline:2px solid #ffe4a0;outline-offset:2px}
+.arena-team-buffs{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center;
+ min-width:0;min-height:30px;align-self:stretch;font-size:.78rem;margin:0 0 4px;text-align:center}
+.party-buff-icon{box-sizing:border-box;width:30px;height:30px;flex:none;padding:3px;
+ background:linear-gradient(145deg,#38373a,#141820 80%);border:1px solid #94815d;
+ border-radius:4px;box-shadow:inset 0 0 0 2px #12151b;color:#ffda8b;
+ stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.party-buff-icon[data-buff=ward]{color:#a7d5f9}
+.party-buff-icon[data-buff=tempo]{color:#ffb785}
+.party-buff-icon[data-buff=spellTempo]{color:#dac1ff}
+.party-buff-icon[data-buff=mending]{color:#a8e8bc}
+.party-buff-icon[data-buff=drain]{color:#ffa197}
+.party-buff-icon[data-buff=cut]{color:#ffbdcb}
+#arenaBuffDialog{width:min(27rem,calc(100vw - 24px));padding:16px;overflow-wrap:anywhere}
+.arena-buff-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.arena-buff-heading h2{margin:0;font-size:1.35rem}
+.arena-buff-heading button{min-width:64px}
+#arenaBuffIntro{margin:6px 0 12px;font-size:.9rem;line-height:1.4}
+#arenaBuffList{margin:0;padding:0;max-height:calc(100vh - 200px);max-height:max(8rem,calc(100dvh - 200px));overflow-y:auto;overscroll-behavior:contain}
+#arenaBuffList li{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:10px 4px;
+ border-top:1px solid #93785680;font-size:.9rem;line-height:1.35}
+#arenaBuffList strong{display:block;color:#f4d8a6;font-size:1rem;margin-bottom:2px}
+#arenaBuffList .party-buff-icon{width:38px;height:38px;padding:5px}
 
 #arenaFighterDialog{width:min(48rem,calc(100% - 1.5rem));max-height:90dvh;overflow:auto;box-sizing:border-box}
 #arenaFighterDialog>form{display:flex;justify-content:flex-end}
@@ -149,3 +176,8 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 
 .world-boss-intro{display:flex;align-items:center;gap:12px}
 #worldBossesPanel button{min-height:44px}
+@media(max-height:700px){
+ #arenaBuffList li{padding:6px 2px;gap:9px;font-size:.84rem}
+ #arenaBuffList strong{font-size:.92rem;margin:0}
+ #arenaBuffList .party-buff-icon{width:34px;height:34px;padding:4px}
+}
