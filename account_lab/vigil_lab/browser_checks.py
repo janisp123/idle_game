@@ -1,5 +1,8 @@
 """Synthetic browser journey. Run explicitly with Chromium installed."""
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from django.test import LiveServerTestCase
@@ -10,6 +13,11 @@ from .tests import PASSWORD, account
 
 class AccountBrowserCheck(LiveServerTestCase):
     def test_mobile_browser_resumes_real_game_save(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        isolated = patch("vigil_lab.presence.DIRECTORY", Path(tmp.name) / "activity")
+        isolated.start()
+        self.addCleanup(isolated.stop)
         account("mobile-a@example.test")
         account("mobile-b@example.test")
         with sync_playwright() as runtime:
@@ -102,6 +110,8 @@ class AccountBrowserCheck(LiveServerTestCase):
                 expect(rules).not_to_be_visible()
                 frame = page.frame_locator("#game")
                 if keep_guest:
+                    expect(page.locator("#guestSaveChoice")).to_be_visible()
+                    expect(page.locator(".vigil-lantern")).to_be_hidden()
                     page.get_by_role("button", name="Keep this run").click()
                 else:
                     expect(page.get_by_role("button", name="Keep this run")).not_to_be_visible()
@@ -110,6 +120,7 @@ class AccountBrowserCheck(LiveServerTestCase):
                     expect(frame.locator("main.manager-shell")).to_be_visible()
                 except AssertionError as error:
                     self.fail(f"{error}\nSynthetic browser errors: {errors[:8]}\nScript responses: {assets[:16]}")
+                expect(page.locator("#onlineCount")).to_have_text("1 online")
                 return page, frame
 
             desktop = first.new_page()
@@ -122,10 +133,15 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(frame.locator(".manager-top")).not_to_be_visible()
             expect(desktop.locator(".vigil-bar")).to_be_visible()
             check_game_discord(desktop)
+            expect(desktop.locator("#onlineCount")).to_have_text("0 online")
+            for width in (320, 390, 1200):
+                desktop.set_viewport_size({"width": width, "height": 900})
+                expect(desktop.locator("#onlineCount")).to_be_visible()
+                self.assertTrue(desktop.evaluate("document.documentElement.scrollWidth <= innerWidth"))
             # A real user action changes the existing game snapshot.
             if frame.locator("#loginReport[open]").count():
                 frame.locator("#loginReportDismiss").click()
-            frame.locator("#battleGroupHeading").click()
+            frame.locator("#arenaPlayers button[data-arena-character=\"1\"]").click()
             alternate = frame.locator('#raceChoice button:not([aria-pressed="true"])').first
             race_id = alternate.get_attribute("data-choice")
             self.assertRegex(race_id, r"^[a-z0-9-]+$")
@@ -135,14 +151,16 @@ class AccountBrowserCheck(LiveServerTestCase):
             choice_text = choice.inner_text()
             choice.click()
             expect(choice).to_have_attribute("aria-pressed", "true")
+            frame.get_by_role("button", name="Back", exact=True).click()
             landing = desktop.get_by_text("Log in to save progress")
             landing.click()
             desktop.get_by_role("link", name="Log in", exact=True).click()
             desktop, frame = login(first, "mobile-a@example.test", desktop, keep_guest=True)
             if frame.locator("#loginReport[open]").count():
                 frame.locator("#loginReportDismiss").click()
-            frame.locator("#battleGroupHeading").click()
+            frame.locator("#arenaPlayers button[data-arena-character=\"1\"]").click()
             expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
+            frame.get_by_role("button", name="Back", exact=True).click()
             expect(desktop.locator("#accountEmail")).not_to_be_visible()
             desktop.locator("#accountPanel summary").click()
             expect(desktop.locator("#accountEmail")).to_have_text("mobile-a@example.test")
@@ -173,8 +191,9 @@ class AccountBrowserCheck(LiveServerTestCase):
             self.assertEqual(recovered["snapshot"]["managerVersion"], stored["snapshot"]["managerVersion"])
             if frame.locator("#loginReport[open]").count():
                 frame.locator("#loginReportDismiss").click()
-            frame.locator("#battleGroupHeading").click()
+            frame.locator("#arenaPlayers button[data-arena-character=\"1\"]").click()
             expect(frame.locator('#raceChoice button[aria-pressed="true"]')).to_have_text(choice_text)
+            frame.get_by_role("button", name="Back", exact=True).click()
             phone.evaluate("sessionStorage.removeItem('vigil-sign-in-rules-closed')")
             phone.reload()
             expect(phone.locator("#signInRules")).to_be_attached()

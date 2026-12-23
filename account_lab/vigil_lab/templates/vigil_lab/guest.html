@@ -24,24 +24,28 @@
   <meta name="twitter:image" content="{{ share_image }}">
   <meta name="twitter:image:alt" content="The Long Vigil title and gold crest against a navy Arena backdrop">
   {% endif %}
-  <link rel="stylesheet" href="/lab-game/account-shell.css?v=discord-icon-001">
+  <link rel="stylesheet" href="/lab-game/account-shell.css?v=presence-001">
 </head>
 <body class="vigil-shell">
   <header class="vigil-bar">
     <h1 class="vigil-brand"><img src="/lab-game/vigil-crest.svg" alt="" width="24" height="24">The Long Vigil</h1>
     {% include "vigil_lab/game_discord_link.html" %}
-    <details class="vigil-account">
-      <summary>Log in to save progress</summary>
-      <div class="vigil-panel">
-        <p>Guest play needs no account. Sign in with a verified email to save across devices.</p>
-        {% if not public_signup %}<p>Test environment. Use a synthetic account only.</p>{% endif %}
-        <div class="vigil-row">
-          <a href="{% url 'account_login' %}">Log in</a>
-          <a href="{% url 'account_signup' %}">Create an account</a>
+    <div class="vigil-account-area">
+      <details class="vigil-account">
+        <summary>Log in to save progress</summary>
+        <div class="vigil-panel">
+          <p>Guest play needs no account. Sign in with a verified email to save across devices.</p>
+          {% if not public_signup %}<p>Test environment. Use a synthetic account only.</p>{% endif %}
+          <div class="vigil-row">
+            <a href="{% url 'account_login' %}">Log in</a>
+            <a href="{% url 'account_signup' %}">Create an account</a>
+          </div>
         </div>
-      </div>
-    </details>
+      </details>
+      <span id="onlineCount" title="Signed-in players active in the last two minutes">Online · …</span>
+    </div>
   </header>
   <iframe id="game" title="The Long Vigil game" src="/lab-game/index.html?mode=guest"></iframe>
+  <script type="module" async src="/account-lab/presence.mjs"></script>
 </body>
 </html>

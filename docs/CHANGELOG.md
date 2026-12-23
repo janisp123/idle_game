@@ -1,8 +1,10 @@
 # Changelog and task handoffs
 
-## 23 December 2026 · cw · VIGIL-PRESENCE-001 · STARTED
+## 23 December 2026 · cw · VIGIL-PRESENCE-001 · In review
 
-From main `995fbedf` on `feat/active-account-count`. Reconcile the aggregate count in [#271](https://github.com/janisp123/idle_game/pull/271) with current account and guest routes. Its older browser run waited for the game before choosing whether to keep the guest run. The current [#380](https://github.com/janisp123/idle_game/pull/380) release passed the account journey. Next check a temporary count shared by workers, guest transfer, expiry, failure isolation and rollout without a player database migration.
+[Started](https://github.com/janisp123/idle_game/commit/ea3f24c9a7529a99e066fd34fd6219a1027b6fb1) from 995fbedf on `feat/active-account-count`. [#381](https://github.com/janisp123/idle_game/pull/381) replaces #271. [Online players](mechanics/ONLINE_PLAYERS.md) covers the routes, temporary store, header, Updates and tests. The older browser fixture targeted a retired heading. It now chooses the Arena fighter and explicitly keeps the guest run. The Node frame mock lacked the visibility message. Both fixtures are corrected. Review caught a short second-device refresh losing up to 29 seconds. Each later heartbeat now counts through its own window.
+
+PASS locally with 20 Django and Chromium checks, nine Node save checks, two worker processes and 16 combinations of Updates flags. No player schema change. Next verify the exact head, release checks and signed build pair. Previous [#380](https://github.com/janisp123/idle_game/pull/380) and [#379](https://github.com/janisp123/idle_game/pull/379) releases verified in the [checkpoint](WORK_CHECKPOINT.md).
 
 ## 23 December 2026 · codex · VIGIL-BUFF-ICONS-001 · In review
 

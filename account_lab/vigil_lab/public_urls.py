@@ -3,6 +3,7 @@ from allauth.account.views import LoginView, SignupView
 from django.conf import settings
 from django.urls import include, path, re_path
 
+from .presence import presence, presence_client
 from . import leaderboard, views
 from .pilot_urls import build_identity, health
 
@@ -17,6 +18,8 @@ urlpatterns = [
     path("account-lab/", views.play, name="account_play"),
     path("account-lab/client.mjs", views.lab_client),
     path("api/save/", views.save),
+    path("api/presence/", presence),
+    path("account-lab/presence.mjs", presence_client),
     path("leaderboard/", leaderboard.fighting_leaderboard, name="fighting_leaderboard"),
     path("health/", health),
     path("health/build/", build_identity),
