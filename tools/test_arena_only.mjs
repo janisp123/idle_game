@@ -119,6 +119,7 @@ import "./test_endless_tower.mjs";
 import "./test_fight_timing.mjs";
 
 import "./test_recruitment.mjs";
+import "./test_arena_return.mjs";
 
 test("magical classes equip one graded two-handed staff while physical classes keep their weapons", () => {
  const casters=["flameweaver","gravebinder","beastcaller","lifekeeper","runesage","frostweaver","spiritcaller","wellspring","galescourge","shadebinder","bloodsage","hexchief","warcaller"];

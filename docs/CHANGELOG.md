@@ -6,6 +6,8 @@ Owner target of five seconds to usable controls on a signed-in return. Branch `p
 
 [The existing diagnostic](https://github.com/janisp123/idle_game/pull/367) missed the limit on all three hosted starts. Its one-day seven-fighter save needs 256 unique Arena bouts. A local trace counted 302,468 actions. A disposable browser trial moved just those summaries to two background workers. Exact progression and the fighter tap passed. Local timing still missed five seconds. Next test an integrated version with a fallback and check the same three cold starts. Preserve combat, save validation and the point at which the game becomes interactive.
 
+[Candidate #376](https://github.com/janisp123/idle_game/pull/376) limits work to one full schedule on eligible signed-in starts. Existing short reload passed. The new tests compared every worker summary with serial settlement, a partial cursor and the full result. They also checked failure and build mismatch. See [measurements and recovery](mechanics/ARENA_RETURN.md). Check hosted timings separately before release.
+
 ## 23 December 2026 · Work (cw) · VIGIL-CLAN-WARS-001 · Activation
 
 Add [Clan Wars](mechanics/CLAN_WARS.md) on the compatible #374 base. Founders and officers challenge saved clans from the rankings. Every winner keeps their fighters' exact remaining HP. Knocked-out fighters stay down. Score once per war with separate clan points. Local bundle, 15 Node and 24 Django and browser checks passed. The tightened roster and carry checks passed all eight related server and mobile cases. Verify the signed #374 rollback pair, protected CI and final build identifiers before declaring completion.
