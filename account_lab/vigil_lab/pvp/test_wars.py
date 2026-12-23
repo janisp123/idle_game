@@ -1,21 +1,31 @@
 """Public clan challenges in the disposable two-app configuration."""
 from datetime import timedelta
+from unittest import skipUnless
 from unittest.mock import patch
 from uuid import uuid4
 
+from django.apps import apps
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from vigil_clans.models import Clan, ClanMember
 from vigil_lab.arena_points import CLAN_POINTS_KEY, POINTS_KEY, clan_points, stamp, visible_save
 from vigil_lab.models import PlayerSave, PublicPlayerName
 from vigil_lab.tests import account
-from . import battle, retention, wars
+from . import battle, retention
 from .models import Match, QueueGate, Ticket
 
 URL = "/api/pvp/clan-attack/"
 
 
+# The ordinary account lab discovers these tests without the optional clan
+# schema. The two-app CI job runs the full suite against both installed apps.
+war_apps = apps.is_installed("vigil_clans") and apps.is_installed("vigil_lab.pvp")
+if war_apps:
+    from vigil_clans.models import Clan, ClanMember
+    from . import wars
+
+
+@skipUnless(war_apps, "Requires the disposable clan and PvP apps")
 class WarTests(TestCase):
     @classmethod
     def setUpTestData(cls):
