@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · cw · VIGIL-PRESENCE-001 · STARTED
+
+From main `995fbedf` on `feat/active-account-count`. Reconcile the aggregate count in [#271](https://github.com/janisp123/idle_game/pull/271) with current account and guest routes. Its older browser run waited for the game before choosing whether to keep the guest run. The current [#380](https://github.com/janisp123/idle_game/pull/380) release passed the account journey. Next check a temporary count shared by workers, guest transfer, expiry, failure isolation and rollout without a player database migration.
+
 ## 23 December 2026 · codex · VIGIL-BUFF-ICONS-001 · In review
 
 [#380](https://github.com/janisp123/idle_game/pull/380) on `ui/arena-buff-icons` follows the [start record](https://github.com/janisp123/idle_game/commit/edec6cdb39fbdb0d3bf623e1ccda4a275d391fa6) from main `75e922dfff14ad446a14cf6f5f28c8c9a8950e2d`. Each Arena team shows its [active effects](mechanics/SUPPORTS.md#reading-the-arena-icons) with original symbols. The info button opens the same symbols with short explanations. The account Updates list includes the change. Class guides, combat, settlement, offline progression and saves stay unchanged.
