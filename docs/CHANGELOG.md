@@ -1,5 +1,11 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · codex · VIGIL-BUFF-ICONS-001 · In review
+
+[#380](https://github.com/janisp123/idle_game/pull/380) on `ui/arena-buff-icons` follows the [start record](https://github.com/janisp123/idle_game/commit/edec6cdb39fbdb0d3bf623e1ccda4a275d391fa6) from main `75e922dfff14ad446a14cf6f5f28c8c9a8950e2d`. Each Arena team shows its [active effects](mechanics/SUPPORTS.md#reading-the-arena-icons) with original symbols. The info button opens the same symbols with short explanations. The account Updates list includes the change. Class guides, combat, settlement, offline progression and saves stay unchanged.
+
+Local checks passed for the project protocol, the bundle (`d557a8abb538e186`), all 44 tests in `node --test tools/test_arena_presentation.mjs`, and the ten-entry Updates list under all sixteen combinations of account flags. A focused Chromium run of the new browser smoke assertions and keyboard/touch checks passed at 320, 390 and 1440 pixels across both themes. Only synthetic state was used. Full hosted checks, independent review and deployment remain pending. Next verify the exact PR head and both signed release identifiers after integration.
+
 ## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · Guide test correction
 
 [Browser smoke](https://github.com/janisp123/idle_game/actions/runs/51256950671/job/158329714014) compared Runesage with the casual kit. Reproduced on the legacy roster. Compare new Arena guides with the Arena revision and additionally check all five opening names and the duplicate rule. All 31 paths and 18 main guides passed in Chromium at 320, 390 and 1280 pixels without overflow or roster changes. No change to production code.
