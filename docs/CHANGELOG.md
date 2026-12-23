@@ -1,14 +1,16 @@
 # Changelog and task handoffs
 
-## 23 December 2026 · cw · VIGIL-CLAN-INACTIVITY-001 · STARTED
+## 23 December 2026 · cw · VIGIL-CLAN-INACTIVITY-001 · In review
 
-From 2af63f00 on `feat/clan-hourly-eligibility`. The existing command passed its disposable boundary check. The owner separately authorized hourly removal after a successful dry run. Only remove memberships of non-leaders in opted-in clans when both login and recorded activity are older than seven days. Preserve accounts, saves and progress. Next check the dry run, locked revalidation, worker coordination and production readback.
+[Started](https://github.com/janisp123/idle_game/commit/dafbe0c65eb70a7f6c1ee69f6149c651990dce6f) from 2af63f00 on `feat/clan-hourly-eligibility`. [#382](https://github.com/janisp123/idle_game/pull/382) schedules the existing command in the public game workers, adds read-only status, updates the settings description and adds a player note. [Eligibility, operational limits and rollback](mechanics/VIGIL_SHARED_CLANS.md#hourly-inactivity-check). The owner separately approved automatic removal after a successful dry run. The preview freezes membership identities before rechecking eligibility under lock.
 
-## 23 December 2026 · cw · VIGIL-PRESENCE-001 · In review
+Local disposable checks passed 25 with two database-specific skips. All 32 Updates combinations retained ten entries. Next check PostgreSQL and exact CI, reconcile the staged #381 package, then verify the signed release and first successful pass. No migrations, new host jobs, access changes or real player tests.
+
+## 23 December 2026 · cw · VIGIL-PRESENCE-001 · Merged at 2af63f00
 
 [Started](https://github.com/janisp123/idle_game/commit/ea3f24c9a7529a99e066fd34fd6219a1027b6fb1) from 995fbedf on `feat/active-account-count`. [#381](https://github.com/janisp123/idle_game/pull/381) replaces #271. [Online players](mechanics/ONLINE_PLAYERS.md) covers the routes, temporary store, header, Updates and tests. The older browser fixture targeted a retired heading. It now chooses the Arena fighter and explicitly keeps the guest run. The Node frame mock lacked the visibility message. Both fixtures are corrected. Review caught a short second-device refresh losing up to 29 seconds. Each later heartbeat now counts through its own window.
 
-PASS locally with 20 Django and Chromium checks, nine Node save checks, two worker processes and 16 combinations of Updates flags. No player schema change. Next verify the exact head, release checks and signed build pair. Previous [#380](https://github.com/janisp123/idle_game/pull/380) and [#379](https://github.com/janisp123/idle_game/pull/379) releases verified in the [checkpoint](WORK_CHECKPOINT.md).
+PASS locally with 20 Django and Chromium checks, nine Node save checks, two worker processes and 16 combinations of Updates flags. No player schema change. All 60 checks passed. The first delivery was unconfirmed. See the [checkpoint](WORK_CHECKPOINT.md). Previous [#380](https://github.com/janisp123/idle_game/pull/380) and [#379](https://github.com/janisp123/idle_game/pull/379) releases verified in the [checkpoint](WORK_CHECKPOINT.md).
 
 ## 23 December 2026 · codex · VIGIL-BUFF-ICONS-001 · In review
 

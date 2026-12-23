@@ -50,7 +50,7 @@
         <input id="minimum-fighting" name="minimum_fighting" type="number" inputmode="numeric" min="1" max="{{ max_fighting_requirement }}" value="{{ clan.minimum_fighting|default_if_none:'' }}">
         <p>Players below the minimum can still apply for manual review.</p>
         <label><input type="checkbox" name="auto_remove_inactive" value="1"{% if clan.auto_remove_inactive %} checked{% endif %}> Auto-remove members offline longer than 7 days</label>
-        <p>Never removes the leader or deletes any game progress.</p>
+        <p>Checked hourly. A login or a check-in from the open game restarts the seven days. The leader stays. Removed members keep their accounts and progress and can apply again.</p>
         <button type="submit">Save clan settings</button>
       </form>
     </section>

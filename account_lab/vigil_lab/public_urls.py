@@ -27,6 +27,8 @@ urlpatterns = [
 ]
 
 if getattr(settings, "VIGIL_PUBLIC_CLANS", False):
+    from vigil_clans.inactivity import status as inactivity_status
+    urlpatterns.append(path("health/clan-inactivity/", inactivity_status))
     urlpatterns.insert(0, path("clans/", include("vigil_clans.urls")))
 
 if getattr(settings, "VIGIL_PUBLIC_PVP", False):

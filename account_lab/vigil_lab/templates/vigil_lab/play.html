@@ -58,6 +58,10 @@
     <h2 id="updatesTitle">What’s new</h2>
     {# Verified live releases only. Keep the ten most recent, newest first. #}
     <ol>
+      {% if clan_directory %}
+      <li><time datetime="2026-12-23">23 December 2026</time>
+        Clan leaders can turn on hourly checks in Clan settings. Members away for more than seven days leave the clan automatically. Leaders stay, everyone keeps their progress and former members can apply again.</li>
+      {% endif %}
       <li><time datetime="2026-12-23">23 December 2026</time>
         Look below Account to see how many signed-in players were active in the last two minutes. Each player counts once, even across devices.</li>
       <li><time datetime="2026-12-23">23 December 2026</time>
@@ -82,13 +86,15 @@
         Deal damage to the Queen Ant to earn 1 clan XP once a day.{% if barracks_enabled %} Barracks start with 10 member slots and add 5 every 10 XP.{% endif %}
       </li>
       {% endif %}
+      {% if not clan_directory or not clan_wars or not clan_xp_enabled %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         Arena zones now favor different teams. The bridge is longer, the marsh is muddy throughout, and the Gatehouse and forest are tighter. In favored zones, matching fighters deal 15% more damage.</li>
-      {% if not clan_wars or not clan_xp_enabled %}
+      {% endif %}
+      {% if not clan_directory and not clan_wars or not clan_directory and not clan_xp_enabled or not clan_wars and not clan_xp_enabled %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         New personal raids play actions at Arena pace and skip the old waits between rounds.</li>
       {% endif %}
-      {% if not clan_wars and not clan_xp_enabled %}
+      {% if not clan_directory and not clan_wars and not clan_xp_enabled %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         In new Arena fights, Flameweaver can burn groups with Fire Ring, Linebreaker can sweep from farther away, and Bloodsage can help melee allies recover with Blood Pact.</li>
       {% endif %}
