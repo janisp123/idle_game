@@ -1,6 +1,7 @@
 # Current working checkpoint
 
-- **VIGIL-RANKED-001 / VIGIL-CLASS-PATHS-001 / VIGIL-SPECIALTIES-001 · ACTIVATION CANDIDATE.** [#373](https://github.com/janisp123/idle_game/pull/373) supersedes #371. Keep this compatible application and static pair as rollback. [Decisions, checks and class rules](mechanics/RANKED_ARENA.md). The activation receipt must match both new build IDs.
+- **VIGIL-CLAN-WARS-001 · Reader.** On eda6b2a1, preserve a signed clan score in the founding account alongside independent player points. The existing founder cannot leave. Move the protected score if ownership transfer is introduced later. Verify this pair before the new writer. No new switches, role grants or schema.
+- **#372 live.** Ranked Arena, class paths, equipment and skills verified at eda6b2a1 on 22 December. Preserve the previous time and replay rules.
 
 - **VIGIL-COIN-HISTORY · LIVE.** [#369](https://github.com/janisp123/idle_game/pull/369) merged at `4d1cdc8b`. The ! shows the last ten paid equipment upgrades. Both live build identifiers matched the release.
 
