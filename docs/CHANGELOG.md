@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · codex · VIGIL-BUFF-ICONS-001 · STARTED
+
+Owner requested Arena party buff icons and an explanation without numbers. Branch `ui/arena-buff-icons` starts from [#379](https://github.com/janisp123/idle_game/pull/379) on main at `75e922dfff14ad446a14cf6f5f28c8c9a8950e2d`. The current presentation displays the active effects as text for each team. Local baseline bundle and project protocol checks passed. Next map the existing round data to accessible icons and verify both teams, the legend and the empty state. Combat, saved progress, settlement and skill guides stay unchanged.
+
 ## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · Guide test correction
 
 [Browser smoke](https://github.com/janisp123/idle_game/actions/runs/51256950671/job/158329714014) compared Runesage with the casual kit. Reproduced on the legacy roster. Compare new Arena guides with the Arena revision and additionally check all five opening names and the duplicate rule. All 31 paths and 18 main guides passed in Chromium at 320, 390 and 1280 pixels without overflow or roster changes. No change to production code.
