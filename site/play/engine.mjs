@@ -1,5 +1,5 @@
 import {NEW_ARENA_LAYOUT} from "./arena-tactics.mjs";
-import {NEW_ARENA_CLASS_KIT,SPECIALIZATION_KIT_REVISION} from "./class-kits.mjs";
+import {NEW_ARENA_CLASS_KIT} from "./class-kits.mjs";
 import {NEW_TEAM_FOCUS,freezeTeamFocus} from "./team-focus.mjs";
 import {ARENA_TACTICS_VERSION,NEW_TEAM_INSTINCTS,freezeTeamInstincts} from "./arena-tactics.mjs";
 import {tacticSnapshots,awardTacticPractice,activateTactics} from "./manager-tactics.mjs?v=manager-tactics-001";
@@ -525,7 +525,7 @@ function settleGroupArenaBuild(state,elapsedMs,outcomeCaches,online){
   // A focused frame zero is already committed, even after earlier paid bouts.
   // Never reinterpret a displayed old fight as the start of a shorter one.
   // Upgrade only at a live boundary. A reader rollback must retain already-written v2 bouts.
-  const revision=newClassKit===SPECIALIZATION_KIT_REVISION?newClassKit:session.classKitRevision??newClassKit;
+  const revision=(session.classKitRevision??0)>(newClassKit??0)?session.classKitRevision:newClassKit;
   const layout=session.arenaLayoutRevision??newLayout;
   const classChange=revision!==session.classKitRevision;
   const layoutChange=layout!==session.arenaLayoutRevision;

@@ -1,6 +1,9 @@
 # Current working checkpoint
 
-- **VIGIL-CLAN-WARS-001 · Activation.** [Rules, tests and rollback](mechanics/CLAN_WARS.md). #374 merged at 502d3af6. Keep the compatible app and static pair. Require both live identifiers for the new war release. Never challenge a real player for a test.
+- **VIGIL-SUPPORT-001 · Reader** — Owner requested [five distinct party roles and slot comparisons](mechanics/SUPPORTS.md). Verify the [#377 reader](https://github.com/janisp123/idle_game/pull/377) on both production builds before activation. Added by cw.
+- **VIGIL-SMITH-002 · Owner** — Reprice future recruit purchases by gear tier. Preserve paid equipment, receipts, coin balances and clone budgets. Added by cw.
+- **VIGIL-PLAYABLE-2500 · In review.** [#376](https://github.com/janisp123/idle_game/pull/376) on `perf/return-bouts` from e47786b2. [Exact summaries, fallback, benchmark and rollback](mechanics/ARENA_RETURN.md). Local functional checks passed. Hosted timings of 5,318 / 6,314 / 5,304 ms missed the budget. Require the hosted signed-in test, all release checks and both live identifiers.
+- **VIGIL-CLAN-WARS-001 · LIVE.** [#375](https://github.com/janisp123/idle_game/pull/375) verified on 23 December at e47786b2. Keep the matching app and assets together. [Rules and tests](mechanics/CLAN_WARS.md). Never challenge a real player for a test.
 
 - **VIGIL-CLAN-WARS-001 · Reader.** On eda6b2a1, preserve a signed clan score in the founding account alongside independent player points. The existing founder cannot leave. Move the protected score if ownership transfer is introduced later. Verify this pair before the new writer. No new switches, role grants or schema.
 - **#372 live.** Ranked Arena, class paths, equipment and skills verified at eda6b2a1 on 22 December. Preserve the previous time and replay rules.

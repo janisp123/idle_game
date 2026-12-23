@@ -1,8 +1,9 @@
+import {prepareSupport} from "./support-auras.mjs";
 import {prepareSpecialties} from "./specialty-skills.mjs";
 // Team geometry and decisions; all damage and durability use physical-actions.
 import { PHYSICAL_RULES,WEAPONS,TACTICS,seededRandom,fighter,wound,vitals,mobility,resolveStrike } from "./physical-actions.mjs?v=kits-001";
 import {COUNTERS,GROUP_COMBAT_RULES_VERSION,SUPPORTED_GROUP_COMBAT_RULES,tacticalActor,intactTank,tankPriorityActor,tankFirstTargets,geometryActor,engagementGeometry,RANGED_GEOMETRY_RULES_VERSION,terrainTileBlocked,terrainApproachFactor,ELIMINATION_RULES_VERSION,ELIMINATION_MAX_ROUNDS} from "./group-counter-rules.mjs";
-import {kitActor,pilotKit,mainClassSkill,supportedClassKit,SPECIALIZATION_KIT_REVISION} from "./class-kits.mjs";
+import {kitActor,pilotKit,mainClassSkill,supportedClassKit,hasSpecializations,SUPPORT_KIT_REVISION} from "./class-kits.mjs";
 import {prepareKitActor,expireKitEffects,markKitMovement,kitApproach,kitTargetDisrupted,rooted,silenced,incapacitated,partySupportReadout} from "./class-effects.mjs";
 import {openPartySupport,tryGroupMend,tryKitAction} from "./class-ability-policy.mjs";
 import { coordinationChance } from "./teamwork.mjs?v=team-002";
@@ -335,7 +336,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   if(actors.some(a=>a.classKitRevision!==undefined))throw new RangeError("Invalid fighter class kit override");
   if(levels.classKitRevision!==undefined){
     if(!supportedClassKit(levels.classKitRevision)||rules!==10||raid||levels.clanEncounter||levels.towerFactor!==undefined||
-      levels.classKitRevision===SPECIALIZATION_KIT_REVISION&&levels.arenaLayoutRevision!==1||
+      hasSpecializations(levels.classKitRevision)&&levels.arenaLayoutRevision!==1||
       !teamInstincts||levels.teamFocus!==TEAM_FOCUS_VERSION||levels.arenaTactics!==ARENA_TACTICS_VERSION||levels.classInstincts!==true)
       throw new RangeError("Invalid frozen Arena class kit");
     for(const actor of actors)actor.classKitRevision=levels.classKitRevision;
@@ -378,7 +379,7 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
   if(levels.rankedCarryHP!==undefined){
     const carry=levels.rankedCarryHP;
     if(rules!==ELIMINATION_RULES_VERSION||levels.settlementOnly!==true||
-      levels.classKitRevision!==SPECIALIZATION_KIT_REVISION||raid||bonus||encounter||
+      !hasSpecializations(levels.classKitRevision)||raid||bonus||encounter||
       levels.towerFactor!==undefined||levels.playerClanBonus||levels.enemyClanBonus||
       !carry||!["player","enemy"].includes(carry.side))throw new RangeError("Invalid clan relay");
     const team=actors.filter(a=>a.side===carry.side),hp=carry.hp;
@@ -459,7 +460,8 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
       vitals:Object.fromEntries(actors.map(c=>[c.id,{...vitals(c),x:c.x,y:c.y,...([7,8,9,10].includes(c.groupCombatRules)?{control:{...c.controlEffects}}:{})}]))});
   };
   const has=side=>actors.some(a=>a.side===side&&alive(a));
-  if(levels.classKitRevision===SPECIALIZATION_KIT_REVISION)prepareSpecialties(actors);
+  if(hasSpecializations(levels.classKitRevision))prepareSpecialties(actors);
+  if(levels.classKitRevision===SUPPORT_KIT_REVISION)prepareSupport(actors);
   record(null,null,"engage");
   if(teamInstincts)for(const a of actors.filter(alive))openPartySupport(a,actors,record);
   const buffTimeline=levels.includePartyBuffTimeline&&(levels.partyWideBuffs===true||teamInstincts)?[partySupportReadout(actors)]:null;

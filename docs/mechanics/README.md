@@ -4,6 +4,8 @@ The public [landing page](../../site/index.html) links to [Play Now](../../site/
 
 ## Current implementation
 
+[Support choices, healing and the seventh party slot](SUPPORTS.md)
+
 [Clan Wars, challenge roles and remaining HP](CLAN_WARS.md)
 
 [Ranked challenges, Arena points and shared equipment](RANKED_ARENA.md)

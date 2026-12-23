@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · Reader
+
+[Reader #377](https://github.com/janisp123/idle_game/pull/377) adds [20,736 mirrored comparisons and five openings](mechanics/SUPPORTS.md). Preserve earlier replays and new fence 15 on rollback. Keep the writer on revision 2 until #377 passes review, checks and live verification. Local combat, carry, bundle and 310 mobile class previews passed.
+
 ## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · STARTED
 
 Owner requested a measured comparison of the five support classes against an extra damage dealer, healer or tank, with distinct party abilities. Start on `balance/support-reader` from e47786b2901c0ad73ba559d34c48b44738dff579. #375 is live. Keep the separate loading work in #376 intact. First compare the same six fighters with one slot changed, mirrored starts, eight arenas and fixed opponents. Protect existing battles and saves with a compatible reader before activation. No changes to scores, progression or encounter clocks.

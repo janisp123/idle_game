@@ -1,3 +1,5 @@
+import {SUPPORT_KIT_REVISION} from "./class-kits.mjs";
+import {SUPPORTS} from "./support-auras.mjs";
 // Tactical intentions, not guaranteed results. Equipment and cooldowns come from registry.
 import {GROUP_CLASSES,GROUP_CLASS_IDS,RACE_LABELS} from "./battle-group-classes.mjs?v=group-001";
 import {GROUP_MEND_FRACTION,GROUP_MEND_COOLDOWN} from "./arena-tactics.mjs";
@@ -325,6 +327,24 @@ const instinctText=Object.freeze({
  support:"Buffs the whole party at the start, then attacks from the right range for its weapon.",
  summoner:"Uses its weapon at the right range and supports the team with its class abilities."
 });
+const openings={
+ war_dancer:["War Dance","Speeds up heavy attacks and strengthens party strikes.","Slow weapons and physical attackers.","Fast attacks already recover quickly."],
+ wardchanter:["Sheltering Song","Protects every ally against incoming strikes.","Surviving enemy burst damage.","Adds no healing and little personal damage."],
+ runesage:["Renewal","Makes every heal stronger while boosting party attacks.","Parties with a healer or life drain.","Cannot restore health on its own."],
+ hexchief:["Withering Seal","Cuts healing on enemies at half health or below.","Finishing wounded targets through enemy heals.","Healing reduction does little against pure damage teams."],
+ warcaller:["Life Chant","Allies recover health by dealing damage.","Sustained pressure with many clean hits.","Cannot heal idle allies or prevent sudden knockouts."]
+};
+function openingGuide(id){
+ const role=SUPPORTS[id],pct=n=>Math.round(n*100)+"%";
+ const [name,summary,strong,weak]=openings[id];
+ const effect=role.mode==="guard"?"Allies take "+pct(role.amount)+" less strike damage.":
+  "Party strike damage +"+pct(role.amount)+". "+(
+   role.healing?"Allies receive "+pct(role.healing)+" more healing.":
+   role.cut?"Enemies at half HP or less receive "+pct(role.cut)+" less healing.":
+   role.drain?"Clean hits restore "+pct(role.drain)+" of damage dealt to the attacker, up to 3% of max HP per hit.":
+   "Attacks with 3+ base recovery take one fewer round to recover.");
+ return {name,summary,strong,weak,effect};
+}
 export function classTacticalInfo(id,rules=3,instincts=false,revision){
  const c=GROUP_CLASSES[id],info=CLASS_TACTICAL_INFO[id],
   kit=supportedClassKit(revision)?pilotKit({classId:id,classKitRevision:revision,groupCombatRules:10}):([7,8].includes(rules)?CONTROL_CLASS_KITS:CLASS_KITS)[id];
@@ -333,6 +353,14 @@ export function classTacticalInfo(id,rules=3,instincts=false,revision){
  const summary=instincts&&id==="warcaller"?"Casts a party damage chant at the start, then attacks from range.":info.summary;
  const weak=instincts&&id==="wardchanter"?"Focused attacks; needs allied damage.":info.weak;
  const passive=instincts&&id==="warcaller"?"Party-wide opening chant; reduced personal damage.":instincts&&id==="ironfist"?"Totem improves pursuit when closing on a target.":passives[id];
+ if(instincts&&revision===SUPPORT_KIT_REVISION&&Object.hasOwn(SUPPORTS,id)){
+  const guide=openingGuide(id);
+  for(const a of abilities)if(a.opening)Object.assign(a,{name:guide.name,effect:guide.effect});
+  return {...info,summary:guide.summary,strong:guide.strong,weak:guide.weak,opening:guide,
+   instinct:"At the start of each fight the strongest living copy grants this effect for the whole fight. Duplicates do not stack.",
+   name:c.name,race:RACE_LABELS[c.race],role:c.role,weapon:c.weaponLabel,armour:c.armour,
+   passive:{name:kit.passive,effect:id==="hexchief"?guide.effect:guide.summary},abilities};
+ }
  return {...info,summary,weak,...(instincts?{instinct:instinctText[c.role]}:{}),name:c.name,race:RACE_LABELS[c.race],role:c.role,weapon:c.weaponLabel,armour:c.armour,passive:{name:kit.passive,effect:passive},abilities};
 }
 for(const id of GROUP_CLASS_IDS){classTacticalInfo(id);classTacticalInfo(id,7);classTacticalInfo(id,8);}

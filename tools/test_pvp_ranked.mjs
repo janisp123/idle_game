@@ -1,3 +1,4 @@
+import {NEW_ARENA_CLASS_KIT} from "../site/play/class-kits.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
@@ -43,7 +44,7 @@ else {
     return JSON.parse(result.stdout);
   }
 
-  function arenaFight(first,second,seed,revision=2) {
+  function arenaFight(first,second,seed,revision=NEW_ARENA_CLASS_KIT) {
     const a=freezeCasualRoster(first), b=freezeCasualRoster(second);
     const arena=choosePreferredGroupArena(a.favorites,seededCombatRandom((seed^0x749ae237)>>>0),b.favorites);
     return resolveTeamBattle(a.fighters,b.fighters,seed,arena,{

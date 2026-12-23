@@ -7,7 +7,10 @@ export const BASE_CLASS_KIT_REVISION=1;
 export const BASE_CLASS_KIT_FENCE=12;
 export const SPECIALIZATION_KIT_REVISION=2;
 export const SPECIALIZATION_KIT_FENCE=14;
-export const supportedClassKit=revision=>revision===BASE_CLASS_KIT_REVISION||revision===SPECIALIZATION_KIT_REVISION;
+export const SUPPORT_KIT_REVISION=3;
+export const SUPPORT_KIT_FENCE=15;
+export const hasSpecializations=revision=>revision===SPECIALIZATION_KIT_REVISION||revision===SUPPORT_KIT_REVISION;
+export const supportedClassKit=revision=>revision===BASE_CLASS_KIT_REVISION||hasSpecializations(revision);
 // Keep casual PvP on its existing protocol. Enable the Arena writer only after the reader is live.
 export const NEW_BASE_CLASS_KIT=BASE_CLASS_KIT_REVISION;
 export const NEW_ARENA_CLASS_KIT=SPECIALIZATION_KIT_REVISION;

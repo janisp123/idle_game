@@ -1,3 +1,4 @@
+import {healingAura,supportReadout} from "./support-auras.mjs";
 // Pure bounded class effect state; all values belong to a single bout.
 import {kitActor,mainClassSkill,kitStrength,KIT_BALANCE as B} from "./class-kits.mjs";
 export function prepareKitActor(a){
@@ -18,6 +19,7 @@ export function partySupportReadout(actors,side="player"){
  const values={attack:0,ward:0,tempo:0,spellTempo:0};
  for(const a of actors){
   if(a.side!==side||a.hp<=0||!a.partySupport?.size)continue;
+  if(a.classKitRevision===3&&values.drain===undefined)Object.assign(values,supportReadout(a));
   const effects=[...a.partySupport.values()];
   if(effects.some(x=>x.mode!=="guard"))values.attack=Math.max(values.attack,Math.round(partyBuffPower(a)*100));
   if(effects.some(x=>x.mode==="guard"))values.ward=Math.max(values.ward,Math.round(partyGuardPower(a)*100));
@@ -106,7 +108,7 @@ export function kitStrikeModifiers(a,b,attack,distance){
  export const rooted=a=>controlActive(a,"root");
  export const silenced=a=>controlActive(a,"silence");
  export const incapacitated=a=>["stun","paralysis","sleep"].find(k=>controlActive(a,k));
- export const healingFactor=a=>controlActive(a,"antiheal")?1-CONTROL_BALANCE.antihealFraction*(a.controlStrength?.antiheal??1):1;
+ export const healingFactor=a=>healingAura(a)*(controlActive(a,"antiheal")?1-CONTROL_BALANCE.antihealFraction*(a.controlStrength?.antiheal??1):1);
  const hardOrMove=new Set(["root","stun","paralysis","sleep"]);
  export const controlEligible=(a,key,round)=>[7,8,9,10].includes(a.groupCombatRules)&&a.hp>0&&!controlActive(a,key)&&(!hardOrMove.has(key)||kitControlAllowed(a,round))&&(key!=="silence"||round>=(a.silenceImmuneUntil??0));
  export function applyControl(a,key,round,source){
