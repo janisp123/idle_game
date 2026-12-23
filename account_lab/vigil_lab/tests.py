@@ -332,3 +332,82 @@ class AccountHeaderTests(TestCase):
         self.assertContains(page, 'id="lockedPlayerName"')
         self.assertNotContains(page, 'id="playerNameForm"')
         self.assertContains(page, "IronWarden")
+
+
+class PresenceTests(TestCase):
+    def setUp(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.directory = Path(tmp.name) / "activity"
+        location = patch("vigil_lab.presence.DIRECTORY", self.directory)
+        location.start()
+        self.addCleanup(location.stop)
+        self.now = 1800000000
+        clock = patch("vigil_lab.presence.now_seconds", side_effect=lambda: self.now)
+        clock.start()
+        self.addCleanup(clock.stop)
+        self.a = account("active-a@example.test")
+        self.b = account("active-b@example.test")
+
+    def test_guest_reads_only_and_verified_beacons_are_csrf_protected(self):
+        guest = Client()
+        response = guest.get("/api/presence/")
+        self.assertEqual(response.json(), {"online": 0})
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertFalse(self.directory.exists())
+        self.assertEqual(guest.post("/api/presence/").status_code, 401)
+        self.assertEqual(guest.put("/api/presence/").status_code, 405)
+        blocked = Client(enforce_csrf_checks=True)
+        blocked.force_login(self.a)
+        self.assertEqual(blocked.post("/api/presence/").status_code, 403)
+        guest.force_login(self.b)
+        self.b.emailaddress_set.update(verified=False)
+        self.assertEqual(guest.post("/api/presence/").status_code, 401)
+        self.assertFalse(self.directory.exists())
+
+    def test_count_is_shared_deduplicated_expires_and_does_not_change_saves(self):
+        from .models import PlayerSave
+        first, second, other, guest = Client(), Client(), Client(), Client()
+        first.force_login(self.a)
+        second.force_login(self.a)
+        other.force_login(self.b)
+        save(first, first.get("/api/save/").json())
+        before = list(PlayerSave.objects.values())
+        for client, number in ((first, 1), (second, 1), (other, 2)):
+            response = client.post("/api/presence/")
+            self.assertEqual(response.json(), {"online": number})
+            self.assertIn("no-store", response.headers["Cache-Control"])
+        self.now += 25
+        self.assertEqual(second.post("/api/presence/").json(), {"online": 2})
+        self.now += 94
+        self.assertEqual(guest.get("/api/presence/").json(), {"online": 2})
+        self.now += 1
+        self.assertEqual(guest.get("/api/presence/").json(), {"online": 1})
+        self.now += 24
+        self.assertEqual(guest.get("/api/presence/").json(), {"online": 1})
+        self.now += 1
+        self.assertEqual(guest.get("/api/presence/").json(), {"online": 0})
+        self.assertEqual(first.post("/api/presence/").json(), {"online": 1})
+        self.assertEqual(list(PlayerSave.objects.values()), before)
+
+    def test_unavailable_count_does_not_block_an_account(self):
+        self.directory.touch()
+        self.client.force_login(self.a)
+        self.assertEqual(self.client.post("/api/presence/").status_code, 503)
+        self.assertEqual(self.client.get("/api/save/").json()["revision"], 0)
+
+    @override_settings(ROOT_URLCONF="vigil_lab.public_urls")
+    def test_public_shell_uses_guest_read_and_verified_write_after_name_claim(self):
+        from .models import PublicPlayerName
+        guest = self.client.get("/")
+        self.assertContains(guest, 'id="onlineCount"')
+        self.assertNotContains(guest, 'data-presence-signed-in')
+        self.client.force_login(self.a)
+        PublicPlayerName.objects.create(account=self.a, display_name="Aster", canonical_name="aster")
+        page = self.client.get("/account-lab/")
+        self.assertContains(page, 'data-presence-signed-in')
+        self.assertContains(page, 'id="logout"')
+        self.assertNotContains(page, 'id="playerNameForm"')
+        self.assertEqual(self.client.post("/api/presence/").json(), {"online": 1})

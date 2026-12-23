@@ -8,6 +8,7 @@ from django.urls import path, re_path
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from .presence import presence, presence_client
 from . import views
 
 
@@ -64,6 +65,8 @@ urlpatterns = [
     path("account-lab/", views.play, name="account_play"),
     path("account-lab/client.mjs", views.lab_client),
     path("api/save/", views.save),
+    path("api/presence/", presence),
+    path("account-lab/presence.mjs", presence_client),
     path("health/", health),
     path("health/build/", build_identity),
     re_path(r"^lab-game/(?P<path>.+)$", views.game_file),

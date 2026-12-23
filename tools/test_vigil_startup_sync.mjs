@@ -16,13 +16,17 @@ async function setup({refuseWrites=false,device=new Map(),remote,context="ctx",h
  };
  const game=el("#game"),form=el("#logout");
  const area=map=>({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
- game.contentWindow={};game.contentDocument={querySelector:()=>ready?{}:null};
+ game.contentWindow={postMessage(data,target){
+  assert.equal(target,origin);
+  assert.equal(data,"vigil:account-game-visible");
+ }};
+ game.contentDocument={querySelector:()=>ready?{}:null};
  form.elements={csrfmiddlewaretoken:{value:"local-csrf"}};
  form.submit=()=>events.push("logout");
  const window={location:{origin},confirm:()=>false,addEventListener:(type,fn)=>listeners.set("window:"+type,fn)};
  const initial={settledAtMs:1000,coins:0}, settled={settledAtMs:2000,coins:42};
  vm.runInNewContext(source,{
-  window,location:window.location,document:{querySelector:id=>["[data-clan-presence]","#playerNameForm","#guestSaveChoice"].includes(id)?null:el(id),getElementById:()=>null}, GUEST_SAVE_KEY:"guest",MANAGER_SAVE_KEY:"manager",
+  window,location:window.location,document:{querySelector:id=>["[data-clan-presence]","#playerNameForm","#guestSaveChoice","#accountClanWars","#accountCasualPvp"].includes(id)?null:el(id),getElementById:()=>null}, GUEST_SAVE_KEY:"guest",MANAGER_SAVE_KEY:"manager",
   sessionStorage:area(storage),localStorage:area(device),Date,TextEncoder,
   setTimeout:()=>({}),clearTimeout:()=>{},setInterval:()=>({}),clearInterval:()=>{},
   fetch:async(_url,options)=>{

@@ -6,55 +6,60 @@
   <meta name="theme-color" content="#101b28">
   <title>The Long Vigil — Play</title>
   <link rel="icon" href="/lab-game/vigil-crest.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/lab-game/account-shell.css?v=lantern-001">
+  <link rel="stylesheet" href="/lab-game/account-shell.css?v=presence-001">
 </head>
 <body class="vigil-shell">
   <header class="vigil-bar">
     <h1 class="vigil-brand"><img src="/lab-game/vigil-crest.svg" alt="" width="24" height="24">The Long Vigil</h1>
     {% include "vigil_lab/game_discord_link.html" with show_updates=True %}
-    <details class="vigil-account" id="accountPanel">
-      <summary><span id="accountName">{{ public_player_name|default:request.user.first_name|default:"My account" }}</span></summary>
-      <div class="vigil-panel">
-        {% if not public_signup %}<p>Private test. Do not enter real credentials.</p>{% endif %}
-        <p><strong>Sign-in email</strong><br><span id="accountEmail">{{ request.user.email }}</span><br>Only visible to you.</p>
-        {% if public_player_name %}
-        <p><strong>Public player name</strong><br><span id="lockedPlayerName">{{ public_player_name }}</span><br>Shown in clan rosters, the Fighting leaderboard and Arena rankings.</p>
-        {% else %}
-        <form id="playerNameForm" method="post">
-          {% csrf_token %}
-          <input type="hidden" name="profile_context" value="{{ profile_context }}">
-          <label for="playerName">Public player name</label>
-          <p>Set it once. It’s shown in clan rosters, the Fighting leaderboard and Arena rankings, not used to sign in.</p>
-          <div class="vigil-name-editor">
-            <input id="playerName" name="player_name" minlength="3" maxlength="24" pattern="[A-Za-z0-9]{3,24}" required autocomplete="nickname" value="{{ public_name_suggestion }}">
-            <button type="submit">Set name</button>
-          </div>
-          <p id="playerNameStatus" role="status"></p>
-        </form>
-        {% endif %}
-        {% url 'vigil_clans:directory' as clan_directory %}
-        {% url 'vigil_clans:presence' as clan_presence %}
-        {% if clan_directory %}<p><a href="{{ clan_directory }}" data-clan-presence="{{ clan_presence }}">Clans</a></p>{% endif %}
-        {% url 'fighting_leaderboard' as fighting_board %}
-        {% if fighting_board %}<p><a href="{{ fighting_board }}">Fighting leaderboard</a></p>{% endif %}
-        {% url 'vigil_clan_wars' as clan_wars %}
-        {% if clan_wars %}<p><a id="accountClanWars" href="{{ clan_wars }}" target="_blank" rel="noopener">Clan Wars · View rankings and challenges (opens in a new tab)</a></p>{% endif %}
-        {% url 'vigil_casual_pvp' as casual_pvp %}
-        {% if casual_pvp %}<p><a id="accountCasualPvp" href="{{ casual_pvp }}" target="_blank" rel="noopener">Ranked Arena · Attack a saved team (opens in a new tab)</a></p>{% endif %}
-        <p id="accountStatus" role="status">Loading account save…</p>
-        <div class="vigil-row">
-          <button id="saveAccount" type="button" disabled>Sync save</button>
-          <form id="logout" method="post" action="{% url 'account_logout' %}">{% csrf_token %}
-            <button type="submit">Log out</button>
+    <div class="vigil-account-area">
+      <details class="vigil-account" id="accountPanel">
+        <summary><span id="accountName">{{ public_player_name|default:request.user.first_name|default:"My account" }}</span></summary>
+        <div class="vigil-panel">
+          {% if not public_signup %}<p>Private test. Do not enter real credentials.</p>{% endif %}
+          <p><strong>Sign-in email</strong><br><span id="accountEmail">{{ request.user.email }}</span><br>Only visible to you.</p>
+          {% if public_player_name %}
+          <p><strong>Public player name</strong><br><span id="lockedPlayerName">{{ public_player_name }}</span><br>Shown in clan rosters, the Fighting leaderboard and Arena rankings.</p>
+          {% else %}
+          <form id="playerNameForm" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="profile_context" value="{{ profile_context }}">
+            <label for="playerName">Public player name</label>
+            <p>Set it once. It’s shown in clan rosters, the Fighting leaderboard and Arena rankings, not used to sign in.</p>
+            <div class="vigil-name-editor">
+              <input id="playerName" name="player_name" minlength="3" maxlength="24" pattern="[A-Za-z0-9]{3,24}" required autocomplete="nickname" value="{{ public_name_suggestion }}">
+              <button type="submit">Set name</button>
+            </div>
+            <p id="playerNameStatus" role="status"></p>
           </form>
+          {% endif %}
+          {% url 'vigil_clans:directory' as clan_directory %}
+          {% url 'vigil_clans:presence' as clan_presence %}
+          {% if clan_directory %}<p><a href="{{ clan_directory }}" data-clan-presence="{{ clan_presence }}">Clans</a></p>{% endif %}
+          {% url 'fighting_leaderboard' as fighting_board %}
+          {% if fighting_board %}<p><a href="{{ fighting_board }}">Fighting leaderboard</a></p>{% endif %}
+          {% url 'vigil_clan_wars' as clan_wars %}
+          {% if clan_wars %}<p><a id="accountClanWars" href="{{ clan_wars }}" target="_blank" rel="noopener">Clan Wars · View rankings and challenges (opens in a new tab)</a></p>{% endif %}
+          {% url 'vigil_casual_pvp' as casual_pvp %}
+          {% if casual_pvp %}<p><a id="accountCasualPvp" href="{{ casual_pvp }}" target="_blank" rel="noopener">Ranked Arena · Attack a saved team (opens in a new tab)</a></p>{% endif %}
+          <p id="accountStatus" role="status">Loading account save…</p>
+          <div class="vigil-row">
+            <button id="saveAccount" type="button" disabled>Sync save</button>
+            <form id="logout" method="post" action="{% url 'account_logout' %}">{% csrf_token %}
+              <button type="submit">Log out</button>
+            </form>
+          </div>
         </div>
-      </div>
-    </details>
+      </details>
+      <span id="onlineCount" data-presence-signed-in title="Signed-in players active in the last two minutes">Online · …</span>
+    </div>
   </header>
   <dialog id="gameUpdates" class="vigil-rules" aria-labelledby="updatesTitle">
     <h2 id="updatesTitle">What’s new</h2>
     {# Verified live releases only. Keep the ten most recent, newest first. #}
     <ol>
+      <li><time datetime="2026-12-23">23 December 2026</time>
+        Look below Account to see how many signed-in players were active in the last two minutes. Each player counts once, even across devices.</li>
       <li><time datetime="2026-12-23">23 December 2026</time>
         Icons under each Arena team show its active buffs. Tap the info button between the team names to see what each icon means.</li>
       <li><time datetime="2026-12-23">23 December 2026</time>
@@ -79,15 +84,13 @@
       {% endif %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         Arena zones now favor different teams. The bridge is longer, the marsh is muddy throughout, and the Gatehouse and forest are tighter. In favored zones, matching fighters deal 15% more damage.</li>
-      <li><time datetime="2026-12-21">21 December 2026</time>
-        New personal raids play actions at Arena pace and skip the old waits between rounds.</li>
       {% if not clan_wars or not clan_xp_enabled %}
       <li><time datetime="2026-12-21">21 December 2026</time>
-        In new Arena fights, Flameweaver can burn groups with Fire Ring, Linebreaker can sweep from farther away, and Bloodsage can help melee allies recover with Blood Pact.</li>
+        New personal raids play actions at Arena pace and skip the old waits between rounds.</li>
       {% endif %}
       {% if not clan_wars and not clan_xp_enabled %}
       <li><time datetime="2026-12-21">21 December 2026</time>
-        In personal raids and World Boss fights, teammates move together and attacks and heals appear in groups like Arena, with at least 0.75 seconds between each fighter’s steps.</li>
+        In new Arena fights, Flameweaver can burn groups with Fire Ring, Linebreaker can sweep from farther away, and Bloodsage can help melee allies recover with Blood Pact.</li>
       {% endif %}
     </ol>
     <form method="dialog"><button autofocus>Close</button></form>
@@ -143,5 +146,6 @@
   </section>
   <iframe id="game" title="The Long Vigil game" hidden inert></iframe>
   <script type="module" src="/account-lab/client.mjs?v=casual-entry-001"></script>
+  <script type="module" async src="/account-lab/presence.mjs"></script>
 </body>
 </html>

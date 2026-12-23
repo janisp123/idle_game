@@ -1,5 +1,11 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · cw · VIGIL-PRESENCE-001 · In review
+
+[Started](https://github.com/janisp123/idle_game/commit/ea3f24c9a7529a99e066fd34fd6219a1027b6fb1) from 995fbedf on `feat/active-account-count`. [#381](https://github.com/janisp123/idle_game/pull/381) replaces #271. [Online players](mechanics/ONLINE_PLAYERS.md) covers the routes, temporary store, header, Updates and tests. The older browser fixture targeted a retired heading. It now chooses the Arena fighter and explicitly keeps the guest run. The Node frame mock lacked the visibility message. Both fixtures are corrected. Review caught a short second-device refresh losing up to 29 seconds. Each later heartbeat now counts through its own window.
+
+PASS locally with 20 Django and Chromium checks, nine Node save checks, two worker processes and 16 combinations of Updates flags. No player schema change. Next verify the exact head, release checks and signed build pair. Previous [#380](https://github.com/janisp123/idle_game/pull/380) and [#379](https://github.com/janisp123/idle_game/pull/379) releases verified in the [checkpoint](WORK_CHECKPOINT.md).
+
 ## 23 December 2026 · codex · VIGIL-BUFF-ICONS-001 · In review
 
 [#380](https://github.com/janisp123/idle_game/pull/380) on `ui/arena-buff-icons` follows the [start record](https://github.com/janisp123/idle_game/commit/edec6cdb39fbdb0d3bf623e1ccda4a275d391fa6) from main `75e922dfff14ad446a14cf6f5f28c8c9a8950e2d`. Each Arena team shows its [active effects](mechanics/SUPPORTS.md#reading-the-arena-icons) with original symbols. The info button opens the same symbols with short explanations. The account Updates list includes the change. Class guides, combat, settlement, offline progression and saves stay unchanged.
