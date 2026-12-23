@@ -109,7 +109,10 @@ peak=$(pvp_compose exec -T app cat /sys/fs/cgroup/memory.peak)
 [[ "$(pvp_compose ps -q app)" == "$measured_container" && "$(identity "$measured_container")" == "$start" ]]
 pvp_compose exec -T app python -m django shell -c '
 from vigil_lab.pvp.models import Match, Ticket
-match = Match.objects.get()
+assert Match.objects.count() == 2
+war = Match.objects.get(result__state="war")
+assert war.result["battle"]["legs"] and war.first_roster is None and war.second_roster is None
+match = Match.objects.get(result__state="ranked")
 assert match.result["state"] == "ranked" and match.result["battle"]["replay"]
 assert match.first_roster is None and match.second_roster is None
 assert not Ticket.objects.exists()

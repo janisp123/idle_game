@@ -19,14 +19,17 @@ RESULT_TIMEOUT = timedelta(seconds=20)
 ELIMINATION_MAX_ROUNDS = 1024  # Rules 10, site/play/group-counter-rules.mjs
 MAX_INPUT = 512 * 1024
 MAX_OUTPUT = 256 * 1024
+WAR_INPUT = 8 * 1024 * 1024
+WAR_OUTPUT = 512 * 1024
 
 
 class BattleUnavailable(ValueError):
     pass
 
 
-def _bounded_exchange(argv, body, *, cwd, env, timeout=8, pass_fds=()):
-    if os.name != "posix" or len(body) > MAX_INPUT:
+def _bounded_exchange(argv, body, *, cwd, env, timeout=8, pass_fds=(), war=False):
+    max_input, max_output = (WAR_INPUT, WAR_OUTPUT) if war else (MAX_INPUT, MAX_OUTPUT)
+    if os.name != "posix" or len(body) > max_input:
         raise BattleUnavailable("Synthetic battle input or runtime unavailable")
     deadline = monotonic() + timeout
     output = bytearray()
@@ -64,7 +67,7 @@ def _bounded_exchange(argv, body, *, cwd, env, timeout=8, pass_fds=()):
                             key.fileobj.close()
                     else:
                         try:
-                            chunk = os.read(key.fd, min(65536, MAX_OUTPUT + 1 - len(output)))
+                            chunk = os.read(key.fd, min(65536, max_output + 1 - len(output)))
                         except BlockingIOError:
                             continue
                         if not chunk:
@@ -72,7 +75,7 @@ def _bounded_exchange(argv, body, *, cwd, env, timeout=8, pass_fds=()):
                             key.fileobj.close()
                         else:
                             output.extend(chunk)
-                            if len(output) > MAX_OUTPUT:
+                            if len(output) > max_output:
                                 raise BattleUnavailable("Synthetic battle output too large")
             try:
                 code = child.wait(timeout=remaining())
@@ -98,7 +101,7 @@ def invoke(operation, **fields):
     live = getattr(settings, "VIGIL_PUBLIC_PVP", False)
     if live:
         node = getattr(settings, "VIGIL_PVP_NODE", None)
-        if node != "/opt/vigil-pvp/bin/node" or operation not in {"freeze", "resolve", "ranked"}:
+        if node != "/opt/vigil-pvp/bin/node" or operation not in {"freeze", "resolve", "ranked", "war"}:
             raise BattleUnavailable("Casual battle runner unavailable")
     else:
         node = shutil.which("node")
@@ -108,8 +111,8 @@ def invoke(operation, **fields):
         body = json.dumps({"operation": operation, **fields}, allow_nan=False, separators=(",", ":"), ensure_ascii=False).encode()
         output = _bounded_exchange(
             [node, "--max-old-space-size=96", str(ROOT / "tools" / "pvp-lab-runner.mjs")],
-            body, cwd=ROOT, env={"PATH": str(Path(node).parent)},
-            pass_fds=child_fds() if operation in {"freeze", "resolve", "ranked"} else (),
+            body, cwd=ROOT, env={"PATH": str(Path(node).parent)}, war=operation == "war",
+            pass_fds=child_fds() if operation in {"freeze", "resolve", "ranked", "war"} else (),
         )
         return json.loads(output)
     except BattleUnavailable:

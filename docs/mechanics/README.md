@@ -4,6 +4,8 @@ The public [landing page](../../site/index.html) links to [Play Now](../../site/
 
 ## Current implementation
 
+[Clan Wars, challenge roles and remaining HP](CLAN_WARS.md)
+
 [Ranked challenges, Arena points and shared equipment](RANKED_ARENA.md)
 
 | System | Primary source | Evidence |

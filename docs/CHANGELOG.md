@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · Work (cw) · VIGIL-CLAN-WARS-001 · Activation
+
+Add [Clan Wars](mechanics/CLAN_WARS.md) on the compatible #374 base. Founders and officers challenge saved clans from the rankings. Every winner keeps their fighters' exact remaining HP. Knocked-out fighters stay down. Score once per war with separate clan points. Local bundle, 15 Node and 24 Django and browser checks passed. The tightened roster and carry checks passed all eight related server and mobile cases. Verify the signed #374 rollback pair, protected CI and final build identifiers before declaring completion.
+
 ## 23 December 2026 · Work (cw) · VIGIL-CLAN-WARS-001 · Save compatibility
 
 Idle [#372](https://github.com/janisp123/idle_game/pull/372) verified live at eda6b2a1 with all 32 jobs passing. Owner requested leader and officer challenges against other clans. One member fights another, the winner keeps remaining health, and the next member replaces the eliminated opponent. Use previous ranked settlement and carry logic from the isolated #328 example. Keep the two ladders separate. This first step protects private clan scores on replacement sync without enabling challenges, database changes or player rewards.

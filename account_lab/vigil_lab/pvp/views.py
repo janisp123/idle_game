@@ -62,7 +62,7 @@ def match(request, match_id):
     if not verified(request):
         return JsonResponse({"error": "verified_sign_in_required"}, status=401)
     own = queue.own_match(request.user, match_id)
-    if own is None or (own.result or {}).get("state") == "ranked":
+    if own is None or (own.result or {}).get("state") in {"ranked", "war"}:
         return JsonResponse({"error": "match_not_found"}, status=404)
     return JsonResponse({**battle.participant_result(own, request.user.pk), "match": str(match_id)})
 
@@ -73,7 +73,7 @@ def acknowledge(request, match_id):
     if not verified(request):
         return JsonResponse({"error": "verified_sign_in_required"}, status=401)
     own = queue.own_match(request.user, match_id)
-    if own is None or (own.result or {}).get("state") == "ranked":
+    if own is None or (own.result or {}).get("state") in {"ranked", "war"}:
         return JsonResponse({"error": "match_not_found"}, status=404)
     battle.expire_stale_claim(match_id)
     if not queue.acknowledge(request.user, match_id):

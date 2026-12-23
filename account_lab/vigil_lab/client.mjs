@@ -207,6 +207,20 @@ window.addEventListener("message", event => {
            && event.data === "vigil:account-game-load-failed") showStartupFailure();
 });
 game.addEventListener("load", syncAtGameReady);
+const clanWars = document.querySelector("#accountClanWars");
+if (clanWars) game.addEventListener("load", () => {
+  const panel = game.contentDocument?.querySelector("#clanWarsPanel");
+  const description = panel?.querySelector("p");
+  if (!description) return;
+  const link = description.ownerDocument.createElement("a");
+  link.href = clanWars.href;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = "Open Clan Wars";
+  link.className = "ranked-arena-link";
+  link.setAttribute("aria-label", "Open Clan Wars (opens in a new tab)");
+  description.replaceChildren(link, " · Leaders and officers can challenge another clan. Winners carry their remaining HP into the next duel.");
+});
 const casualPvp = document.querySelector("#accountCasualPvp");
 if (casualPvp) game.addEventListener("load", () => {
   const panel = game.contentDocument?.querySelector("#pvpPanel");

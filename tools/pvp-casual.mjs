@@ -113,14 +113,71 @@ export function rankedReplay(first, second) {
   return {observe,finish};
 }
 
-export function resolveRankedMatch(first, second, seed) {
-  if (!Number.isSafeInteger(seed) || seed<0 || seed>0xffffffff) throw new RangeError("Invalid match seed");
-  const a=rankedRoster(first), b=rankedRoster(second);
+function rankedFight(a,b,seed,carry,health) {
   const arena=choosePreferredGroupArena(a.favorites,seededCombatRandom((seed^0x749ae237)>>>0),b.favorites);
   const stream=rankedReplay(a.fighters,b.fighters);
+  const observe=health?(round,source,i,x,y,hp,maxHP,width,height)=>{
+    health.start[i]??=hp;
+    health.end[i]=hp;
+    stream.observe(round,source,i,x,y,hp,maxHP,width,height);
+  }:stream.observe;
   const {outcome,reason,rounds}=resolveTeamBattle(a.fighters,b.fighters,seed,arena,{
     ...arenaRules, classKitRevision:NEW_ARENA_CLASS_KIT, player:a.teamwork, enemy:b.teamwork,
-    settlementOnly:true, onArenaState:stream.observe,
+    settlementOnly:true, onArenaState:observe, rankedCarryHP:carry,
   });
   return {arena:arena.id,outcome,reason,rounds,replay:stream.finish()};
+}
+
+export function resolveRankedMatch(first, second, seed) {
+  if (!Number.isSafeInteger(seed) || seed<0 || seed>0xffffffff) throw new RangeError("Invalid match seed");
+  return rankedFight(rankedRoster(first),rankedRoster(second),seed);
+}
+
+// Keep the final coordinates and HP of each changed fighter in each time
+// window. Never infer combat or carry from these compressed visual frames.
+function fitWarLeg(leg,budget) {
+  const {frames,units}=leg.replay;
+  let bytes=JSON.stringify(leg).length;
+  if (bytes<=budget) return bytes;
+  const metadata=bytes-JSON.stringify(frames).length;
+  let windows=Math.max(1,Math.floor((budget-metadata)/(32*units.length)));
+  while (true) {
+    const last=new Map();
+    for (const row of frames) {
+      const key=Math.floor((row[0]-1)*windows/leg.rounds)*units.length+row[2];
+      last.set(key,last.has(key)?[row[0],-1,...row.slice(2)]:row);
+    }
+    leg.replay.frames=[...last.values()].sort((a,b)=>a[0]-b[0]);
+    bytes=metadata+JSON.stringify(leg.replay.frames).length;
+    if (bytes<=budget || windows===1) return bytes;
+    windows=Math.max(1,Math.floor(windows/2));
+  }
+}
+
+// Membership order comes from the server. Each leg starts with the same
+// ranked rules as a solo match. Only surviving HP follows its owner.
+export function resolveClanWar(first,second,seed) {
+  if (!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff||
+      !Array.isArray(first)||!first.length||!Array.isArray(second)||!second.length)
+    throw new RangeError("Invalid clan challenge");
+  const one=Array.from(first,rankedRoster),two=Array.from(second,rankedRoster),legs=[];
+  // All fields here are fixed ASCII IDs and numeric board values. Reserve
+  // space for the envelope and each member yet to enter the Arena.
+  let i=0,j=0,carry,remaining=512*1024-96;
+  while (i<one.length&&j<two.length) {
+    const variant=(seed+Math.imul(0x9e3779b9,legs.length))>>>0;
+    const health={start:[],end:[]},result=rankedFight(one[i],two[j],variant,carry,health);
+    const n=one[i].fighters.length,split=hp=>[hp.slice(0,n),hp.slice(n)];
+    const leg={first:i,second:j,...result,start:split(health.start),end:split(health.end)};
+    const maxLegs=one.length-i+two.length-j-1;
+    remaining-=1+fitWarLeg(leg,Math.floor(remaining/maxLegs)-1);
+    if (remaining<0) throw new RangeError("Clan replay exceeds worker limit");
+    legs.push(leg);
+    if (result.reason==="simulation_limit") return {outcome:"double_death",reason:"simulation_limit",legs};
+    if (result.outcome==="victory") {carry={side:"player",hp:leg.end[0]};j++;}
+    else if (result.outcome==="defeat") {carry={side:"enemy",hp:leg.end[1]};i++;}
+    else {carry=undefined;i++;j++;}
+  }
+  const outcome=i<one.length?"victory":j<two.length?"defeat":"double_death";
+  return {outcome,reason:"relay_complete",legs};
 }

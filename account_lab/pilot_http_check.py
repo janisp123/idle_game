@@ -266,7 +266,28 @@ with worker_slot():
     after = get(a, mine)["clan"]
     check((after["worldBossXP"], after["memberCapacity"], after["barracksLevel"]) == (10, 15, 1),
           "combined image lost or duplicated clan XP")
-    check(get(b, mine) == {"clan": None}, "opponent got clan data")
+    rival = get(b, mine)["clan"]
+    check(rival["name"] == "Rivals" and rival["worldBossXP"] == 0, "opponent got clan data")
+    b.logout()
+    war_url = "/api/pvp/clan-attack/"
+    war_payload = {"opponent": "Rivals", "request_id": str(uuid4())}
+    check(a.request("/clan-wars/")[0] == 200 and b'id="accountClanWars"' in page and
+          b"Clan Wars" in updates, "clan challenge UI missing")
+    check(outsider.request(war_url, method="POST", snapshot=war_payload)[0] == 403,
+          "outsider could attack")
+    war_before = get(a, "/api/save/")
+    war = get(a, war_url, method="POST", snapshot=war_payload, timeout=12)
+    replay = war["battle"]
+    check(len(replay["legs"]) == 1 and replay["legs"][0]["replay"]["units"]
+          and replay["legs"][0]["first"] == attacker and replay["legs"][0]["second"] == defender,
+          "wrong clan lineups")
+    check(replay["delta"] == {"victory": 16, "defeat": -16, "double_death": 0}[replay["outcome"]]
+          and sum(row["points"] for row in war["board"]["players"]) == 2000, "wrong clan settlement")
+    check(get(a, war_url, method="POST", snapshot=war_payload) == war
+          and get(a, "/api/save/") == war_before and get(a, mine)["clan"]["worldBossXP"] == 10,
+          "clan retry changed points, XP or progress")
+    check_board(board(a), attacker, delta)
+    print("PILOT_CLAN_WARS_PASS offline clan, score, retry and unchanged player progress")
     print("PILOT_CLAN_XP_PASS one daily award, replay and Barracks threshold")
     print("PILOT_PVP_HTTP_PASS offline attack, ratings, replay, contention, isolation and unchanged saves")
 

@@ -373,6 +373,19 @@ export function resolveTeamBattle(players,enemies,seed,terrain={},levels={player
     const factor=levels.towerFactor;if(rules!==10||raid||encounter||!Number.isFinite(factor)||factor<=0||factor>1e15)throw new RangeError("Invalid tower difficulty");
     for(const a of actors.filter(x=>x.side==="enemy")){a.encounterHealMaxHP=a.maxHP;a.maxHP=Math.max(1,Math.round(a.maxHP*factor));a.hp=a.maxHP;a.encounterDamage=factor;}
   }
+  // Only an already resolved Clan Wars leg can supply the next entrant's
+  // current HP. Apply it before opening auras, never to the saved fighters.
+  if(levels.rankedCarryHP!==undefined){
+    const carry=levels.rankedCarryHP;
+    if(rules!==ELIMINATION_RULES_VERSION||levels.settlementOnly!==true||
+      levels.classKitRevision!==SPECIALIZATION_KIT_REVISION||raid||bonus||encounter||
+      levels.towerFactor!==undefined||levels.playerClanBonus||levels.enemyClanBonus||
+      !carry||!["player","enemy"].includes(carry.side))throw new RangeError("Invalid clan relay");
+    const team=actors.filter(a=>a.side===carry.side),hp=carry.hp;
+    if(!Array.isArray(hp)||hp.length!==team.length||!team.every((a,i)=>Number.isSafeInteger(hp[i])&&hp[i]>=0&&hp[i]<=a.maxHP)||!hp.some(Boolean))
+      throw new RangeError("Invalid clan relay health");
+    team.forEach((a,i)=>{a.hp=hp[i];});
+  }
   const elimination=rules===ELIMINATION_RULES_VERSION;
   const maxRounds=raid||encounter?RAID_MAX_ROUNDS:elimination?ELIMINATION_MAX_ROUNDS:TEAM_COMBAT_BALANCE.maxRounds;
   // Scratch qualifier only; no saved-game path writes or reads a layout marker yet.

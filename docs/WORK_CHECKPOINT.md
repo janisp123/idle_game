@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **VIGIL-CLAN-WARS-001 · Activation.** [Rules, tests and rollback](mechanics/CLAN_WARS.md). #374 merged at 502d3af6. Keep the compatible app and static pair. Require both live identifiers for the new war release. Never challenge a real player for a test.
+
 - **VIGIL-CLAN-WARS-001 · Reader.** On eda6b2a1, preserve a signed clan score in the founding account alongside independent player points. The existing founder cannot leave. Move the protected score if ownership transfer is introduced later. Verify this pair before the new writer. No new switches, role grants or schema.
 - **#372 live.** Ranked Arena, class paths, equipment and skills verified at eda6b2a1 on 22 December. Preserve the previous time and replay rules.
 

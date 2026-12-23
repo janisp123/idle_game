@@ -119,6 +119,9 @@ def seed_http():
             EmailAddress.objects.create(user=user, email=email, primary=True, verified=True)
             if email != "pvp-outsider@example.test":
                 PlayerSave.objects.create(owner=user, revision=1, snapshot=fixture)
+            if email == "pvp-two@example.test":
+                rival = Clan.objects.create(name="Rivals", owner=user)
+                ClanMember.objects.create(clan=rival, account=user)
             if email == "pvp-one@example.test":
                 clan = Clan.objects.create(name="Pilot", owner=user, world_boss_xp=9)
                 ClanMember.objects.create(clan=clan, account=user)
