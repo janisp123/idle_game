@@ -4,6 +4,8 @@ The public [landing page](../../site/index.html) links to [Play Now](../../site/
 
 ## Current implementation
 
+[Recruit prices and grade transitions](RECRUIT_PRICES.md)
+
 [Support choices, healing and the seventh party slot](SUPPORTS.md)
 
 [Clan Wars, challenge roles and remaining HP](CLAN_WARS.md)
