@@ -9,6 +9,8 @@ from django.test import LiveServerTestCase
 from playwright.sync_api import sync_playwright, expect
 
 from vigil_lab.tests import PASSWORD, account
+# Include the long offline return alongside the existing short signed-in reload.
+from tools.vigil_loading_budget import SignedLoadingBudget
 
 
 class AccountBrowserCheck(LiveServerTestCase):

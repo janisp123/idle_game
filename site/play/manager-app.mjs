@@ -21,6 +21,7 @@ import {setupWorldBoss} from "./world-boss-view.mjs?v=shared-battle-001";
 import {renderArenaOpponentProgress} from "./battle-group-progress-view.mjs?v=individual-stats-001";
 import {GROUP_ARENAS} from "./arenas.mjs?v=bal-002";
 import {preferenceUnlockAt} from "./arena-preferences.mjs";
+import {enterWithSchedule} from "./arena-return.mjs";
 const accountLab=window.parent!==window&&location.pathname==="/lab-game/index.html";
 if(accountLab) document.querySelector(".manager-top").hidden=true;
 const managerStorage=accountLab?sessionStorage:localStorage;
@@ -199,12 +200,20 @@ if(signedInStartup)window.addEventListener("message",event=>{
 document.addEventListener("visibilitychange",()=>{lastVisible=false;if(document.visibilityState!=="hidden")tick();});
 window.addEventListener("pagehide",()=>{lastVisible=false;});
 window.addEventListener("storage",e=>{if(e.key===saveKey){lastVisible=false;}});
-enqueue(()=>{
+enqueue(async ()=>{
  stored=managerStorage.getItem(saveKey);
  let retired=false,raidInterrupted=false;
  if(stored){const loaded=readArenaManager(stored);state=retireTestClan(loaded);retired=state!==loaded;if(!state){blocked=true;throw Error("Manager save is unreadable; no data has been overwritten.");}try{clock=savedClock(stored);}catch(error){blocked=true;throw error;}}
  else{clock=null;state=newArenaManager(Date.now(),true);}
- if(!stored||retired||state.raidRun||state.settledAtMs<now()){const out=enterArena(state,now());raidInterrupted=Boolean(out.raidInterrupted);if(!commit(out,true))return;}else render();
+ if(!stored||retired||state.raidRun||state.settledAtMs<now()){
+   const at=now();
+   const out=signedInStartup?await enterWithSchedule(state,at,enterArena):enterArena(state,at);
+   raidInterrupted=Boolean(out.raidInterrupted);
+   if(!commit(out,true)){
+     if(signedInStartup)throw Error("Save changed during loading. Please reload.");
+     return;
+   }
+ }else render();
  // Only remove this game's retired keys after a valid new-epoch save exists.
  if(!accountLab)for(const key of RETIRED_MANAGER_KEYS)managerStorage.removeItem(key);
  lastVisible=!raidInterrupted&&document.visibilityState!=="hidden";$("saveStatus").setAttribute("data-game-ready","true");text("saveStatus",savedLabel);

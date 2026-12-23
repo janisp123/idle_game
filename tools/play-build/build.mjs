@@ -1,5 +1,5 @@
 // Build only the first-party game modules. The VPS and Pages both serve this
-// same static file. No package installation or compilation on either host.
+// same static files. No package installation or compilation on either host.
 import {build} from "esbuild";
 import {createHash} from "node:crypto";
 import {readFileSync,writeFileSync} from "node:fs";
@@ -10,21 +10,31 @@ import assert from "node:assert/strict";
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"../../site/play");
 const read=name=>readFileSync(resolve(root,name),"utf8").replaceAll("\r\n","\n");
 const bundle="play.bundle.mjs";
-const result=await build({
+const worker="return.bundle.mjs";
+const compile=(contents,define={})=>build({
   absWorkingDir:root, bundle:true, write:false, metafile:true,
   format:"esm", platform:"browser", target:"es2020", minify:true, charset:"utf8",
-  stdin:{contents:'import "./vigil-style.mjs";import "./clan-overview.mjs";import "./manager-app.mjs";',resolveDir:root},
+  stdin:{contents,resolveDir:root},define,
   // The source modules use historical cache-busters. The bundle has one
   // content version for the entire graph, so resolve by physical file.
   plugins:[{name:"play-files",setup(ctx){
     ctx.onResolve({filter:/.*/},({path})=>{
       const match=/^\.\/([\w-]+\.mjs)(?:\?v=[\w.-]+)?$/.exec(path);
-      if(!match||match[1]===bundle)throw Error("Unexpected game module: "+path);
+      if(!match||[bundle,worker].includes(match[1]))throw Error("Unexpected game module: "+path);
       return {path:resolve(root,match[1])};
     });
   }}]
 });
-const files=Object.keys(result.metafile.inputs).filter(k=>k!=="<stdin>").sort();
+// Both sides must use the exact same resolver, even during a rolling release.
+const background=await compile('import "./return-worker.mjs";');
+assert.equal(background.outputFiles.length,1);
+assert.deepEqual(Object.values(background.metafile.outputs)[0].imports,[]);
+const code=background.outputFiles[0].text;
+const revision=createHash("sha256").update(code).digest("hex");
+const workerOutput='const VIGIL_BOUT_BUILD="'+revision+'";\n'+code;
+const result=await compile('import "./vigil-style.mjs";import "./clan-overview.mjs";import "./manager-app.mjs";',
+  {VIGIL_BOUT_BUILD:JSON.stringify(revision)});
+const files=Object.keys({...result.metafile.inputs,...background.metafile.inputs}).filter(k=>k!=="<stdin>").sort();
 assert.equal(result.outputFiles.length,1);
 assert.deepEqual(Object.values(result.metafile.outputs)[0].imports,[]);
 const inputs=[...files,"../../tools/play-build/build.mjs","../../tools/play-build/package-lock.json"];
@@ -37,8 +47,9 @@ const updated=html.replace(/play\.bundle\.mjs\?v=[a-f0-9]+/g,"play.bundle.mjs?v=
 assert.ok(updated.includes('src="./play.bundle.mjs?v='+version+'"'));
 const manifest=JSON.stringify(inputs,null,2)+"\n";
 if(process.argv.includes("--check")){
-  assert.ok(output===read(bundle)&&html===updated&&manifest===read("../../tools/play-build/inputs.json"),"Stale game bundle");
+  assert.ok(workerOutput===read(worker)&&output===read(bundle)&&html===updated&&manifest===read("../../tools/play-build/inputs.json"),"Stale game bundle");
 }else{
+  writeFileSync(resolve(root,worker),workerOutput);
   writeFileSync(resolve(root,bundle),output);
   writeFileSync(resolve(root,"index.html"),updated);
   writeFileSync(resolve(root,"../../tools/play-build/inputs.json"),manifest);

@@ -92,7 +92,7 @@ export function groupCombatAtTime(s,elapsedMs=s?.elapsedMs,includePartyBuffTimel
  const duration=groupBoutMs(s),index=Math.floor(elapsedMs/duration),inside=elapsedMs%duration,{result,enemies,positioning,terrain}=bout(s,index,includePartyBuffTimeline,explainStrikes);
  return {...result,enemies,positioning,terrain,bout:index+1,progress:inside/duration,recovering:inside>=duration-recovery,...planningWindow(inside,GROUP_BOUT_MS,planningMs(s)>0)};
 }
-function summary(s,index,collectAnalytics){
+export function groupBoutSummary(s,index,collectAnalytics){
  const {result,enemies,terrain}=bout(s,index,false,false,true),downtime=result.outcome==="victory"?0:recovery,productive=GROUP_BOUT_MS-downtime;
  const practice=Object.fromEntries(GROUP_IDS.map((id,i)=>{if(!s.players[id])return [id,0];
   // A tab crossing an asset switch can still have the event-only resolver.
@@ -112,12 +112,14 @@ function record(d,s,n){
 }
 // Cache summaries only, not enormous event logs; bound by the existing 256
 // repeating schedule. Cache belongs to this exact frozen build, seed included.
-export function settleGroupSession(s,ms,cache=new Map(),collectAnalytics=true){
+import {preparedBouts} from "./arena-return.mjs";
+export function settleGroupSession(s,ms,cache,collectAnalytics=true){
+ if(cache===undefined)cache=(!collectAnalytics&&preparedBouts(s))||new Map();
  if(!validGroupSession(s)||!count(ms)||!count(s.elapsedMs+ms))throw new RangeError("Invalid group settlement");
  const duration=groupBoutMs(s),end=s.elapsedMs+ms,complete=Math.floor(end/duration),bouts=complete-s.prizeCursor,repeats=Math.floor(bouts/ARENA_SCHEDULE_BOUTS),extra=bouts%ARENA_SCHEDULE_BOUTS;
  const practiceMs=Object.fromEntries(GROUP_IDS.map(id=>[id,0])),analytics=collectAnalytics?blankGroupDelta(s.players):null,outcomes=[0,0,0],sampled=new Set();
  let downtimeMs=0;
- const at=i=>{const index=i%ARENA_SCHEDULE_BOUTS;sampled.add(index);if(!cache.has(index)||collectAnalytics&&cache.get(index).zone===undefined)cache.set(index,summary(s,index,collectAnalytics));return cache.get(index);};
+ const at=i=>{const index=i%ARENA_SCHEDULE_BOUTS;sampled.add(index);if(!cache.has(index)||collectAnalytics&&cache.get(index).zone===undefined)cache.set(index,groupBoutSummary(s,index,collectAnalytics));return cache.get(index);};
  for(let offset=0;offset<Math.min(bouts,ARENA_SCHEDULE_BOUTS);offset++){
   const n=repeats+Number(offset<extra),b=at(s.prizeCursor+offset);
   const i=["victory","defeat","double_death"].indexOf(b.outcome);outcomes[i]=add(outcomes[i],n);
