@@ -6,8 +6,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
-- **VIGIL-SMITH-002 · In review** — [#378](https://github.com/janisp123/idle_game/pull/378) makes low grades cheaper and high grades more expensive for new recruit purchases. [Costs and tests](mechanics/RECRUIT_PRICES.md). Owner request, added by cw.
-- **VIGIL-SUPPORT-001 · Reader merged** — [#377](https://github.com/janisp123/idle_game/pull/377) d6e082ac passed all 32 jobs. Deploy the application reader with #378 and verify both identifiers. Keep this compatible pair as the rollback floor before enabling [new Arena openings](mechanics/SUPPORTS.md). Added by cw.
+- **VIGIL-SUPPORT-001 · In review** — [#379](https://github.com/janisp123/idle_game/pull/379) activates [five support effects](mechanics/SUPPORTS.md) for new Arena openings after the #377 reader went live in #378. Keep the matched #378 builds for rollback. Requested by owner, added by cw.
+- **VIGIL-SMITH-002 · LIVE** — [signed #378 deployment](https://github.com/janisp123/server-infrastructure/actions/runs/51255699873/job/158325902660) verified both builds. New [equipment costs](mechanics/RECRUIT_PRICES.md) include 80 coins from D Masterwork to C Poor and 13,500 for the final upgrade. Existing items and receipts are unchanged.
 - **VIGIL-CLAN-WARS-001 · Owner · LIVE** — Leaders and officers can challenge other clans. One member against one member, no healing between duels, last clan standing wins. [Separate clan standings, HP carry and replay checks](mechanics/CLAN_WARS.md) verified with [#375](https://github.com/janisp123/idle_game/pull/375) at e47786b2.
 - **VIGIL-RANKED-001 / VIGIL-CLASS-PATHS-001 / VIGIL-SPECIALTIES-001 · LIVE** — [#372](https://github.com/janisp123/idle_game/pull/372) verified at eda6b2a1.
 

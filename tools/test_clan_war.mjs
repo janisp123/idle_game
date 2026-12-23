@@ -77,14 +77,23 @@ function checkRelay(result,first,second) {
 
 test("a fresh leg matches ranked play and the winner carries only remaining HP in either direction",()=>{
   const s=save(),a=[s,s,s],b=[s,s,s],original=JSON.stringify(s);
-  const result=resolveClanWar(a,b,137);
-  checkRelay(result,a,b);
-  const {first,second,start,end,...opener}=result.legs[0];
-  assert.deepEqual(opener,resolveRankedMatch(s,s,137));
-  assert.ok(result.legs.some(l=>l.first===0&&l.second===1&&l.start[0].includes(0)));
-  assert.ok(result.legs.some(l=>l.first===1&&l.second===1&&l.start[1].includes(0)));
-  assert.equal(JSON.stringify(s),original);
-  assert.deepEqual(resolveClanWar(a,b,137),result);
+  // Under the new openings 137 carries an injured but intact second team.
+  // 77 still demonstrates a knockout on each side before the first exchange ends.
+  for(const seed of [137,77]){
+    const result=resolveClanWar(a,b,seed);
+    checkRelay(result,a,b);
+    const {first,second,start,end,...opener}=result.legs[0];
+    assert.deepEqual(opener,resolveRankedMatch(s,s,seed));
+    assert.equal(JSON.stringify(s),original);
+    assert.deepEqual(resolveClanWar(a,b,seed),result);
+    if(seed===77){
+      assert.ok(result.legs.some(l=>l.first===0&&l.second===1&&l.start[0].includes(0)));
+      assert.ok(result.legs.some(l=>l.first===1&&l.second===1&&l.start[1].includes(0)));
+    }else{
+      assert.ok(result.legs.some(l=>l.first===0&&l.second===1&&l.start[0].includes(0)));
+      assert.ok(result.legs.some(l=>l.first===2&&l.second===1&&l.start[1].includes(0)));
+    }
+  }
 });
 
 test("uneven clans fight to elimination, no queued member enters after the result",()=>{
@@ -99,10 +108,18 @@ test("uneven clans fight to elimination, no queued member enters after the resul
 test("large clan replay keeps exact health even after frame reduction in the bounded worker",()=>{
   const s=save(),first=Array(32).fill(s),second=Array(32).fill(s);
   assert.ok(JSON.stringify({first,second}).length>512*1024);
-  const result=run({first,second});
-  checkRelay(result,first,second);
-  assert.ok(result.legs.length>=32);
-  assert.ok(result.legs[0].replay.frames.length<resolveRankedMatch(s,s,137).replay.frames.length);
+  // Keep the original compressed 32v32 fixture and verify its new draw.
+  // Exercise uninterrupted elimination as a separate full-size replay.
+  const capped=run({first,second,seed:137});
+  checkRelay(capped,first,second);
+  assert.equal(capped.reason,"simulation_limit");
+  assert.equal(capped.legs.length,10);
+  assert.equal(capped.legs.at(-1).rounds,1024);
+  assert.ok(capped.legs[0].replay.frames.length<resolveRankedMatch(s,s,137).replay.frames.length);
+  const completed=run({first,second,seed:77});
+  checkRelay(completed,first,second);
+  assert.equal(completed.reason,"relay_complete");
+  assert.equal(completed.legs.length,61);
 });
 
 test("a capped battle with survivors halts the war without awarding a knockout",()=>{
