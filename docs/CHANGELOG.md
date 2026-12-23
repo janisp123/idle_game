@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · STARTED activation
+
+On balance/enable-supports from c6b51af9d9a5ced85eddbe09c77c54f184e26ad4. Owner requested distinct reasons to choose each Arena support, compared with a seventh damage, healing or tank slot. [#377 reader](https://github.com/janisp123/idle_game/pull/377) and [#378 paired build](https://github.com/janisp123/idle_game/pull/378) merged with all final checks passing. Require both live identifiers for #378 before changing the writer. Then verify old and new fights, ranked playback, relay HP and public updates. Preserve #376 separately.
+
 ## 23 December 2026 · Work (cw) · VIGIL-SMITH-002 · In review
 
 [Price curve #378](https://github.com/janisp123/idle_game/pull/378). D Masterwork to C Poor costs 80 per item. A Masterwork to S Poor costs 4,000. The final step costs 13,500. All 27 focused checks and the bundle passed. [Rules and evidence](mechanics/RECRUIT_PRICES.md). Deploy the matched builds and verify before activating the support changes.
