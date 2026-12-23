@@ -100,3 +100,14 @@ test("older non-instinct fights still cast timed support on a normal turn",()=>{
  assert.equal(partyBuffPower(b),.12);
  assert.equal(b.partySupport.get(a.id).until,4);
 });
+
+test("War Dance tempo works in mixed-level parties but preserves pre-revision novice combat",()=>{
+ const source=actor("war_dancer"),hit={type:"blunt",recovery:3};
+ for(const [a,b] of [[true,false],[false,true],[true,true]]){
+  const ally=actor("linebreaker",{novice:a}),enemy=actor("longshot",{novice:b,side:"enemy"});
+  begin([source,ally,enemy]);
+  assert.equal(kitStrikeModifiers(ally,enemy,hit,0).recovery,-1);
+  ally.classKitRevision=2;
+  assert.equal(kitStrikeModifiers(ally,enemy,hit,0).recovery,0);
+ }
+});
