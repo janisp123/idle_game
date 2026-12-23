@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · Guide test correction
+
+[Browser smoke](https://github.com/janisp123/idle_game/actions/runs/51256950671/job/158329714014) compared Runesage with the casual kit. Reproduced on the legacy roster. Compare new Arena guides with the Arena revision and additionally check all five opening names and the duplicate rule. All 31 paths and 18 main guides passed in Chromium at 320, 390 and 1280 pixels without overflow or roster changes. No change to production code.
+
 ## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · In review
 
 The [signed #378 deployment](https://github.com/janisp123/server-infrastructure/actions/runs/51255699873/job/158325902660) verified app 50391adb3785c0e3d4641013b002aba743ef2ba3 and assets c6b51af9d9a5ced85eddbe09c77c54f184e26ad4. This is the rollback pair after activation. Equipment pricing is live. [#379](https://github.com/janisp123/idle_game/pull/379) activates [five support effects](mechanics/SUPPORTS.md) for new Arena fights including ranked and Clan Wars. The 20,736 comparisons are unchanged. Passed 117 Node and 12 Django tests, rollback replay and settlement across builds, bundle verification and D2 independent review. Added ranked replay coverage for each support, a capped relay draw and a full 61-leg replay. Verify both live identifiers on release. #376 remains in draft.
