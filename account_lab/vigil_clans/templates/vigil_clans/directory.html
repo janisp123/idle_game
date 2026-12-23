@@ -3,6 +3,8 @@
   <h1>Clans</h1><p>The Long Vigil · Clan directory</p>
 </div></header>{% endblock %}
 {% block content %}
+  {% url 'vigil_clan_wars' as clan_wars %}
+  {% if clan_wars %}<p><a href="{{ clan_wars }}">Clan Wars · Rankings and challenges</a></p>{% endif %}
   {% if membership %}
   <section>
     <h2>My clan: {{ membership.clan.name }}</h2>

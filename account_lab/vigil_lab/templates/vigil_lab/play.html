@@ -37,6 +37,8 @@
         {% if clan_directory %}<p><a href="{{ clan_directory }}" data-clan-presence="{{ clan_presence }}">Clans</a></p>{% endif %}
         {% url 'fighting_leaderboard' as fighting_board %}
         {% if fighting_board %}<p><a href="{{ fighting_board }}">Fighting leaderboard</a></p>{% endif %}
+        {% url 'vigil_clan_wars' as clan_wars %}
+        {% if clan_wars %}<p><a id="accountClanWars" href="{{ clan_wars }}" target="_blank" rel="noopener">Clan Wars · View rankings and challenges (opens in a new tab)</a></p>{% endif %}
         {% url 'vigil_casual_pvp' as casual_pvp %}
         {% if casual_pvp %}<p><a id="accountCasualPvp" href="{{ casual_pvp }}" target="_blank" rel="noopener">Ranked Arena · Attack a saved team (opens in a new tab)</a></p>{% endif %}
         <p id="accountStatus" role="status">Loading account save…</p>
@@ -53,6 +55,10 @@
     <h2 id="updatesTitle">What’s new</h2>
     {# Verified live releases only. Keep the ten most recent, newest first. #}
     <ol>
+      {% if clan_wars %}
+      <li><time datetime="2026-12-23">23 December 2026</time>
+        Clan Wars are here. Leaders and officers can challenge another clan, even offline. Members fight one at a time. Winners keep their remaining HP and fallen fighters stay out. Clan points are separate from Arena points.</li>
+      {% endif %}
       <li><time datetime="2026-12-22">22 December 2026</time>
         {% if casual_pvp %}Ranked Arena replaces the live queue. Open PvP, choose any saved team and tap Attack. See the fight, winner and Arena points, even when your opponent is offline.{% endif %}
         A new class starts at level 1. Return to a trained class to resume its level. Each fighter keeps matching gear upgrades across classes.</li>
@@ -75,8 +81,10 @@
         Defeated fighters stay on the board for about five seconds so you can see who fell.</li>
       <li><time datetime="2026-12-21">21 December 2026</time>
         The shared Queen Ant fight can now continue past round 24, and healers can restore only part of the damage she deals.</li>
+      {% if not clan_wars %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         In personal raids and World Boss fights, teammates move together and attacks and heals appear in groups like Arena, with at least 0.75 seconds between each fighter’s steps.</li>
+      {% endif %}
       {% if not clan_xp_enabled %}
       <li><time datetime="2026-12-21">21 December 2026</time>
         New Arena, Tower and personal raid fights start without the planning countdown.</li>

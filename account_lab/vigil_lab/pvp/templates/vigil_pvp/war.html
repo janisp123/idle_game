@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en" data-vigil-theme="blue">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b131f">
+  <title>Clan Wars | The Long Vigil</title>
+  <link rel="icon" href="/lab-game/vigil-crest.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/lab-game/manager-ui.css">
+  <link rel="stylesheet" href="/lab-game/fantasy-ui.css">
+  <link rel="stylesheet" href="/lab-game/vigil-grimdark.css">
+  <script type="module" src="/lab-game/vigil-style.mjs"></script>
+  <style>
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0;min-height:100vh;line-height:1.45;font-variant-numeric:tabular-nums}
+    .manager-top{padding:4px max(12px,calc((100% - 40rem)/2))}
+    .manager-top span{font:600 .8rem Georgia,serif;color:#e3cca0;letter-spacing:.07em}
+    a{display:inline-flex;align-items:center;color:inherit;min-height:44px;text-underline-offset:.2em}
+    :focus-visible{outline:2px solid #e8ce91;outline-offset:2px}
+    .manager-shell{max-width:40rem}
+    .manager-heading{align-items:center;margin-bottom:10px;flex-wrap:wrap}
+    .manager-heading h1{font-size:clamp(1.6rem,6vw,2rem);line-height:1.1;margin:0;color:#f1dbad}
+    h1:focus{outline:none}
+    .rating{margin:0;text-align:right;font-size:.75rem}
+    .rating strong{display:block;color:#ffdd96;font:600 1.4rem Georgia,serif}
+    .quiet{line-height:1.5}
+    .standings{padding:6px clamp(7px,2.4vw,16px);margin-top:14px}
+    table{width:100%;border-collapse:collapse;font-size:.88rem}
+    th,td{padding:7px clamp(3px,1vw,8px);text-align:left}
+    thead th{padding-block:10px;font-size:.75rem;color:#e1c995}
+    tbody tr{border-top:1px solid #897b6859}
+    tbody th{width:100%;overflow-wrap:anywhere}
+    tbody small{display:block;font-weight:400;color:#c5cfda}
+    tr[data-self=true]{background:#e2b76517;color:#ffe1a5;box-shadow:inset 2px 0 #e1b467}
+    tr>:first-child{text-align:center}
+    tr>:nth-child(3){text-align:right}
+    tr>:nth-child(4){text-align:center;padding-left:8px}
+    button{min-width:44px;padding-inline:.5rem;font:600 .875rem system-ui,sans-serif}
+    [data-opponent]{white-space:nowrap;border-color:#a88b63;color:#ffebbe}
+    details{font-size:.84rem;margin-top:8px}
+    summary{cursor:pointer;min-height:44px;padding:12px 0;color:#e3cca0}
+    details p,#notice p{margin:0}
+    #notice{position:sticky;bottom:8px;border-color:#bf976b;margin-top:10px}
+    #retry{margin-top:8px}
+    #round,.team small,#map{font-size:.8rem}
+    .teams,.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .team{display:grid;grid-template-rows:auto 1fr auto auto;gap:3px;overflow-wrap:anywhere;color:#b2d8fa}
+    .team:last-child{text-align:right;color:#ffd0bd}
+    .team bdi{font-size:.82rem}
+    .team small{color:#e4e6ed}
+    .team progress{margin:0;accent-color:#77baef}
+    .team:last-child progress{accent-color:#ee8972}
+    .arena-board{max-height:42dvh}
+    .arena-board .arena-raid-amount{font-size:16px}
+    #map{margin:10px 0;text-align:center;overflow-wrap:anywhere}
+    #result{text-align:center;overflow-wrap:anywhere}
+    #result p{margin:5px 0}
+    #change{padding-right:.6em;margin-right:.6em;border-right:1px solid #897b68}
+    [data-outcome=victory] #change{color:#a1e4b7}
+    [data-outcome=defeat] #change{color:#ffa591}
+    #back-rankings{width:100%;margin-top:12px}
+    #history{max-height:42dvh;overflow:auto;list-style-position:inside;margin:0;padding:0}
+    #history li{padding:9px 2px;overflow-wrap:anywhere;border-block-start:1px solid #897b6859}
+    #history small{display:block;color:#e3cca0}
+  </style>
+</head>
+<body>
+<header class="manager-top"><a href="/account-lab/">← Back to game</a><span>THE LONG VIGIL</span></header>
+<main class="manager-shell">
+  <section id="rankings" aria-labelledby="heading">
+    <div class="manager-heading">
+      <h1 id="heading" tabindex="-1">Clan Wars</h1>
+      <p class="rating" id="rating" hidden><strong id="points"></strong>Your clan points</p>
+    </div>
+    <p class="quiet">One member from each clan fights at a time, even offline. The winner faces the next member with the HP they have left. Fallen fighters stay out until the war ends.</p>
+    <p id="eligibility" hidden>Only clan leaders and officers can challenge other clans.</p>
+    <form hidden>{% csrf_token %}</form>
+    <div class="manager-card standings">
+      <table aria-label="Clan rankings">
+        <thead><tr><th scope="col">Rank</th><th scope="col">Clan</th><th scope="col">Points</th><th id="actions" scope="col">War</th></tr></thead>
+        <tbody id="players"></tbody>
+      </table>
+      <p id="empty" class="quiet" hidden>No rival clans are ready yet.</p>
+    </div>
+    <details>
+      <summary>How Clan Wars work</summary>
+      <p>Verified members with synced teams enter in the order they joined. Each war starts at full HP. Healers can act during a duel, and no HP is restored between duels. Defeat every member of the other clan to win. Clans start at 1,000 points. Beat an equally rated clan to take 16 points, or a stronger clan to earn more. Draws leave both scores unchanged. Personal Arena points and clan XP stay the same.</p>
+    </details>
+    <div id="notice" class="manager-card" hidden>
+      <p id="match-status" role="status"></p>
+      <button type="button" id="retry" hidden>Retry same challenge</button>
+    </div>
+    <noscript>Enable JavaScript to view clan rankings and battles.</noscript>
+  </section>
+  <section id="fight" aria-labelledby="duel" hidden>
+    <div class="manager-heading">
+      <h1 id="duel" tabindex="-1"></h1>
+      <span id="round"></span>
+    </div>
+    <div class="manager-card">
+      <div class="teams">
+        <div class="team"><bdi id="attacker"></bdi><strong id="first"></strong><small id="allies"></small>
+          <progress id="ally-hp" aria-label="Your clan member's health"></progress></div>
+        <div class="team"><bdi id="opponent"></bdi><strong id="second"></strong><small id="foes"></small>
+          <progress id="foe-hp" aria-label="Opposing member's health"></progress></div>
+      </div>
+      <p id="map" class="quiet"></p>
+      <svg class="arena-board" id="arena" role="img" aria-label="Arena battle. Your clan is blue, your opponents red."></svg>
+      <div class="controls">
+        <button id="next" type="button">Next duel</button>
+        <button id="skip" type="button">Skip war</button>
+      </div>
+    </div>
+  </section>
+  <section id="report" hidden>
+    <div class="manager-heading"><h1 id="outcome" tabindex="-1"></h1></div>
+    <div class="manager-card" id="result" role="status">
+      <p id="winner"></p>
+      <p><strong id="change"></strong><span id="total"></span></p>
+      <p class="quiet" id="unavailable" hidden>Replay unavailable. The server recorded this result.</p>
+      <button id="back-rankings" type="button">Back to rankings</button>
+    </div>
+    <h2>Duel results</h2>
+    <ol id="history" aria-label="Duel results" tabindex="0"></ol>
+  </section>
+</main>
+{{ board|json_script:"initial-board" }}
+<script type="module">
+const $=id=>document.getElementById(id);
+const csrf=document.querySelector('[name="csrfmiddlewaretoken"]').value;
+const players=$("players"),next=$("next"),skip=$("skip");
+const graphics=Promise.all([import("/lab-game/arena-board.mjs"),import("/lab-game/battle-group-classes.mjs")])
+  .then(([{createArenaBoard},{GROUP_CLASSES}])=>({board:createArenaBoard($("arena")),classes:GROUP_CLASSES}))
+  .catch(()=>null);
+let board=JSON.parse($("initial-board").textContent),pending=null,busy=false,cooldown=false;
+let replayTimer;
+
+function show(panel,title){
+  for(const id of ["rankings","fight","report"])$(id).hidden=id!==panel;
+  $(title).focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function notice(message="",retry=false){
+  $("match-status").textContent=message;
+  $("retry").hidden=!retry;
+  $("notice").hidden=!message;
+  if(message)$("notice").scrollIntoView({block:"nearest"});
+}
+function controls(){
+  for(const button of players.querySelectorAll("button"))button.disabled=busy||cooldown||!!pending;
+  $("retry").disabled=busy||cooldown;
+}
+function rankings(){
+  const self=board.players.find(p=>p.self);
+  $("rating").hidden=!self;
+  $("points").textContent=self?.points??"";
+  $("eligibility").hidden=board.can_attack;
+  $("actions").hidden=!board.can_attack;
+  $("empty").hidden=board.players.some(p=>!p.self&&p.count>0);
+  const rows=document.createDocumentFragment();
+  for(const clan of board.players){
+    const row=document.createElement("tr"),name=document.createElement("th"),count=document.createElement("small");
+    row.dataset.self=String(clan.self);
+    row.insertCell().textContent=clan.rank;
+    count.textContent=clan.count+(clan.count===1?" member":" members");
+    name.scope="row";name.textContent=clan.name;name.append(count);row.append(name);
+    row.insertCell().textContent=clan.points;
+    if(board.can_attack){
+      const action=row.insertCell();
+      if(clan.self)action.textContent="Your clan";
+      else if(!clan.count)action.textContent="No team";
+      else{
+        const button=document.createElement("button");
+        button.type="button";button.textContent="Challenge";button.dataset.opponent=clan.name;
+        button.setAttribute("aria-label","Challenge "+clan.name);
+        action.append(button);
+      }
+    }
+    rows.append(row);
+  }
+  players.replaceChildren(rows);controls();
+}
+
+const sum=hp=>hp.reduce((a,b)=>a+b,0);
+function duelResult(leg){
+  if(leg.reason==="simulation_limit")return "Round limit reached";
+  if(leg.outcome==="double_death")return "Both eliminated";
+  const won=leg.outcome==="victory";
+  return (won?leg.first:leg.second)+" wins · "+sum(leg.end[won?0:1])+" HP left";
+}
+function finish(battle,art,missing=false){
+  clearTimeout(replayTimer);
+  next.onclick=skip.onclick=null;
+  art?.board.close();
+  const draw=battle.outcome==="double_death",won=battle.outcome==="victory";
+  $("result").dataset.outcome=battle.outcome;
+  $("outcome").textContent=draw?"Draw":won?"Clan victory":"Clan defeat";
+  $("winner").textContent=draw?(battle.reason==="simulation_limit"?"Round limit reached.":"Both clans were eliminated."):(won?battle.attacker:battle.opponent)+" wins the war.";
+  $("change").textContent=(battle.delta>0?"+":"")+battle.delta;
+  $("total").textContent=battle.points+" clan points";
+  $("unavailable").hidden=!missing;
+  const history=$("history");
+  history.replaceChildren();
+  for(const leg of battle.legs){
+    const row=document.createElement("li"),result=document.createElement("small");
+    result.textContent=duelResult(leg);
+    row.append(leg.first+" vs "+leg.second,result);
+    history.append(row);
+  }
+  history.scrollTop=0;
+  show("report","outcome");
+}
+
+function replay(battle,art){
+  if(!art)return finish(battle,art,true);
+  $("attacker").textContent=battle.attacker;
+  $("opponent").textContent=battle.opponent;
+  skip.onclick=()=>finish(battle,art);
+  let index=0;
+  function play(){
+    clearTimeout(replayTimer);
+    const leg=battle.legs[index];
+    if(!leg)return finish(battle,art);
+    try{
+      $("duel").textContent="Duel "+(index+1)+" of "+battle.legs.length;
+      $("first").textContent=leg.first;
+      $("second").textContent=leg.second;
+      $("map").textContent=leg.arena.split("_").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ");
+      $("round").textContent="Opening";
+      next.textContent=index+1===battle.legs.length?"Finish duel":"Next duel";
+      next.onclick=()=>{index++;play()};
+      const {width,height,playerCount,units,frames}=leg.replay;
+      // Preserve zeroes. A carried fighter can start wounded or knocked out.
+      const hp=leg.start.flat(),names={},start={};
+      const formation=units.map(([classId,x,y,maxHP],i)=>{
+        const side=i<playerCount?"player":"enemy",id=side+":"+(i<playerCount?i:i-playerCount);
+        const c=art.classes[classId];
+        names[id]=c.name;start[id]={x,y,hp:hp[i],maxHP};
+        return {id,side,role:c.role};
+      });
+      const events=[{vitals:start}],arenaMap={width,height,id:leg.arena,layoutRevision:1};
+      art.board.open({boardWidth:width,boardHeight:height,arenaMap,formation,names,events},true);
+      art.board.draw(0);
+      function meters(vitals){
+        for(const [team,label,meter] of [["player","allies","ally-hp"],["enemy","foes","foe-hp"]]){
+          const side=formation.filter(unit=>unit.side===team).map(unit=>vitals[unit.id]);
+          const hp=sum(side.map(v=>v.hp)),max=sum(side.map(v=>v.maxHP));
+          $(meter).max=max;$(meter).value=hp;
+          $(label).textContent=hp+" / "+max+" HP";
+        }
+      }
+      meters(start);
+      const pace=Math.max(180,Math.min(450,8000/Math.max(1,leg.rounds,frames.length/4)));
+      let cursor=0;
+      function step(){
+        try{
+          const first=events.length,round=frames[cursor]?.[0];
+          let vitals=events.at(-1).vitals,impacts=0;
+          while(cursor<frames.length&&frames[cursor][0]===round&&impacts<4){
+            const [,source,unit,x,y,value]=frames[cursor++];
+            const target=formation[unit].id,actor=formation[source]?.id,was=vitals[target];
+            const diff=value-was.hp;
+            vitals={...vitals,[target]:{x,y,hp:value,maxHP:was.maxHP}};
+            if(diff)impacts++;
+            events.push({vitals,actor,target,damage:Math.max(0,-diff),healing:Math.max(0,diff)});
+          }
+          if(events.length>first)art.board.draw(events.length-1,first,undefined,true);
+          meters(vitals);
+          if(cursor===frames.length){
+            $("round").textContent="Round "+leg.rounds;
+            $("map").textContent=duelResult(leg);
+            replayTimer=setTimeout(()=>{index++;play()},1300);
+          }else{
+            $("round").textContent="Round "+round+" / "+leg.rounds;
+            replayTimer=setTimeout(step,pace);
+          }
+        }catch{finish(battle,art,true)}
+      }
+      replayTimer=setTimeout(step,650);
+    }catch{finish(battle,art,true)}
+  }
+  show("fight","duel");
+  play();
+}
+
+async function challenge(){
+  if(!pending||busy||cooldown)return;
+  busy=true;controls();notice("Challenging "+pending.opponent+"…");
+  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),30000);
+  try{
+    const response=await fetch("/api/pvp/clan-attack/",{
+      method:"POST",credentials:"same-origin",cache:"no-store",signal:abort.signal,
+      headers:{"Content-Type":"application/json","X-CSRFToken":csrf},body:JSON.stringify(pending)
+    });
+    if(response.status===429){
+      const seconds=Math.max(1,Number(response.headers.get("Retry-After"))||1);
+      cooldown=true;notice("Arena busy. Try again in "+seconds+" s.",true);
+      setTimeout(()=>{cooldown=false;controls();notice("Ready to retry.",true)},seconds*1000);
+      return;
+    }
+    if(response.status>=400&&response.status<500){
+      pending=null;
+      notice(({401:"Sign in again to challenge a clan.",403:"Only leaders and officers can start a war. Reload if your role changed.",
+        404:"This clan is unavailable. Refresh the rankings.",
+        409:"The roster changed or a saved team is unavailable. Refresh the rankings."})[response.status]||
+        "Challenge unavailable. Refresh the rankings and try again.");
+      return;
+    }
+    if(!response.ok)throw Error();
+    const result=await response.json();
+    if(!result.battle||!Array.isArray(result.battle.legs)||!Array.isArray(result.board?.players))throw Error();
+    pending=null;board=result.board;notice();
+    replay(result.battle,await graphics);
+  }catch{
+    // A lost response can follow a committed result. Reuse the challenge ID.
+    notice("Could not confirm the result. Retry this same challenge.",true);
+  }finally{clearTimeout(timeout);busy=false;controls()}
+}
+players.addEventListener("click",event=>{
+  const button=event.target.closest("[data-opponent]");
+  if(!button||button.disabled||busy||pending||cooldown||!board.can_attack)return;
+  pending={opponent:button.dataset.opponent,request_id:crypto.randomUUID()};
+  challenge();
+});
+$("retry").onclick=challenge;
+$("back-rankings").onclick=()=>{
+  rankings();
+  show("rankings","heading");
+};
+rankings();
+</script>
+</body>
+</html>
