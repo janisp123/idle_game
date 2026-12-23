@@ -1,5 +1,11 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · Work (cw) · VIGIL-SMITH-002 · STARTED
+
+Owner requested affordable early gear and expensive top upgrades. On balance/recruit-prices from d6e082ac7992a2be1c0593c42c3c1ebfbc583422, quote all 31 adjacent upgrades for one recruit and for a full group. Change only future recruit purchases and the release note. Keep paid gear, receipts, rewards and clone budgets intact.
+
+[Support reader #377](https://github.com/janisp123/idle_game/pull/377) merged with all 32 jobs passing. The paired release preflight stopped before deployment. The game account tree is unchanged. Deliver the server reader with this price release and verify both identifiers before activating new support writes. Keep #375 live until then.
+
 ## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · Reader
 
 [Reader #377](https://github.com/janisp123/idle_game/pull/377) adds [20,736 mirrored comparisons and five openings](mechanics/SUPPORTS.md). Preserve earlier replays and new fence 15 on rollback. Keep the writer on revision 2 until #377 passes review, checks and live verification. Review found a legacy timed support regression. Reproduced the exception, restored the pre-existing turn formula and added a regression. Mixed-level attacks now receive War Dance recovery in revision 3 only. Pre-recruitment specialists also use the strongest source only. All 54 focused tests, the bundle and 310 mobile class previews passed.
