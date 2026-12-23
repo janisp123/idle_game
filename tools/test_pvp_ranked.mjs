@@ -96,6 +96,24 @@ else {
     assert.deepEqual(run({operation:"ranked",first:second,second,seed:137}),result);
   });
 
+  test("new ranked teams use all five support openings even if both saved bouts predate them",()=>{
+    assert.equal(NEW_ARENA_CLASS_KIT,3);
+    const first=save(7,["warcaller","linebreaker","war_dancer","runesage","wardchanter","hexchief","longshot"]);
+    const second=save(7,["lifekeeper","bloodsage","oathkeeper","nightblade","flameweaver","windbow","spiritcaller"]);
+    for(const s of [first,second])Object.assign(s.combatSession,{classKitRevision:2,arenaTactics:14});
+    const before=JSON.stringify([first,second]);
+    const seed=47;
+    const played=arenaFight(first,second,seed),old=arenaFight(first,second,seed,2);
+    assert.ok(played.events.some(e=>e.source==="life_chant"));
+    assert.ok(!old.events.some(e=>e.source==="life_chant"));
+    for(const id of ["war_dance","sheltering_song","blessing","withering_seal","life_chant"]){
+      assert.equal(played.events.filter(e=>e.permanent&&e.ability===id).length,7);
+    }
+    const {result}=assertParity(first,second,seed);
+    assert.deepEqual(run({operation:"ranked",first,second,seed}),result);
+    assert.equal(JSON.stringify([first,second]),before);
+  });
+
   test("both saves use current specialties even with an older frozen fight, never caller settings",()=>{
     const first=save(7),second=save(7);
     const result=resolveRankedMatch(first,second,137);

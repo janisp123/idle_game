@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · In review
+
+The [signed #378 deployment](https://github.com/janisp123/server-infrastructure/actions/runs/51255699873/job/158325902660) verified app 50391adb3785c0e3d4641013b002aba743ef2ba3 and assets c6b51af9d9a5ced85eddbe09c77c54f184e26ad4. This is the rollback pair after activation. Equipment pricing is live. [#379](https://github.com/janisp123/idle_game/pull/379) activates [five support effects](mechanics/SUPPORTS.md) for new Arena fights including ranked and Clan Wars. The 20,736 comparisons are unchanged. Passed 117 Node and 12 Django tests, rollback replay and settlement across builds, bundle verification and D2 independent review. Added ranked replay coverage for each support, a capped relay draw and a full 61-leg replay. Verify both live identifiers on release. #376 remains in draft.
+
 ## 23 December 2026 · Work (cw) · VIGIL-SUPPORT-001 · STARTED activation
 
 On balance/enable-supports from c6b51af9d9a5ced85eddbe09c77c54f184e26ad4. Owner requested distinct reasons to choose each Arena support, compared with a seventh damage, healing or tank slot. [#377 reader](https://github.com/janisp123/idle_game/pull/377) and [#378 paired build](https://github.com/janisp123/idle_game/pull/378) merged with all final checks passing. Require both live identifiers for #378 before changing the writer. Then verify old and new fights, ranked playback, relay HP and public updates. Preserve #376 separately.
