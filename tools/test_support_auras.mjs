@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {prepareSupport,teamAura,drainHeal} from "../site/play/support-auras.mjs";
 import {kitHeal,healingFactor,partyGuardPower,partyBuffPower,partySupportReadout,kitStrikeModifiers} from "../site/play/class-effects.mjs";
-import {openPartySupport} from "../site/play/class-ability-policy.mjs";
+import {openPartySupport,tryKitAction} from "../site/play/class-ability-policy.mjs";
 import {classTacticalInfo} from "../site/play/class-tactical-info.mjs";
 import {buildGroupCloneTeam} from "../site/play/battle-group-clones.mjs";
 import {rankProfile} from "../site/play/battle-group-rank.mjs";
@@ -91,4 +91,12 @@ test("clean hit heals use actual damage, replay matches settlement and fallen re
  const hp=Object.values(full.events[0].vitals).slice(0,7).map((v,i)=>i?v.hp:0);
  const relay=fight({settlementOnly:true,rankedCarryHP:{side:"player",hp}});
  assert.equal(relay.deathRounds[0],0);
+});
+test("older non-instinct fights still cast timed support on a normal turn",()=>{
+ const old={classKitRevision:undefined,teamInstincts:undefined,groupCombatRules:8,x:1,y:2};
+ const a=actor("war_dancer",{...old,kitReady:{primary:1,secondary:1},recovery:0}),b=actor("nightblade",old),
+  foe=actor("longshot",{...old,side:"enemy",x:7});
+ assert.ok(tryKitAction(a,foe,[a,b,foe],1,{range:0},{terrain:GROUP_ARENAS[0],record:()=>{}}));
+ assert.equal(partyBuffPower(b),.12);
+ assert.equal(b.partySupport.get(a.id).until,4);
 });
