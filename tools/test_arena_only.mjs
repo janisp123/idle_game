@@ -1,3 +1,4 @@
+import "./test_recruit_prices.mjs";
 import "./test_support_auras.mjs";
 import {groupBoutMs} from "../site/play/battle-group-timing.mjs";
 import {freezeTeamFocus,NEW_TEAM_FOCUS} from "../site/play/team-focus.mjs";

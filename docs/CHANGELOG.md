@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 23 December 2026 · Work (cw) · VIGIL-SMITH-002 · In review
+
+[Price curve #378](https://github.com/janisp123/idle_game/pull/378). D Masterwork to C Poor costs 80 per item. A Masterwork to S Poor costs 4,000. The final step costs 13,500. All 27 focused checks and the bundle passed. [Rules and evidence](mechanics/RECRUIT_PRICES.md). Deploy the matched builds and verify before activating the support changes.
+
 ## 23 December 2026 · Work (cw) · VIGIL-SMITH-002 · STARTED
 
 Owner requested affordable early gear and expensive top upgrades. On balance/recruit-prices from d6e082ac7992a2be1c0593c42c3c1ebfbc583422, quote all 31 adjacent upgrades for one recruit and for a full group. Change only future recruit purchases and the release note. Keep paid gear, receipts, rewards and clone budgets intact.

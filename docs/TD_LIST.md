@@ -6,8 +6,8 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Active, in priority order
 
-- **VIGIL-SUPPORT-001 · Reader** — Owner requested [five distinct party roles and slot comparisons](mechanics/SUPPORTS.md). Verify the [#377 reader](https://github.com/janisp123/idle_game/pull/377) on both production builds before activation. Added by cw.
-- **VIGIL-SMITH-002 · Owner** — Reprice future recruit purchases by gear tier. Preserve paid equipment, receipts, coin balances and clone budgets. Added by cw.
+- **VIGIL-SMITH-002 · In review** — [#378](https://github.com/janisp123/idle_game/pull/378) makes low grades cheaper and high grades more expensive for new recruit purchases. [Costs and tests](mechanics/RECRUIT_PRICES.md). Owner request, added by cw.
+- **VIGIL-SUPPORT-001 · Reader merged** — [#377](https://github.com/janisp123/idle_game/pull/377) d6e082ac passed all 32 jobs. Deploy the application reader with #378 and verify both identifiers. Keep this compatible pair as the rollback floor before enabling [new Arena openings](mechanics/SUPPORTS.md). Added by cw.
 - **VIGIL-CLAN-WARS-001 · Owner · LIVE** — Leaders and officers can challenge other clans. One member against one member, no healing between duels, last clan standing wins. [Separate clan standings, HP carry and replay checks](mechanics/CLAN_WARS.md) verified with [#375](https://github.com/janisp123/idle_game/pull/375) at e47786b2.
 - **VIGIL-RANKED-001 / VIGIL-CLASS-PATHS-001 / VIGIL-SPECIALTIES-001 · LIVE** — [#372](https://github.com/janisp123/idle_game/pull/372) verified at eda6b2a1.
 

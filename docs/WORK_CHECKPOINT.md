@@ -1,7 +1,7 @@
 # Current working checkpoint
 
-- **VIGIL-SUPPORT-001 · Reader** — Owner requested [five distinct party roles and slot comparisons](mechanics/SUPPORTS.md). Verify the [#377 reader](https://github.com/janisp123/idle_game/pull/377) on both production builds before activation. Added by cw.
-- **VIGIL-SMITH-002 · Owner** — Reprice future recruit purchases by gear tier. Preserve paid equipment, receipts, coin balances and clone budgets. Added by cw.
+- **VIGIL-SMITH-002 · In review** — [#378](https://github.com/janisp123/idle_game/pull/378) makes low grades cheaper and high grades more expensive for new recruit purchases. [Costs and tests](mechanics/RECRUIT_PRICES.md). Owner request, added by cw.
+- **VIGIL-SUPPORT-001 · Reader merged** — [#377](https://github.com/janisp123/idle_game/pull/377) d6e082ac passed all 32 jobs. Deploy the application reader with #378 and verify both identifiers. Keep this compatible pair as the rollback floor before enabling [new Arena openings](mechanics/SUPPORTS.md). Added by cw.
 - **VIGIL-PLAYABLE-2500 · In review.** [#376](https://github.com/janisp123/idle_game/pull/376) on `perf/return-bouts` from e47786b2. [Exact summaries, fallback, benchmark and rollback](mechanics/ARENA_RETURN.md). Local functional checks passed. Hosted timings of 5,318 / 6,314 / 5,304 ms missed the budget. Require the hosted signed-in test, all release checks and both live identifiers.
 - **VIGIL-CLAN-WARS-001 · LIVE.** [#375](https://github.com/janisp123/idle_game/pull/375) verified on 23 December at e47786b2. Keep the matching app and assets together. [Rules and tests](mechanics/CLAN_WARS.md). Never challenge a real player for a test.
 

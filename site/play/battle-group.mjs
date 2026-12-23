@@ -2,7 +2,7 @@
 import {GROUP_CLASSES,GROUP_RACES,DEFAULT_GROUP_CLASSES,isGroupClass,resolveGroupClass,classLoadout} from "./battle-group-classes.mjs?v=group-001";
 import {ARMOUR_SLOTS,armourStats} from "./armour.mjs?v=bal-002";
 import {blankExpertise,validExpertise,awardExpertise} from "./expertise.mjs?v=alpha-gear-a3";
-import {STARTER_ITEM,isEquipmentItem,trainingKit,trainingEffects,smithQuote,nextEquipmentUpgrade,itemPower,equipmentPrice,ITEM_GRADES,ITEM_QUALITIES} from "./smith.mjs?v=gear-a3";
+import {STARTER_ITEM,isEquipmentItem,trainingKit,trainingEffects,smithQuote,nextEquipmentUpgrade,itemPower,ITEM_GRADES,ITEM_QUALITIES} from "./smith.mjs?v=gear-a3";
 import {TACTIC_IDS,validTactic,tacticRequiredXP} from "./manager-tactics.mjs?v=manager-tactics-001";
 import {blankCharacterEffort,validCharacterEffort,awardCharacterEffort,characterAttributes} from "./character-attributes.mjs";
 export const GROUP_SIZE=7;
@@ -249,8 +249,19 @@ export const RECRUIT_PRACTICE_RATE=24;
 export const CLASS_PRACTICE_RATE=20;
 export const RECRUIT_ARENA_TEAMWORK_RATE=16;
 export const RECRUIT_ARENA_STANCE_RATE=24;
-export const RECRUIT_SMITH_PRICE_PERCENT=6;
-const recruitPrice=item=>Math.round(equipmentPrice(item)*RECRUIT_SMITH_PRICE_PERCENT/100);
+// Recruit smith charges for entering the next stage. Each row runs from
+// Poor to Masterwork. Non-grade Poor is the first missing armour piece.
+// Keep legacy smith valuation intact for old groups and frozen clone budgets.
+const recruitStepCoins=Object.freeze([
+     3,    3,    4,     8, // Non-grade
+    10,   12,   14,    16, // F
+    20,   24,   28,    32, // E
+    40,   48,   56,    64, // D
+    80,   96,  112,   128, // C
+   200,  260,  340,   440, // B
+  1000, 1400, 2000,  2800, // A
+  4000, 6000, 9000, 13500  // S
+]);
 function awardSkill(s,ms,rate=1){
  const remaining=tacticRequiredXP(s.level)-s.xp;
  return {...s,xp:s.xp+Math.min(remaining,Math.min(ms,remaining)*rate)};
@@ -301,10 +312,9 @@ function nextGroupUpgrade(group,coins,fightingLevel){
    const current=p.equipment[itemId]??null,target=nextEquipmentUpgrade(current);
    if(!target)return [];
    const quoted=smithQuote({equipment:p.equipment,coins,skills:{fighting:{level:Math.min(fightingLevel,p.mastery.level)}}},itemId,target);
-   // The old single-fighter price scale did not fund a seven-fighter kit.
-   // Use differences of scaled cumulative prices so purchase order cannot
-   // change the total. Existing items and coin balances are untouched.
-   const cost=m.recruitment&&current?recruitPrice(target)-recruitPrice(current):quoted.cost;
+   // Only the immediate successor is legal. The same quote drives the
+   // preview, automatic payment and receipt, including grade transitions.
+   const cost=m.recruitment?recruitStepCoins[itemPower(target)]:quoted.cost;
    const quote={...quoted,cost,affordable:cost<=coins,
     available:quoted.improves&&quoted.levelReady&&cost>0&&cost<=coins,
     reason:!quoted.improves||cost<=0?"no_improvement":!quoted.levelReady?"fighting_level":cost>coins?"coins":null};
