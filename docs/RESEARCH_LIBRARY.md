@@ -22,6 +22,7 @@ For technical design choices, start with the compact [Research map](RESEARCH_MAP
 - [Bad examples](BAD_EXAMPLES.md): failure modes and avoidable project-specific conflicts; consult only when relevant, never as mandatory reading.
 - [Useful Examples](USEFUL_EXAMPLES.md): short, generic, independent implementation patterns and tradeoffs.
 - [Bulk random loot sampling](library/bulk-random-loot-sampling.md): independent and mutually exclusive reward counts, rare-event tails, RNG versioning and tests. `[OUR-GAME: NOT-FIT]` for the current coin economy. `[EVIDENCE: DESIGN-NOTE]`.
+- [Nine-character party research](library/party-resource-evidence.md) compares physical and magical attacks, support eligibility, mana upkeep and offline estimation against the current source. `[OUR-GAME: FIT]` `[EVIDENCE: DESIGN-NOTE]`.
 - [Time-safe offline simulation](library/offline-time-units-and-boundaries.md): consistent time units, exact resource-depletion boundaries, aggregate processing and proposed equivalence tests. `[OUR-GAME: FIT]` `[EVIDENCE: DESIGN-NOTE]`.
 - [Idempotent reward settlement](library/idempotent-reward-settlement.md): atomic progress cursors, retry-safe grants, concurrency control and crash recovery. `[OUR-GAME: FIT]` `[EVIDENCE: DESIGN-NOTE]`.
 - [Crash-recoverable browser saves](library/crash-recoverable-browser-saves.md): two-generation atomic commits, cross-tab revision checks, corruption recovery and eviction limits. `[OUR-GAME: ADAPT]` `[EVIDENCE: DESIGN-NOTE]`.
