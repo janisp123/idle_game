@@ -113,6 +113,9 @@ export function companionName(snapshot,revision){
 // Resolution-only state. Snapshots and saves cannot supply this symbol.
 // Repeated party skills use the best living source at the opening, once.
 const powers=Symbol("specialties");
+// The persistent monster farm saves this cadence across action boundaries.
+export const specialtyHitCursor=a=>(a[powers]?.hits??0)%3;
+export function restoreSpecialtyHitCursor(a,cursor){if(a[powers])a[powers].hits=cursor;}
 const auras=new Set(["edges","embers","stone","mist","rescue","beast","insight","arcane","recovery","curse","march","rally"]);
 export function prepareSpecialties(actors){
  const party={player:{},enemy:{}};

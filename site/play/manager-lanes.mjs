@@ -8,7 +8,7 @@ import {settleLegacyWorkPair} from "./legacy-work-lane.mjs";
 import {
   ACTIVITIES, ATTRIBUTE_IDS, TIMING_PROFILE,
   newTeamGame, readSave, chooseActivity, settleManagerLane, desiredArenaPlayer,
-  automateSettledProgress, activateExpertise, LIVE_FIGHT_MAX_MS
+  automateSettledProgress, activateExpertise, LIVE_FIGHT_MAX_MS, xpToNextLevel
 } from "./engine.mjs?v=raid-001";
 import {teamBoutMs,fasterTeamSession} from "./team-timeline.mjs?v=group-004";
 import {GROUP_TIMELINE_VERSION} from "./battle-group-timing.mjs";
@@ -20,7 +20,10 @@ import {WORK_ROTATION,ingredientReserve,rotateManagerWork,rotationTravelMs} from
 import {blankArmourRequests,validArmourRequests,requestArmourSet,selectManagerWeapon,automateManagerEquipment,managerEquipmentPreview} from "./manager-equipment.mjs?v=npc-parity-001";
 
 import {blankTactics,validTactics,chooseTactic,validTacticSnapshot,activateTactics} from "./manager-tactics.mjs?v=manager-tactics-001";
-import {validRaidBuff} from "./raid-rules.mjs";
+import {validRaidBuff,raidCombatBonus,raidXpMultiplier} from "./raid-rules.mjs";
+import {advanceFarmSession,validFarmSession,startFarmSession,refreshFarmPlayers,moveFarmZone,FARM_TICK_MS,DEFAULT_FARM_ZONE} from "./farm-zone.mjs";
+import {awardTeamwork,teamworkRequiredXP} from "./teamwork.mjs";
+import {awardGroupPractice,groupSnapshots,recruitmentEnabled,RECRUIT_ARENA_TEAMWORK_RATE} from "./battle-group.mjs";
 import {validArenaPreferences} from "./arena-preferences.mjs";
 import {validAlphaClan,migrateAlphaClan} from "./alpha-clan.mjs";
 // Older open tabs must reject a new save even when the roster has no staff.
@@ -30,7 +33,7 @@ const count=n=>Number.isSafeInteger(n)&&n>=0;
 const validWork=id=>WORK_ROTATION.includes(id);
 const blankWork=id=>({activity:id,progressMs:0,travelMs:0});
 function validManagerShape(s){
-  return (s?.retiredTestClan===undefined||s.arenaOnly===true&&validAlphaClan(s.retiredTestClan))&&(s?.alphaClan===undefined||s.arenaOnly===true&&validAlphaClan(s.alphaClan))&&(s?.arenaPreferences===undefined||s.arenaOnly===true&&validArenaPreferences(s.arenaPreferences))&&(s?.raidBuff===undefined||s.arenaOnly===true&&validRaidBuff(s.raidBuff))&&s?.managerVersion===MANAGER_LANES_VERSION&&s.activity==="fighting"&&
+  return (s?.farmSession===undefined||s.arenaOnly===true&&s.combatSession===null&&validFarmSession(s.farmSession))&&(s?.retiredTestClan===undefined||s.arenaOnly===true&&validAlphaClan(s.retiredTestClan))&&(s?.alphaClan===undefined||s.arenaOnly===true&&validAlphaClan(s.alphaClan))&&(s?.arenaPreferences===undefined||s.arenaOnly===true&&validArenaPreferences(s.arenaPreferences))&&(s?.raidBuff===undefined||s.arenaOnly===true&&validRaidBuff(s.raidBuff))&&s?.managerVersion===MANAGER_LANES_VERSION&&s.activity==="fighting"&&
     s.transition===null&&s.wagons?.length===1&&s.wagons[0].activity==="fighting"&&
     s.wagons[0].plannedMs===null&&s.fightingRemainderMs===0&&s.productiveElapsedMs===0&&
     (s.arenaOnly===true?Boolean(s.battleGroup&&s.managerWork===undefined&&s.overlapParity===undefined&&Object.values(s.items??{}).every(v=>v===0)):s.arenaOnly===undefined&&validWork(s.managerWork?.activity)&&count(s.managerWork.progressMs)&&
@@ -57,7 +60,7 @@ export function readManagerGame(value){
     const s=readSave(raw);
     if(!s||!s.teamSecond||raw.battleAnalytics!==undefined&&!validBattleAnalytics(raw.battleAnalytics))return null;
     return {...s,...(raw.arenaOnly?readCoinHistory(raw.coinHistory):{}),combatSession:s.combatSession?.timelineVersion===GROUP_TIMELINE_VERSION?s.combatSession:fasterTeamSession(s.combatSession),managerVersion:MANAGER_LANES_VERSION,
-      ...(raw.alphaClan!==undefined?{alphaClan:structuredClone(raw.alphaClan)}:{}),...(raw.retiredTestClan!==undefined?{retiredTestClan:structuredClone(raw.retiredTestClan)}:{}),...(raw.arenaPreferences!==undefined?{arenaPreferences:structuredClone(raw.arenaPreferences)}:{}),...(raw.raidBuff!==undefined?{raidBuff:raw.raidBuff}:{}),battleAnalytics:raw.battleAnalytics??blankBattleAnalytics(),...(raw.battleGroup?{battleGroup:raw.arenaOnly?migrateGroupAttributes(s.battleGroup):s.battleGroup,groupAnalytics:structuredClone(raw.groupAnalytics)}:{}),...(raw.arenaOnly?{arenaOnly:true}:{managerWork:{...raw.managerWork},overlapParity:raw.overlapParity}),armourRequests:{...raw.armourRequests},managerTactics:structuredClone(raw.managerTactics)};
+      ...(raw.farmSession!==undefined?{farmSession:structuredClone(raw.farmSession)}:{}),...(raw.alphaClan!==undefined?{alphaClan:structuredClone(raw.alphaClan)}:{}),...(raw.retiredTestClan!==undefined?{retiredTestClan:structuredClone(raw.retiredTestClan)}:{}),...(raw.arenaPreferences!==undefined?{arenaPreferences:structuredClone(raw.arenaPreferences)}:{}),...(raw.raidBuff!==undefined?{raidBuff:raw.raidBuff}:{}),battleAnalytics:raw.battleAnalytics??blankBattleAnalytics(),...(raw.battleGroup?{battleGroup:raw.arenaOnly?migrateGroupAttributes(s.battleGroup):s.battleGroup,groupAnalytics:structuredClone(raw.groupAnalytics)}:{}),...(raw.arenaOnly?{arenaOnly:true}:{managerWork:{...raw.managerWork},overlapParity:raw.overlapParity}),armourRequests:{...raw.armourRequests},managerTactics:structuredClone(raw.managerTactics)};
   }catch{return null;}
 }
 // Internal coordinator hook for Phase 3, never a player-facing action.
@@ -82,6 +85,19 @@ export function enableArenaOnly(s){
  return {...next,battleGroup:migrateGroupAttributes(next.battleGroup),arenaOnly:true,items:Object.fromEntries(Object.keys(s.items).map(id=>[id,0]))};
 }
 export function newArenaManager(now=Date.now(),recruit=false){const s=enableArenaOnly(newBattleGroupManager(now));if(!recruit)return s;const battleGroup=initialRecruitGroup();return {...s,battleGroup,combatSession:startGroupSession(battleGroup,desiredArenaPlayer(s),s.teamwork.level,now>>>0,{rules:10,arenaFavorites:[],classInstincts:true,partyWideBuffs:true,teamInstincts:NEW_TEAM_INSTINCTS,teamFocus:NEW_TEAM_INSTINCTS?NEW_TEAM_FOCUS:undefined,arenaTactics:ARENA_TACTICS_VERSION,classKitRevision:NEW_ARENA_CLASS_KIT,arenaLayoutRevision:hasSpecializations(NEW_ARENA_CLASS_KIT)?NEW_ARENA_LAYOUT:undefined})};}
+// The play entry settles the prior frozen Arena first, then opts in to
+// normal PvE. Historical APIs/fixtures still read their original battles.
+export function enableMonsterFarming(s,zoneId=DEFAULT_FARM_ZONE){
+ requireManager(s);if(!s.arenaOnly)throw new RangeError("Monster farming needs the public manager");if(s.farmSession)return s;
+ const players=groupSnapshots(s.battleGroup,desiredArenaPlayer(s),10,true,true);
+ const farmSession=refreshFarmPlayers(startFarmSession(players,zoneId,s.settledAtMs>>>0),players,raidCombatBonus(s.raidBuff,s.settledAtMs));
+ return {...s,combatSession:null,farmSession,progressMs:0};
+}
+export function chooseMonsterFarmZone(s,id,now=s.settledAtMs,random=Math.random){
+ if(s.raidRun||s.tower?.run)return {state:s,reports:[]};
+ const out=settleManagerLive(s,now,random),state=enableMonsterFarming(out.state);
+ return {...out,state:{...state,farmSession:moveFarmZone(state.farmSession,id)}};
+}
 function managerUpgradePreview(s){
  return s.battleGroup?previewGroupUpgrade(s.battleGroup,s.coins,s.skills.fighting.level):managerEquipmentPreview(s);
 }
@@ -108,7 +124,22 @@ function laneTime(before,after){
   if(!count(total)||total%100)throw new Error("Nonconserving lane effort");
   return total/100;
 }
+function farmPair(s,end,online){
+ const elapsed=Math.max(0,end-s.settledAtMs),players=online?groupSnapshots(s.battleGroup,desiredArenaPlayer(s),10,true,true):s.farmSession.players;
+ const frozen=refreshFarmPlayers(s.farmSession,players,raidCombatBonus(s.raidBuff,s.settledAtMs));
+ const r=advanceFarmSession(frozen,elapsed),prior=s.skills.fighting,missing=Math.max(0,xpToNextLevel(prior.level)-prior.xp);
+ const units=r.xp*Math.round(raidXpMultiplier(s)*10)+(r.session.xpRemainder??0);
+ if(!count(units)||!count(s.coins+r.coins))throw new RangeError("Farm progression overflow");
+ const xp=Math.min(missing,Math.floor(units/10)),fighting={...prior,xp:prior.xp+xp};
+ const battleGroup=syncRecruitment(awardGroupPractice(s.battleGroup,frozen.players,r.practiceMs,true),fighting.level);
+ const teamwork=awardTeamwork(s.teamwork,Math.min(r.kills,teamworkRequiredXP(s.teamwork.level))*(recruitmentEnabled(battleGroup)?RECRUIT_ARENA_TEAMWORK_RATE:1));
+ const farmSession={...r.session,xpRemainder:xp<missing?units%10:0};
+ const next={...s,farmSession,battleGroup,teamwork,skills:{...s.skills,fighting},coins:s.coins+r.coins,settledAtMs:end};
+ const combatMs=Math.max(0,elapsed-r.downtimeMs),report={activity:"fighting",elapsedMs:elapsed,productiveMs:combatMs,completed:r.kills,gainedXP:xp,gainedCoins:r.coins,farm:{kills:r.kills,estimatedSteps:r.estimatedSteps,simulatedSteps:r.simulatedSteps}};
+ return {state:next,reports:[report],report,effort:{combatMs,workMs:0,overlap:0,combatTime:combatMs,workTime:0}};
+}
 function pair(s,end,random,online){
+  if(s.farmSession)return farmPair(s,end,online);
   if(s.arenaOnly){
     const a=settleManagerLane(s,end,random,online),c=a.state,combatMs=a.report?.productiveMs??0;
     const next={...c,battleGroup:syncRecruitment(c.battleGroup,c.skills.fighting.level),settledAtMs:online?c.settledAtMs:end};
@@ -152,8 +183,8 @@ export function settleManagerLive(s,now=Date.now(),random=Math.random){
   for(let i=0;next.settledAtMs<now;i++){
     if(i>=64)throw new Error("Manager live boundary limit");
     const before=next.settledAtMs;
-    const duration=teamBoutMs(next.combatSession,true,Boolean(next.battleGroup));
-    const segment=Math.min(now-before,duration-((next.combatSession?.elapsedMs??0)%duration),
+    const duration=next.farmSession?FARM_TICK_MS:teamBoutMs(next.combatSession,true,Boolean(next.battleGroup));
+    const segment=Math.min(now-before,next.farmSession?duration-next.farmSession.remainderMs:duration-((next.combatSession?.elapsedMs??0)%duration),
       next.arenaOnly?Infinity:(next.managerWork.travelMs||ACTIVITIES[next.managerWork.activity].durationMs-next.managerWork.progressMs),
       ACTIVITIES.fighting.durationMs-next.progressMs,
       next.raidBuff?.expiresAtMs>before?next.raidBuff.expiresAtMs-before:Infinity);

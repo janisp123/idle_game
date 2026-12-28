@@ -4,11 +4,13 @@ import {planningWindow,planningMs} from "./team-focus.mjs";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raidAttemptMs} from "./raid-session.mjs";
 import {xpToNextLevel} from "./engine.mjs?v=raid-001";
-import {newArenaManager,createPersonalResetSnapshot,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,startArenaRaid,startArenaTower,stopArenaTowerAfterFloor,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
+import {newArenaManager,createPersonalResetSnapshot,enableMonsterFarming,chooseMonsterFarmZone,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,startArenaRaid,startArenaTower,stopArenaTowerAfterFloor,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
 import {createGroupEditor} from "./battle-group-editor.mjs?v=individual-stats-001";
 import {GUEST_SAVE_KEY} from "./manager-save-key.mjs";
 import {MANAGER_SAVE_KEY,MANAGER_CLOCK_KEY,RETIRED_MANAGER_KEYS} from "./manager-migration.mjs?v=individual-stats-001";
 import {ITEM_GRADES} from "./smith.mjs?v=gear-a3";
+import {publicMonsterFarming} from "./farm-mode.mjs";
+import {createFarmView} from "./farm-view.mjs";
 import {createArenaView} from "./arena-view.mjs?v=shared-battle-001";
 import {createRaidView} from "./raid-view.mjs?v=shared-battle-001";
 import {cloneRewardGrade} from "./clone-opponents.mjs?v=npc-parity-001";
@@ -58,6 +60,7 @@ $("arenaFighterDialog").addEventListener("close",()=>{
 });
 const battleScreen=createBattleScreen($("arenaLiveGrid"),$("arenaLiveBoard"));
 const arenaView=createArenaView(showFighterProgress,showOpponentProgress,battleScreen.port("arena"));
+const farmView=createFarmView(showFighterProgress,id=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:chooseMonsterFarmZone(s,id,t)),battleScreen.port("farm"));
 import {towerProgress,towerAttemptMs} from "./endless-tower.mjs";
 import {createTowerView} from "./tower-view.mjs?v=shared-battle-001";
 const towerView=createTowerView(battleScreen.port("tower"));
@@ -95,6 +98,7 @@ function renderTower(){const t=towerProgress(state),run=t.run,next=t.highest+1; 
 // A rollback can alternate between instant and legacy fights on the same board.
 const planningBar=$("fightPlanning");
 function renderPlanning(mode){
+ if(mode==="farm"){planningBar.hidden=true;return;}
  const run=mode==="raid"?state.raidRun:mode==="tower"?towerProgress(state).run:null;
  const session=mode==="arena"?state.combatSession:run?.frozen;
  let window=null;
@@ -126,19 +130,23 @@ function renderResetButton(){
 function render(){
  if(!state)return;
  renderResetButton();
- text("character-heading",state.name==="Wanderer"?"Your Arena":state.name);
+ text("character-heading",state.name==="Wanderer"?(state.farmSession?"Your party":"Your Arena"):state.name);
  text("coinWallet",fmt(state.coins)+" coins");
  renderSpending(state.coinHistory);
  editor.render(state.battleGroup);renderPreferences();
- text("arenaStage","Arena difficulty: "+ITEM_GRADES[state.combatSession?.rank?.grade??cloneRewardGrade(state.skills.fighting.level)]);text("fightingLevel","Fighting Lv "+state.skills.fighting.level);meter("fightingXP",state.skills.fighting);
- text("arenaNext", "Automatic matchmaking · Teamwork Lv "+state.teamwork.level);
- const mode=worldView.showing()?"world":state.raidRun?"raid":towerProgress(state).run?"tower":"arena";
+ text("arenaStage",state.farmSession?"Monster farming":"Arena difficulty: "+ITEM_GRADES[state.combatSession?.rank?.grade??cloneRewardGrade(state.skills.fighting.level)]);text("fightingLevel","Fighting Lv "+state.skills.fighting.level);meter("fightingXP",state.skills.fighting);
+ text("arenaNext",(state.farmSession?"Automatic hunting":"Automatic matchmaking")+" · Teamwork Lv "+state.teamwork.level);
+ const mode=worldView.showing()?"world":state.raidRun?"raid":towerProgress(state).run?"tower":state.farmSession?"farm":"arena";
+ $("arenaPreferencePanel").hidden=Boolean(state.farmSession);
+ $("arenaHeading").firstChild.textContent=state.farmSession?"Farming zone ":"Arena ";
  battleScreen.activate(mode);
  const hideArena=mode!=="arena";
- $("battleFighters").hidden=hideArena;$("arenaRosters").hidden=hideArena;$("arenaNext").hidden=hideArena;
+ const farm=mode==="farm";$("farmStatusPanel").hidden=!farm;
+ $("battleFighters").hidden=hideArena;$("arenaRosters").hidden=hideArena&&!farm;$("arenaNext").hidden=hideArena&&!farm;
+ $("arenaEnemyBuffs").hidden=farm;
  $("worldBossFight").hidden=mode!=="world";
  if(liveReady){
-  if(mode==="arena")arenaView.render(state);
+  if(mode==="arena")arenaView.render(state);else if(mode==="farm")farmView.render(state);
   raidView.render(state,worldView.blocking());renderPlanning(mode);
  }
  renderTower();worldView.renderControls();
@@ -163,8 +171,9 @@ function savedClock(raw){
 function commit(out,entry=false,newClock=clock){
  if(blocked)throw Error("Save cannot be read. Original data retained.");
  const current=managerStorage.getItem(saveKey);
- if(current!==stored){const newer=retireTestClan(readArenaManager(current));if(!newer)throw Error("Save changed in another tab");const nextClock=savedClock(current);state=newer;arenaView.reset();stored=current;clock=nextClock;lastVisible=false;render();return false;}
- const savedState=retireTestClan(out.state);
+ if(current!==stored){const newer=retireTestClan(readArenaManager(current));if(!newer)throw Error("Save changed in another tab");const nextClock=savedClock(current);state=newer;arenaView.reset();farmView.reset();stored=current;clock=nextClock;lastVisible=false;render();return false;}
+ let savedState=retireTestClan(out.state);
+ if(publicMonsterFarming&&!savedState.farmSession&&!savedState.raidRun&&!towerProgress(savedState).run)savedState=enableMonsterFarming(savedState);
  const serialized=JSON.stringify({...savedState,managerClock:newClock});
  if(!out.state.arenaOnly||!readArenaManager(serialized))throw Error("Candidate save failed validation");
  if(newClock!==null&&!parseAlphaClock(newClock))throw Error("Candidate clock failed validation");
@@ -202,7 +211,7 @@ $("resetPersonalProgress").addEventListener("click",()=>{
    text("resetPersonalStatus","Resetting account progress…");
    window.frameElement.dispatchEvent(new CustomEvent("vigil:reset-requested",{detail:raw}));
   }else if(commit({state:snapshot,reports:[]},true,null)){
-   editor.reset();arenaView.reset();lastVisible=false;$("arenaFighterDialog").close();render();
+   editor.reset();arenaView.reset();farmView.reset();lastVisible=false;$("arenaFighterDialog").close();render();
   }
  });
 });
@@ -214,7 +223,7 @@ window.addEventListener("message",event=>{
    if(raw!==resetPending){blocked=true;throw Error("Account reset response changed. Reload to verify.");}
    const fresh=readArenaManager(raw);if(!fresh){blocked=true;throw Error("Account reset could not be read. Reload to verify.");}
    state=fresh;stored=raw;clock=null;resetPending=null;lastVisible=false;
-   editor.reset();arenaView.reset();$("arenaFighterDialog").close();
+   editor.reset();arenaView.reset();farmView.reset();$("arenaFighterDialog").close();
    text("resetPersonalStatus","Personal progress reset.");render();
   });
  }else if(event.data==="vigil:reset-failed"){
@@ -241,7 +250,7 @@ enqueue(()=>{
  let retired=false,raidInterrupted=false;
  if(stored){const loaded=readArenaManager(stored);state=retireTestClan(loaded);retired=state!==loaded;if(!state){blocked=true;throw Error("Manager save is unreadable; no data has been overwritten.");}try{clock=savedClock(stored);}catch(error){blocked=true;throw error;}}
  else{clock=null;state=newArenaManager(Date.now(),true);}
- if(!stored||retired||state.raidRun||state.settledAtMs<now()){const out=enterArena(state,now());raidInterrupted=Boolean(out.raidInterrupted);if(!commit(out,true))return;}else render();
+ if(!stored||retired||state.raidRun||state.settledAtMs<now()||(publicMonsterFarming&&!state.farmSession&&!towerProgress(state).run)){const out=enterArena(state,now());raidInterrupted=Boolean(out.raidInterrupted);if(!commit(out,true))return;}else render();
  // Only remove this game's retired keys after a valid new-epoch save exists.
  if(!accountLab)for(const key of RETIRED_MANAGER_KEYS)managerStorage.removeItem(key);
  lastVisible=!raidInterrupted&&document.visibilityState!=="hidden";$("saveStatus").setAttribute("data-game-ready","true");text("saveStatus",savedLabel);

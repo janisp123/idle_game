@@ -1,5 +1,6 @@
 // Single set of role shapes for the Arena roster and replay.
 export const ARENA_ROLE_ICONS=Object.freeze({
+ monster:Object.freeze({label:"Monster",path:"M3 19 6 7l4 4 2-7 2 7 4-4 3 12M6 17l3 2m6 0 3-2M9 13h.1m5.9 0h.1"}),
  tank:Object.freeze({label:"Tank",path:"M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5Z"}),
  melee:Object.freeze({label:"Melee",path:"M3 21 21 3M3 3 21 21M3 15l6 6M15 3l6 6"}),
  ranged:Object.freeze({label:"Archer",path:"M8 3Q22 12 8 21V3M3 12h19m-4-4 4 4-4 4"}),

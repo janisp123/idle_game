@@ -1,8 +1,8 @@
 # Changelog and task handoffs
 
-## 28 December 2026 - chat - VIGIL-MONSTER-FARM-001 / VIGIL-PERSONAL-RESET-001 - STARTED
+## 28 December 2026 - chat - VIGIL-MONSTER-FARM-001 / VIGIL-PERSONAL-RESET-001 - LOCAL CANDIDATE
 
-Owner approved persistent normal PvE monster farming and same-account personal progression reset. [Design and plan](mechanics/MONSTER_FARMING_PLAN.md). Branch `feat/continuous-monster-farming` from 42bb125a. Baseline group manager 3/3, startup sync 9/9 with LF input (Windows CRLF-sensitive fixture). Next implement confirmed reset and continuous farming with focused local checks; no hosted CI or release.
+Owner approved persistent normal PvE monster farming and same-account personal progression reset. [Design and plan](mechanics/MONSTER_FARMING_PLAN.md). Branch `feat/continuous-monster-farming` from 42bb125a. Baseline group manager 3/3, startup sync 9/9 with LF input (Windows CRLF-sensitive fixture). Implemented confirmed personal reset and versioned monster farming, including stale account reader fence. Focused tests in tools/test_monster_farming.mjs, tools/test_personal_reset.mjs, tools/test_vigil_startup_sync.mjs and bundled localhost browser smoke (--farm). Pending independent review and coordinated merge/release; no hosted CI or production data touched.
 
 ## 23 December 2026 · cw · VIGIL-CLAN-INACTIVITY-001 · In review
 

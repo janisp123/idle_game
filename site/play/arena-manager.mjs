@@ -1,5 +1,5 @@
 // Public arena/raid coordinator. Legacy work remains isolated.
-import {newArenaManager,enableArenaOnly,readManagerGame,enterManagerGame,settleManagerLive,chooseManagerGroupClass,chooseManagerGroupStance} from "./manager-lanes.mjs?v=raid-001";
+import {newArenaManager,enableArenaOnly,enableMonsterFarming,chooseMonsterFarmZone,readManagerGame,enterManagerGame,settleManagerLive,chooseManagerGroupClass,chooseManagerGroupStance} from "./manager-lanes.mjs?v=raid-001";
 import {validRaidRun,validRaidLast,beginRaid,advanceRaid,raidAttemptMs} from "./raid-session.mjs";
 import {saveArenaPreferences} from "./arena-preferences.mjs";
 import {enrollAlphaClan,advanceConstruction,setClanPriority,clanWeekEnd} from "./alpha-clan.mjs";
@@ -7,9 +7,9 @@ import {validClanRegistration,registerClanRaid,settleClanRaid} from "./clan-raid
 import {activeGroupIds} from "./battle-group.mjs?v=group-001";
 import {groupCoinRatio} from "./battle-group-timeline.mjs?v=raid-001";
 import {towerProgress,validTower,raidUnlocked,beginTower,advanceTower,stopTowerAfterFloor} from "./endless-tower.mjs";
-export {newArenaManager,enableArenaOnly};
+export {newArenaManager,enableArenaOnly,enableMonsterFarming,chooseMonsterFarmZone};
 // Fresh personal progression only. Account identity and shared records are not here.
-export function createPersonalResetSnapshot(now=Date.now()){return {...newArenaManager(now,true),managerClock:null};}
+export function createPersonalResetSnapshot(now=Date.now()){return {...enableMonsterFarming(newArenaManager(now,true)),managerClock:null};}
 export function readArenaManager(value){
  try{
   const raw=typeof value==="string"?JSON.parse(value):value,s=readManagerGame(raw);if(!s)return null;
