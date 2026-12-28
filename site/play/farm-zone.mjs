@@ -5,7 +5,7 @@ import {GROUP_IDS} from "./battle-group.mjs";
 import {fighter,WEAPONS,seededRandom,resolveStrike,wound} from "./physical-actions.mjs";
 import {validGroupSnapshot,classWeapon,prepareClassActor,expireClassEffects,tryClassAction} from "./battle-group-actions.mjs";
 import {SUPPORT_KIT_REVISION,kitActor,pilotKit,mainClassSkill} from "./class-kits.mjs";
-import {prepareKitActor,expireKitEffects,markKitMovement,rooted,silenced,incapacitated} from "./class-effects.mjs";
+import {prepareKitActor,expireKitEffects,markKitMovement,rooted,silenced,incapacitated,farmMonsterActor} from "./class-effects.mjs";
 import {prepareSpecialties,specialtyHitCursor,restoreSpecialtyHitCursor} from "./specialty-skills.mjs";
 import {prepareSupport} from "./support-auras.mjs";
 import {openPartySupport,tryGroupMend,tryKitAction} from "./class-ability-policy.mjs";
@@ -56,7 +56,11 @@ function powers(actors){
  prepareSpecialties(actors);prepareSupport(actors);
  for(const a of actors)restoreSpecialtyHitCursor(a,a.specialtyHits??0);
 }
-function opening(actors){
+function opening(actors,bonus){
+ for(const a of actors)if(a.side==="player"){
+  if(bonus){a.raidBonusDamage=bonus.damage;a.raidBonusDefence=bonus.defence;}
+  else{delete a.raidBonusDamage;delete a.raidBonusDefence;}
+ }
  powers(actors);for(const a of actors.filter(x=>x.side==="player"&&alive(x)))openPartySupport(a,actors,()=>{});
 }
 export function startFarmSession(players,zoneId=DEFAULT_FARM_ZONE,seed=0){
@@ -85,11 +89,11 @@ function step(s,actors,z){
  const practiceMs=Object.fromEntries(GROUP_IDS.map(id=>[id,0])),events=[];let downtimeMs=0;
  const record=(a,b,type,extra={})=>{if(events.length<24)events.push({actor:a?.id??null,target:b?.id??null,type,damage:extra.damage??0,healing:extra.healing??0});};
  for(let i=n;i<actors.length;i++){const a=actors[i];if(!alive(a)&&a.respawnIn>0&&!--a.respawnIn){actors[i]=monsterActor(i-n,z,actors);record(null,actors[i],"respawn");}}
- if(s.recovering){downtimeMs=FARM_TICK_MS;if(!--s.recovering){const liveMonsters=actors.slice(n);let p=[];Object.values(s.players).forEach((snapshot,i)=>p.push(partyActor(snapshot,i,z,[...p,...liveMonsters])));actors.splice(0,n,...p);opening(actors);record(null,null,"recover");}}
+ for(const a of actors){expireClassEffects(a,round);expireKitEffects(a,round);if(kitActor(a)||farmMonsterActor(a))a.kitRound=round;}
+ if(s.recovering){downtimeMs=FARM_TICK_MS;if(!--s.recovering){const liveMonsters=actors.slice(n);let p=[];Object.values(s.players).forEach((snapshot,i)=>p.push(partyActor(snapshot,i,z,[...p,...liveMonsters])));actors.splice(0,n,...p);opening(actors,s.bonus);record(null,null,"recover");}}
  else if(actors.slice(0,n).some(alive)){
   powers(actors);
   const roll=seededRandom(Math.imul(s.seed^(round>>>0),2654435761)>>>0),speedRoll=seededRandom(Math.imul(s.seed^(round>>>0)^0x85ebca6b,2246822519)>>>0);
-  for(const a of actors){expireClassEffects(a,round);expireKitEffects(a,round);if(kitActor(a))a.kitRound=round;else for(const key of Object.keys(a.controlEffects??{}))if(round>=a.controlEffects[key]){delete a.controlEffects[key];if(a.controlStrength)delete a.controlStrength[key];}}
   const order=actors.filter(alive).map(a=>({a,score:statInitiative(a,activeWeapon(a).type)+roll()*10})).sort((a,b)=>b.score-a.score);
   for(const {a} of order){
    if(!alive(a))continue;a.actions++;if(kitActor(a))a.kitStationary++;if(a.guardOpen>0)a.guardOpen--;
@@ -136,7 +140,9 @@ export function advanceFarmSession(session,elapsedMs){
 // retains the party's health, tile and cooldown; joining slots spawn once.
 export function refreshFarmPlayers(session,players,bonus=null){
  if(!validFarmSession(session)||!validPlayers(players))throw new RangeError("Invalid farm roster");
- if(JSON.stringify(players)===JSON.stringify(session.players)&&JSON.stringify(bonus)===JSON.stringify(session.bonus??null))return session;
+ // Older camp saves can have the correct session bonus but no actor bonuses.
+ if(JSON.stringify(players)===JSON.stringify(session.players)&&JSON.stringify(bonus)===JSON.stringify(session.bonus??null)
+  &&session.actors.every(a=>a.side!=="player"||a.raidBonusDamage===bonus?.damage&&a.raidBonusDefence===bonus?.defence))return session;
  const z=zoneFor(session.zoneId),old=Object.keys(session.players).length,actors=session.actors.map(decode),monsters=actors.slice(old),next=[];
  for(const [i,p] of Object.values(players).entries()){
   const prior=actors[i],same=prior?.side==="player";let a;
@@ -146,7 +152,6 @@ export function refreshFarmPlayers(session,players,bonus=null){
     for(const k of ["weapon","shield","armour"])if(JSON.stringify(session.players[GROUP_IDS[i]].condition?.[k])!==JSON.stringify(p.condition?.[k]))a[k]=fresh[k];
    }else{a={...fresh,...preserved,kitReady:prior.kitReady,readyRound:prior.readyRound};}
   }else a=partyActor(p,i,z,[...next,...monsters]);
-  if(bonus){a.raidBonusDamage=bonus.damage;a.raidBonusDefence=bonus.defence;}else{delete a.raidBonusDamage;delete a.raidBonusDefence;}
   next.push(a);
  }
  // A new class/roster may supply different permanent support. Preserve the
@@ -154,7 +159,7 @@ export function refreshFarmPlayers(session,players,bonus=null){
  const all=[...next,...monsters];
  // A previously selected support must not leave a permanent buff behind.
  for(const a of next)for(const [id,e] of a.partySupport??[])if(e.until===null)a.partySupport.delete(id);
- opening(all);return {...session,players:cloneJson(players),bonus:bonus??null,actors:all.map(encode)};
+ opening(all,bonus);return {...session,players:cloneJson(players),bonus:bonus??null,actors:all.map(encode)};
 }
 
 // Moving between zones intentionally changes coordinates and scenery, never

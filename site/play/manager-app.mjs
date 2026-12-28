@@ -137,7 +137,6 @@ function render(){
  text("arenaStage",state.farmSession?"Monster farming":"Arena difficulty: "+ITEM_GRADES[state.combatSession?.rank?.grade??cloneRewardGrade(state.skills.fighting.level)]);text("fightingLevel","Fighting Lv "+state.skills.fighting.level);meter("fightingXP",state.skills.fighting);
  text("arenaNext",(state.farmSession?"Automatic hunting":"Automatic matchmaking")+" · Teamwork Lv "+state.teamwork.level);
  const mode=worldView.showing()?"world":state.raidRun?"raid":towerProgress(state).run?"tower":state.farmSession?"farm":"arena";
- $("arenaPreferencePanel").hidden=Boolean(state.farmSession);
  $("arenaHeading").firstChild.textContent=state.farmSession?"Farming zone ":"Arena ";
  battleScreen.activate(mode);
  const hideArena=mode!=="arena";

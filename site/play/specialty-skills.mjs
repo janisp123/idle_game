@@ -1,6 +1,7 @@
 // Specializations keep their level-30 kit. No new save fields, actions or timers.
 import {GROUP_CLASS_IDS} from "./battle-group-classes.mjs?v=group-001";
 import {hasSpecializations,kitStrength} from "./class-kits.mjs";
+import {farmMonsterActor} from "./class-effects.mjs";
 
 const perk=(name,effect,percent,text)=>({name,effect,value:percent/100,description:text.replace("#",percent+"%")});
 const ally=(name,effect,value,text)=>perk(name,effect,value,text+" Same skill does not stack.");
@@ -120,6 +121,8 @@ const auras=new Set(["edges","embers","stone","mist","rescue","beast","insight",
 export function prepareSpecialties(actors){
  const party={player:{},enemy:{}};
  for(const a of actors){
+  // Both sides of a strike need context. Monsters contribute no perks or auras.
+  if(farmMonsterActor(a)){a[powers]={team:{},hits:0};continue;}
   if(!hasSpecializations(a.classKitRevision))continue;
   const team=party[a.side],self=a[powers]={team,hits:0};
   if(a.novice||a.hp<=0||!Number.isInteger(a.recruitLevel)||a.recruitLevel<40)continue;

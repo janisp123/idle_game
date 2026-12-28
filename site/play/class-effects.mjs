@@ -30,10 +30,11 @@ export function partySupportReadout(actors,side="player"){
 }
 export function expireKitEffects(a,round){
  for(const [id,entry] of a.partySupport??[])if(entry.until!==null&&round>=entry.until)a.partySupport.delete(id);
- if(!kitActor(a))return;
+ const kit=kitActor(a);
+ if(!kit&&!farmMonsterActor(a))return;
  if([7,8,9,10].includes(a.groupCombatRules))for(const key of Object.keys(a.controlEffects??{}))if(round>=a.controlEffects[key]){delete a.controlEffects[key];if(a.controlStrength)delete a.controlStrength[key];}
  for(const key of ["kitFocusUntil","kitSlowUntil","kitDisruptUntil","kitBraceUntil","kitTotemUntil","kitPactUntil","kitTempoUntil","kitSealUntil"])if(round>=a[key])a[key]=0;
- if([7,8,9,10].includes(a.groupCombatRules)&&!a.kitTempoUntil)a.kitMagicTempo=false;
+ if(kit&&[7,8,9,10].includes(a.groupCombatRules)&&!a.kitTempoUntil)a.kitMagicTempo=false;
 }
 export function markKitMovement(a){if(kitActor(a)){a.kitStationary=0;a.kitFocusUntil=0;}}
 export const kitApproach=a=>!kitActor(a)?1:(a.novice?1:a.classId==="swiftblade"?B.swiftPursuit:a.classId==="ragebreaker"?B.ragePursuit:a.classId==="forgecaller"?B.forgeApproach:1)*((a.kitSlowUntil>0||controlActive(a,"slow"))?(a.classId==="wellspring"?B.resilienceSlow:.5):1)*(a.kitTotemUntil>0&&a.kitTotemMode==="balanced"?B.totemApproach:1);

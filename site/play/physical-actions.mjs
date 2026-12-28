@@ -123,7 +123,7 @@ export function vitals(target) {
 export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,speedRoll,record,interruptApproach,onBleed=()=>{},explainStrikes=false}){
   const attack = actor.counter && actor.shield.hp > 0 ? BASH : active;
   const kit=kitStrikeModifiers(actor,target,attack,distance);
-  if(hasSpecializations(actor.classKitRevision))specialtyStrike(kit,actor,target,attack,distance);
+  if(hasSpecializations(actor.classKitRevision)||farmMonsterActor(actor))specialtyStrike(kit,actor,target,attack,distance);
   const counter = actor.counter;
   actor.counter = false;
   const constriction = Math.max(0, (attack.clearance ?? 0) - (terrain.clearance ?? 2));

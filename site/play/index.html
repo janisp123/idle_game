@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./fantasy-ui.css?v=shared-board-first-001">
 <link rel="stylesheet" href="./vigil-grimdark.css">
 <link rel="stylesheet" href="./vigil-style.css?v=arena-specialties-001">
-<script type="module" src="./play.bundle.mjs?v=f942b0269a10cbf6"></script>
+<script type="module" src="./play.bundle.mjs?v=96b2c216acfe0086"></script>
 </head>
 <body>
 <a class="skip-link" href="#game">Skip to game</a>
@@ -28,7 +28,7 @@
 <div class="line"><strong id="arenaStage">Non-grade</strong><span id="fightingLevel">Fighting Lv 1</span></div>
 <progress id="fightingXP" aria-label="Fighting experience" value="0" max="40"></progress>
 <p id="arenaNext" class="quiet"></p>
-<details id="arenaPreferencePanel"><summary>★ Preferred environments</summary><p class="quiet">Star exactly three of eight. Each becomes 22.5% likely instead of 12.5%; the other five become 6.5%. Save once every 24 hours. Changes apply to the next battle.</p><div id="arenaPreferenceChoices" class="choice-grid two" role="group" aria-label="Preferred environments"></div><button id="arenaPreferenceSave" type="button" disabled>Save three favorites</button><p id="arenaPreferenceStatus" class="quiet" role="status">Loading environments…</p></details>
+<details id="arenaPreferencePanel"><summary>★ PvP terrain preferences</summary><p class="quiet">Choose three favorites. Ranked PvP combines both players’ choices. Your farming zone stays the same. You can save once every 24 hours.</p><div id="arenaPreferenceChoices" class="choice-grid two" role="group" aria-label="PvP terrain preferences"></div><button id="arenaPreferenceSave" type="button" disabled>Save three favorites</button><p id="arenaPreferenceStatus" class="quiet" role="status">Loading environments…</p></details>
 <section id="farmStatusPanel" hidden aria-label="Monster farming"><details id="farmZonePanel"><summary>Choose a farming zone</summary><p class="quiet">Monsters respawn individually; your party stays here until you travel. Higher-level zones have stronger monsters and greater rewards.</p><div id="farmZoneChoices" class="choice-grid two" role="group" aria-label="Farming zones"></div></details><div class="line"><strong id="farmZoneName"></strong><span id="farmKills"></span></div><p id="farmAction" class="quiet">Starting…</p></section>
 <div id="battleFighters" class="arena-match" data-phase="preparing">
   <div class="arena-center">

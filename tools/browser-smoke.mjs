@@ -105,6 +105,17 @@ try{
     assert.equal(await evaluate('document.querySelectorAll("#farmZoneChoices button").length'),8);
     assert.equal(await evaluate('document.querySelectorAll("#arenaEnemies .battle-fighter").length'),2);
     assert.equal(await evaluate('document.getElementById("farmStatusPanel").hidden'),false);
+    assert.ok(await evaluate(`(()=>{
+      const p=document.getElementById("arenaPreferencePanel"),summary=p.querySelector("summary");
+      if(!summary.checkVisibility()||!summary.textContent.includes("PvP"))return false;
+      summary.click();
+      const choices=[...p.querySelectorAll("button[data-zone]")];
+      if(choices.length!==8||choices.some(b=>!b.checkVisibility()||b.disabled))return false;
+      choices.slice(0,3).forEach(b=>b.click());
+      document.getElementById("arenaPreferenceSave").click();p.open=false;return true;
+    })()`),"PvP terrain editor accessible while farming");
+    await until(async()=>(await state()).arenaPreferences?.favorites.length===3,"PvP terrain preferences saved");
+    assert.equal((await state()).farmSession.zoneId,start.farmSession.zoneId);
     assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),"no horizontal overflow");
     await evaluate('Date.now=()=>'+(fixedNow+90000));
     await until(async()=>{const s=await state();return s.farmSession.kills>0;},"monster kill rewards");

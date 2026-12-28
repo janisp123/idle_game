@@ -4,6 +4,9 @@ import * as farm from "../site/play/farm-zone.mjs";
 import {newArenaManager} from "../site/play/manager-lanes.mjs";
 import {groupSnapshots} from "../site/play/battle-group.mjs";
 import {desiredArenaPlayer} from "../site/play/engine.mjs";
+import {prepareSpecialties,specialtyStrike} from "../site/play/specialty-skills.mjs";
+import {resolveStrike,WEAPONS} from "../site/play/physical-actions.mjs";
+import {raidCombatBonus,raidVictoryBuff} from "../site/play/raid-rules.mjs";
 const initial=()=>{const s=newArenaManager(0,true);return farm.startFarmSession(groupSnapshots(s.battleGroup,desiredArenaPlayer(s),10,true,true),"open_field",1234);};
 const actor=(s,id)=>s.actors.find(a=>a.id===id);
 
@@ -24,13 +27,25 @@ test("one persistent zone pays an individual death once and respawns independent
  assert.equal(later.session.kills,first.session.kills);
 });
 
-test("full party defeat recovers in the same zone without a fake enemy kill",()=>{
- const base=initial();actor(base,"player:0").hp=0;
+test("full party defeat keeps the active blessing and zone without a fake enemy kill",()=>{
+ const s=initial(),buff=raidVictoryBuff(null,50,0),bonus=raidCombatBonus(buff,0);
+ const base=farm.refreshFarmPlayers(s,s.players,bonus);actor(base,"player:0").hp=0;
  const down=farm.advanceFarmSession(base,farm.FARM_TICK_MS);
  assert.equal(down.session.wipes,1);assert.ok(down.session.recovering>0);assert.equal(down.kills,0);
  const revived=farm.advanceFarmSession(down.session,farm.FARM_TICK_MS*down.session.recovering);
  assert.equal(revived.session.wipes,1);assert.equal(revived.session.zoneId,base.zoneId);
  assert.ok(actor(revived.session,"player:0").hp>0);
+ const saved=JSON.parse(JSON.stringify(revived.session));
+ assert.equal(actor(saved,"player:0").raidBonusDamage,bonus.damage);
+ assert.equal(actor(saved,"player:0").raidBonusDefence,bonus.defence);
+ assert.equal(actor(saved,"enemy:0").raidBonusDamage,undefined);
+ assert.equal(farm.refreshFarmPlayers(saved,s.players,bonus),saved);
+ delete actor(saved,"player:0").raidBonusDamage;
+ const repaired=farm.refreshFarmPlayers(saved,s.players,bonus);
+ assert.equal(actor(repaired,"player:0").raidBonusDamage,bonus.damage);
+ const expired=farm.refreshFarmPlayers(repaired,s.players,raidCombatBonus(buff,buff.expiresAtMs));
+ assert.equal(actor(expired,"player:0").raidBonusDamage,undefined);
+ assert.equal(actor(expired,"player:0").raidBonusDefence,undefined);
 });
 
 test("normal small settlements survive a JSON save and split exactly",()=>{
@@ -90,4 +105,47 @@ test("class offense, defense and control immunity work against actual farm monst
  assert.equal(kitControlAllowed(monster,2),false);
  assert.equal(applyControl(monster,"root",2,rage),false);
  assert.equal(kitControlAllowed(monster,monster.classControlUntil),true);
+});
+
+test("specialist attacks and defenses work with a neutral farm monster",()=>{
+ const s=initial(),monster=actor(s,"enemy:0");
+ const archer={...actor(s,"player:0"),classId:"longshot",novice:false,kitStationary:2,recruitLevel:50,classLevel:50};
+ prepareSpecialties([archer,monster]);
+ const m={aim:0,impact:1,crit:0,dodge:0,block:0};
+ specialtyStrike(m,archer,monster,WEAPONS.bow,2);
+ assert.equal(m.aim,.07);assert.equal(m.impact,1.13);
+ assert.equal(monster.classId,undefined);assert.equal(monster.classKitRevision,undefined);
+ function incoming(level){
+  const wolf=structuredClone(monster),rolls=[0,.99,.5];
+  const guard={...archer,classId:"frostweaver",recruitLevel:level,hp:1000,maxHP:1000};
+  prepareSpecialties([guard,wolf]);
+  resolveStrike(wolf,guard,{active:{...WEAPONS.sword_shield,power:100},bow:false,distance:0,terrain:farm.FARM_ZONES[0].terrain,
+   roll:()=>rolls.shift()??.5,speedRoll:()=>1,record:()=>{},interruptApproach:()=>{}});
+  return 1000-guard.hp;
+ }
+ assert.ok(incoming(50)<incoming(49),"Ice Veil reduces a real monster strike");
+});
+
+test("late Dreadguard block weakens a farm monster until the correct round across a save",()=>{
+ const s=initial();s.round=9;
+ for(const a of s.actors)a.recovery=8;
+ Object.assign(actor(s,"enemy:0"),{kitDisruptUntil:11,kitSlowUntil:11,controlEffects:{root:11},controlStrength:{root:1}});
+ const before=farm.advanceFarmSession(s,farm.FARM_TICK_MS).session,wolf=actor(before,"enemy:0");
+ const p=actor(before,"player:0"),rolls=[0,.99,0],events=[];
+ const guard={...structuredClone(p),classId:"dreadguard",classLevel:50,recruitLevel:50,novice:false,
+  shield:{...p.shield,hp:100,proficiency:1},guardOpen:0,hp:1000,maxHP:1000};
+ resolveStrike(wolf,guard,{active:WEAPONS.sword_shield,bow:false,distance:0,terrain:farm.FARM_ZONES[0].terrain,
+  roll:()=>rolls.shift()??.5,speedRoll:()=>1,record:(_a,_b,kind)=>events.push(kind),interruptApproach:()=>{}});
+ assert.ok(events.includes("block"));assert.equal(before.round,10);
+ assert.ok(wolf.classWeaken>0);assert.equal(wolf.weakenUntil,13);
+ assert.equal(wolf.kitDisruptUntil,11);assert.equal(wolf.controlEffects.root,11);
+ const after=farm.advanceFarmSession(JSON.parse(JSON.stringify(before)),farm.FARM_TICK_MS).session;
+ const recovered=actor(after,"enemy:0");
+ assert.equal(after.round,11);assert.equal(recovered.classWeaken,wolf.classWeaken);
+ assert.equal(recovered.kitDisruptUntil,0);assert.equal(recovered.kitSlowUntil,0);
+ assert.deepEqual(recovered.controlEffects,{});assert.deepEqual(recovered.controlStrength,{});
+ const last=farm.advanceFarmSession(after,farm.FARM_TICK_MS).session;
+ assert.equal(last.round,12);assert.ok(actor(last,"enemy:0").classWeaken>0);
+ const expired=farm.advanceFarmSession(last,farm.FARM_TICK_MS).session;
+ assert.equal(expired.round,13);assert.equal(actor(expired,"enemy:0").classWeaken,0);
 });

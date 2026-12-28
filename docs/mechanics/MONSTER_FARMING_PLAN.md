@@ -11,6 +11,7 @@ Owner approved 2026-12-28. Base 42bb125a2235b92312f35cedfb5dc00d2ef99030; implem
 
 ## Implemented behavior
 
+- Player specializations work against classless monsters. Temporary debuffs expire on schedule and active raid blessings survive camp recovery. Ranked PvP terrain favorites remain editable independently of the farming zone. Existing saves use the same format.
 - One selected map, two monsters at a time, 750 ms action steps; each defeated monster reappears after four steps. Full-party wipe alone starts an eight-step recovery; the roster and its zone stay selected. Zone travel moves the party to the new camp, retains health/action cooldowns, and abandons incomplete monster encounters without a reward.
 - Coins are the current equipment economy's loot; each kill earns the zone's fixed coins and Fighting XP. Existing level cap and automation rules apply. Online action steps are deterministic across save/reload and short settlement splits. Long absences simulate at most 511 steps using a 256-step frozen sample plus the remainder; repeated-sample rewards are an estimate, not exact replay. No unearned compensation or extra refresh rewards.
 - Existing saves migrate after their frozen settlement, when no personal raid or Tower run is active. The server requires the new farming reader header for snapshots with farmSession; stale revision/context still controls writes. Deploy the new account shell and bundled game together. Older releases do not support the farm session: do not roll back to an incompatible save writer without a compatible reader/fence.
