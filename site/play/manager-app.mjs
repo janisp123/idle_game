@@ -60,7 +60,7 @@ $("arenaFighterDialog").addEventListener("close",()=>{
 });
 const battleScreen=createBattleScreen($("arenaLiveGrid"),$("arenaLiveBoard"));
 const arenaView=createArenaView(showFighterProgress,showOpponentProgress,battleScreen.port("arena"));
-const farmView=createFarmView(showFighterProgress,id=>choose((s,t)=>worldView.blocking()||(!publicMonsterFarming&&!s.farmSession)?{state:s,reports:[]}:chooseMonsterFarmZone(s,id,t)),battleScreen.port("farm"));
+const farmView=createFarmView(showFighterProgress,id=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:chooseMonsterFarmZone(s,id,t)),battleScreen.port("farm"));
 import {towerProgress,towerAttemptMs} from "./endless-tower.mjs";
 import {createTowerView} from "./tower-view.mjs?v=shared-battle-001";
 const towerView=createTowerView(battleScreen.port("tower"));
@@ -125,7 +125,7 @@ const renderSpending=createCoinHistoryView(log=>enqueue(()=>{
 }));
 function renderResetButton(){
  const supported=!accountLab||guestPlay||window.frameElement?.dataset.progressReset==="1";
- $("resetPersonalProgress").disabled=Boolean(!publicMonsterFarming||!supported||!liveReady||!state||blocked||resetPending||worldView.blocking());
+ $("resetPersonalProgress").disabled=Boolean(!supported||!liveReady||!state||blocked||resetPending||worldView.blocking());
 }
 function render(){
  if(!state)return;
@@ -200,7 +200,7 @@ $("alphaMaxStats").addEventListener("click",()=>alpha(s=>{return alphaMaxStats(s
 $("alphaDay").addEventListener("click",()=>alpha(s=>{const c=advanceAlphaClock(clock,Date.now(),ALPHA_DAY_MS);return {...enterArena(s,alphaTime(c,Date.now())),clock:c,entry:true};},"24 hours simulated."));
 $("alphaSpeed").addEventListener("click",()=>alpha(s=>({state:s,clock:setAlphaSpeed(clock,Date.now(),clock?.speed===10?1:10)}),"Test speed changed."));
 $("resetPersonalProgress").addEventListener("click",()=>{
- if(!publicMonsterFarming||$("resetPersonalProgress").disabled)return;
+ if($("resetPersonalProgress").disabled)return;
  if(!confirm("Reset ALL personal gameplay progress? Your levels, equipment, coins, tower and raid progression will be lost. Your account, name, clan and shared records remain. This cannot be undone."))return;
  enqueue(()=>{
   if(!state||blocked||resetPending||worldView.blocking())return;
