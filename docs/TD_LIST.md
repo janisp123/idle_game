@@ -1,5 +1,7 @@
 # Active project tasks
 
+**PARTY-DESIGN-001 · Discussion only** · Added by cw · Requested by Owner. [Nine-character party design notebook](NINE_CHARACTER_PARTY.md). Preserve all accounts and saves. No implementation or rollout approved.
+
 ## Current index — 2026-12-28
 
 This is the canonical Idle Game to-do list on GitHub `main`. See the [production game](https://idlegame.paegle.dev/) and [checkpoint](WORK_CHECKPOINT.md). [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not the public account service. PRs hold evidence and implementation details; they are not competing backlogs.
