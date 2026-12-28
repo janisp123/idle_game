@@ -587,7 +587,8 @@ class FightPlanningMobileCheck(LiveServerTestCase):
                     page.get_by_role("button", name="Close", exact=True).click()
                     game = page.frame_locator("#game")
                     expect(game.locator("[data-game-ready=true]")).to_be_attached()
-                    if mode == "arena":
+                    bridge = game.locator('script[type="module"][src$="v=6319782b8282a8f6"]').count() == 1
+                    if mode == "arena" and not bridge:
                         # Normal PvE is now a selected respawning zone, not a series of clone bouts.
                         # Both legacy and current frozen Arena snapshots migrate without a payout.
                         expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "farm")
@@ -599,6 +600,12 @@ class FightPlanningMobileCheck(LiveServerTestCase):
                         page.clock.set_fixed_time(datetime.fromtimestamp((now + 2800) / 1000, tz=timezone.utc))
                         page.wait_for_function("JSON.parse(sessionStorage.getItem('idle-game-manager-v2')).farmSession.round > 0")
                         continue
+                    if mode == "arena":
+                        # The bridge keeps frozen Arena saves in their original mode.
+                        saved = page.evaluate("JSON.parse(sessionStorage.getItem('idle-game-manager-v2'))")
+                        self.assertFalse(saved.get("farmSession"))
+                        self.assertEqual(saved["coins"], snapshots[case]["coins"])
+                        expect(game.locator("#resetPersonalProgress")).to_be_disabled()
                     expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", mode)
                     expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")
                     if clock == "instant":

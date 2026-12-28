@@ -100,6 +100,21 @@ try{
     await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"public farm ready "+width);
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
     const state=()=>evaluate('JSON.parse(localStorage.getItem("idle-game-manager-v2"))');
+    // Compatibility build: require a legacy start, then reopen an existing farm save.
+    const bridge=await evaluate('document.querySelector("script[type=module]")?.src.endsWith("v=6319782b8282a8f6")');
+    if(bridge){
+      const legacy=await state();
+      assert.ok(legacy.combatSession && !legacy.farmSession,"bridge must not migrate an Arena save");
+      assert.equal(await evaluate('document.getElementById("resetPersonalProgress").disabled'),true);
+      const {enableMonsterFarming}=await import("../site/play/arena-manager.mjs");
+      const fixture=enableMonsterFarming(legacy);
+      const reopen=url+"&resume=1";
+      const seed=await send("Page.addScriptToEvaluateOnNewDocument",{source:"if(location.href==="+JSON.stringify(reopen)+"){localStorage.setItem("+JSON.stringify(key)+","+JSON.stringify(JSON.stringify(fixture))+");}"});
+      await send("Page.navigate",{url:reopen});
+      await until(()=>evaluate('location.href==='+JSON.stringify(reopen)+'&&document.getElementById("saveStatus")?.dataset.gameReady==="true"'),"bridge reopens farm "+width);
+      await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:seed.identifier});
+      assert.deepEqual(await state(),JSON.parse(JSON.stringify(fixture)),"bridge preserves the snapshot");
+    }
     const start=await state();
     assert.ok(start.farmSession);assert.equal(start.combatSession,null);
     assert.equal(await evaluate('document.querySelectorAll("#farmZoneChoices button").length'),8);
@@ -126,10 +141,18 @@ try{
     await evaluate('(()=>{document.querySelector("#arenaPlayers button").click();window.confirm=()=>false;document.getElementById("resetPersonalProgress").click()})()');
     assert.ok((await state()).farmSession.kills>0,"cancel preserves progress");
     await evaluate('window.confirm=()=>true;document.getElementById("resetPersonalProgress").click()');
-    await until(async()=>{const s=await state();return s.farmSession.kills===0&&s.coins===0;},"confirmed reset committed");
-    const reset=await state();assert.equal(reset.skills.fighting.level,1);
+    if(bridge){
+      assert.equal(await evaluate('document.getElementById("resetPersonalProgress").disabled'),true);
+      const preserved=await state();
+      assert.equal(preserved.farmSession.kills,hunted.farmSession.kills);
+      assert.equal(preserved.coins,hunted.coins);
+      assert.deepEqual(preserved.skills,hunted.skills);
+    }else{
+      await until(async()=>{const s=await state();return s.farmSession.kills===0&&s.coins===0;},"confirmed reset committed");
+      const reset=await state();assert.equal(reset.skills.fighting.level,1);
+    }
     await shot("farm-public-"+width);
-    console.log("Bundled monster farming, travel and reset passed "+width+"px");
+    console.log("Farm resume and reset policy passed "+width+"px");
   }
   if(!farmOnly) for(const width of [390,1440]){
     await send("Emulation.setDeviceMetricsOverride",{width,height:width===390?844:1000,deviceScaleFactor:1,mobile:width===390});
