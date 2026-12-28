@@ -1,13 +1,21 @@
 # Active project tasks
 
-## Current index — 2026-12-23
+## Current index — 2026-12-28
 
 This is the canonical Idle Game to-do list on GitHub `main`. See the [production game](https://idlegame.paegle.dev/) and [checkpoint](WORK_CHECKPOINT.md). [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not the public account service. PRs hold evidence and implementation details; they are not competing backlogs.
 
-### Active, in priority order
+### Current release and remaining decisions
 
-- **VIGIL-CLAN-INACTIVITY-001 · In review.** [#382](https://github.com/janisp123/idle_game/pull/382) on `feat/clan-hourly-eligibility` from 2af63f00. Owner separately approved the [hourly check](mechanics/VIGIL_SHARED_CLANS.md#hourly-inactivity-check) after a successful dry run. Next verify PostgreSQL, the checked release and a fresh status. Requested by Owner, added by cw.
-- **VIGIL-PRESENCE-001 · Merged at 2af63f00.** [#381](https://github.com/janisp123/idle_game/pull/381) passed all 60 jobs. The [aggregate online count](mechanics/ONLINE_PLAYERS.md) supersedes #271. [Release readback](https://github.com/janisp123/server-infrastructure/actions/runs/51323275420/job/158551645235) showed a staged package with no journal receipt. Reconcile before another signed release. Keep the verified #380 pair.
+- [Farming and personal reset](https://github.com/janisp123/idle_game/pull/384) shipped through #385 and #386. [Phone controls](https://github.com/janisp123/idle_game/pull/387) shipped separately. Keep the compatible save reader. Never reset an existing player for verification.
+- Ranked play supersedes the [disposable challenge lab](https://github.com/janisp123/idle_game/pull/328). The current arena rules already include blocking forest tiles and full marsh movement penalties. Gatehouse uses a 6 × 4 layout with retreat disabled. Do not mix the older two-column proposal into existing saved battles.
+- [Character Level ranking](https://github.com/janisp123/idle_game/pull/289) remains distinct from Fighting and PvP. [Analytics](https://github.com/janisp123/idle_game/pull/286) is a deferred proposal. No telemetry or data collection is approved here.
+- The [28-hour world event design](https://github.com/janisp123/idle_game/pull/331) and [movement study](https://github.com/janisp123/idle_game/pull/332) are historical references. The study predates the new farming board. Neither establishes current behavior or authorizes a clock change.
+- [Session refresh text](https://github.com/janisp123/idle_game/pull/287) and [browser policy](https://github.com/janisp123/idle_game/pull/336) need separate account compatibility checks. Keep deployment and security gates in place.
+
+### Delivery history and holds
+
+- **Clan inactivity** — [#382](https://github.com/janisp123/idle_game/pull/382) merged. Retain the successful preview requirement and clan leader opt-in. Confirm hourly operation without triggering a removal.
+- **Online count** — [#381](https://github.com/janisp123/idle_game/pull/381) merged. The public guest page includes the online counter. The earlier staging note predates subsequent releases.
 - **VIGIL-BUFF-ICONS-001 · LIVE.** [#380](https://github.com/janisp123/idle_game/pull/380) [signed release](https://github.com/janisp123/server-infrastructure/actions/runs/51303028373/job/158483096592) verified app `263d1368` and assets `995fbedf`. Both Arena teams share the icon key.
 - **VIGIL-SUPPORT-001 · LIVE.** [#379](https://github.com/janisp123/idle_game/pull/379) [signed release](https://github.com/janisp123/server-infrastructure/actions/runs/51259025674/job/158336952436) verified the [five support effects](mechanics/SUPPORTS.md). Retain the #378 pair for rollback. The reference sample had 149 capped draws in 10,368 revised fights. Monitor caps on future combat changes.
 - **VIGIL-SMITH-002 · LIVE** — [signed #378 deployment](https://github.com/janisp123/server-infrastructure/actions/runs/51255699873/job/158325902660) verified both builds. New [equipment costs](mechanics/RECRUIT_PRICES.md) include 80 coins from D Masterwork to C Poor and 13,500 for the final upgrade. Existing items and receipts are unchanged.
@@ -31,7 +39,7 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 - **VIGIL-PVP-001 / VIGIL-LEADERBOARD-001 · LIVE.** [#272](https://github.com/janisp123/idle_game/pull/272) added clan XP and Barracks. [#372](https://github.com/janisp123/idle_game/pull/372) replaced the old live queue with offline ranked challenges.
 
-- **Arena readability — HOLD, draft only.** [PR #334](https://github.com/janisp123/idle_game/pull/334) is open and GitHub reports it cannot merge against current `main`. Do not select or merge this stale candidate automatically. If separately resumed, reconcile with current Arena code and recheck the new head before proposing integration.
+- **Arena readability — held.** [#342](https://github.com/janisp123/idle_game/pull/342) includes the narrower #329 legend change. Reconcile with the current farming board before any integration. The legend change is not live.
 
 ### Recently delivered
 
