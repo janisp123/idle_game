@@ -145,6 +145,7 @@ function render(){
  $("battleFighters").hidden=hideArena;$("arenaRosters").hidden=hideArena&&!farm;$("arenaNext").hidden=hideArena&&!farm;
  $("arenaEnemyBuffs").hidden=farm;
  $("worldBossFight").hidden=mode!=="world";
+ text("worldBossBack",state.farmSession?"Return to farming":"Return to Arena");
  if(liveReady){
   if(mode==="arena")arenaView.render(state);else if(mode==="farm")farmView.render(state);
   raidView.render(state,worldView.blocking());renderPlanning(mode);
