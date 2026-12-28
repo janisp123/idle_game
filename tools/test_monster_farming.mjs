@@ -149,3 +149,25 @@ test("late Dreadguard block weakens a farm monster until the correct round acros
  const expired=farm.advanceFarmSession(last,farm.FARM_TICK_MS).session;
  assert.equal(expired.round,13);assert.equal(actor(expired,"enemy:0").classWeaken,0);
 });
+
+test("returning a settled farm to automatic team combat preserves progress and has one reward clock",()=>{
+ const farm=manager.enableMonsterFarming(newArenaManager(0,true));
+ const settled=manager.enterManagerGame(farm,90000,()=>.5).state;
+ assert.ok(settled.farmSession.kills>0);
+ const arena=manager.restoreTeamArena(settled);
+ assert.equal(arena.farmSession,null);
+ assert.deepEqual(arena.retiredFarmSession,settled.farmSession);
+ for(const key of ["battleGroup","skills","teamwork","coins","coinHistory","settledAtMs"])
+  assert.deepEqual(arena[key],settled[key],key);
+ assert.equal(arena.combatSession.prizeCursor,0);
+ assert.equal(manager.restoreTeamArena(arena),arena);
+ const loaded=manager.readManagerGame(JSON.stringify(arena));
+ assert.ok(loaded);
+ const played=manager.settleManagerLive(loaded,180000,()=>.5).state;
+ assert.ok(played.combatSession.prizeCursor>0);
+ assert.deepEqual(played.retiredFarmSession,settled.farmSession);
+ assert.equal(played.farmSession,null);
+ assert.ok(manager.readManagerGame(JSON.stringify(played)));
+ assert.equal(manager.readManagerGame({...played,retiredFarmSession:{}}),null);
+ assert.equal(manager.readManagerGame({...played,farmSession:settled.farmSession}),null);
+});

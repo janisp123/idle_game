@@ -97,29 +97,25 @@ try{
     const url=origin+"/play/?farm-public="+width,key="idle-game-manager-v2";
     const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:"if(location.href==="+JSON.stringify(url)+"){localStorage.removeItem("+JSON.stringify(key)+");localStorage.removeItem('idle-game-manager-clock-v2');Date.now=()=>"+fixedNow+";}"});
     await send("Page.navigate",{url});
-    await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"public farm ready "+width);
+    await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"public Arena ready "+width);
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
     const state=()=>evaluate('JSON.parse(localStorage.getItem("idle-game-manager-v2"))');
-    // Compatibility build: require a legacy start, then reopen an existing farm save.
-    const bridge=await evaluate('document.querySelector("script[type=module]")?.src.endsWith("v=6319782b8282a8f6")');
-    if(bridge){
-      const legacy=await state();
-      assert.ok(legacy.combatSession && !legacy.farmSession,"bridge must not migrate an Arena save");
-      assert.equal(await evaluate('document.getElementById("resetPersonalProgress").disabled'),true);
-      const {enableMonsterFarming}=await import("../site/play/arena-manager.mjs");
-      const fixture=enableMonsterFarming(legacy);
-      const reopen=url+"&resume=1";
-      const seed=await send("Page.addScriptToEvaluateOnNewDocument",{source:"if(location.href==="+JSON.stringify(reopen)+"){localStorage.setItem("+JSON.stringify(key)+","+JSON.stringify(JSON.stringify(fixture))+");}"});
-      await send("Page.navigate",{url:reopen});
-      await until(()=>evaluate('location.href==='+JSON.stringify(reopen)+'&&document.getElementById("saveStatus")?.dataset.gameReady==="true"'),"bridge reopens farm "+width);
-      await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:seed.identifier});
-      assert.deepEqual(await state(),JSON.parse(JSON.stringify(fixture)),"bridge preserves the snapshot");
-    }
+    const legacy=await state();
+    assert.ok(legacy.combatSession&&!legacy.farmSession,"fresh launch starts team matchmaking");
+    const {enableMonsterFarming,enterArenaWithoutTestClan}=await import("../site/play/arena-manager.mjs");
+    const fixture=enableMonsterFarming(enterArenaWithoutTestClan({...legacy,coins:4321},fixedNow).state);
+    const reopen=url+"&resume=1";
+    const seed=await send("Page.addScriptToEvaluateOnNewDocument",{source:"if(location.href==="+JSON.stringify(reopen)+"){localStorage.setItem("+JSON.stringify(key)+","+JSON.stringify(JSON.stringify(fixture))+");}"});
+    await send("Page.navigate",{url:reopen});
+    await until(()=>evaluate('location.href==='+JSON.stringify(reopen)+'&&document.getElementById("saveStatus")?.dataset.gameReady==="true"'),"restore farm save "+width);
+    await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:seed.identifier});
     const start=await state();
-    assert.ok(start.farmSession);assert.equal(start.combatSession,null);
-    assert.equal(await evaluate('document.querySelectorAll("#farmZoneChoices button").length'),8);
-    assert.equal(await evaluate('document.querySelectorAll("#arenaEnemies .battle-fighter").length'),2);
-    assert.equal(await evaluate('document.getElementById("farmStatusPanel").hidden'),false);
+    assert.equal(start.farmSession,null);
+    assert.deepEqual(start.retiredFarmSession,JSON.parse(JSON.stringify(fixture.farmSession)));
+    assert.equal(start.coins,fixture.coins);
+    assert.ok(start.combatSession);
+    await until(()=>evaluate('document.querySelector("#arenaLiveGrid")?.dataset.mode==="arena"&&document.querySelectorAll("#arenaEnemies .battle-fighter").length>0'),"enemy team visible");
+    assert.equal(await evaluate('document.getElementById("farmStatusPanel").hidden'),true);
     assert.ok(await evaluate(`(()=>{
       const p=document.getElementById("arenaPreferencePanel"),summary=p.querySelector("summary");
       if(!summary.checkVisibility()||!summary.textContent.includes("PvP"))return false;
@@ -128,16 +124,13 @@ try{
       if(choices.length!==8||choices.some(b=>!b.checkVisibility()||b.disabled))return false;
       choices.slice(0,3).forEach(b=>b.click());
       document.getElementById("arenaPreferenceSave").click();p.open=false;return true;
-    })()`),"PvP terrain editor accessible while farming");
+    })()`),"PvP terrain editor accessible in Arena");
     await until(async()=>(await state()).arenaPreferences?.favorites.length===3,"PvP terrain preferences saved");
-    assert.equal((await state()).farmSession.zoneId,start.farmSession.zoneId);
     assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),"no horizontal overflow");
-    await evaluate('Date.now=()=>'+(fixedNow+90000));
-    await until(async()=>{const s=await state();return s.farmSession.kills>0;},"monster kill rewards");
-    const hunted=await state();assert.ok(hunted.coins>0);assert.ok(hunted.farmSession.round>start.farmSession.round);
-    const zone=await evaluate('(()=>{const b=document.querySelectorAll("#farmZoneChoices button")[1];b.click();return b.dataset.farmZone})()');
-    await until(async()=>(await state()).farmSession.zoneId===zone,"zone chosen");
-    assert.equal((await state()).farmSession.kills,hunted.farmSession.kills);
+    await evaluate('Date.now=()=>'+(fixedNow+10000));
+    await until(async()=>{const s=await state();return s.combatSession.prizeCursor>0;},"completed enemy team match");
+    const fought=await state();
+    assert.deepEqual(fought.retiredFarmSession,start.retiredFarmSession);
     if(width===390){
       await send("Emulation.setDeviceMetricsOverride",{width:360,height:640,deviceScaleFactor:1,mobile:true});
       await send("Emulation.setTouchEmulationEnabled",{enabled:true});
@@ -167,20 +160,12 @@ try{
       await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:true});
     }
     await evaluate('(()=>{document.querySelector("#arenaPlayers button").click();window.confirm=()=>false;document.getElementById("resetPersonalProgress").click()})()');
-    assert.ok((await state()).farmSession.kills>0,"cancel preserves progress");
+    assert.equal((await state()).coins,fought.coins,"cancel preserves progress");
     await evaluate('window.confirm=()=>true;document.getElementById("resetPersonalProgress").click()');
-    if(bridge){
-      assert.equal(await evaluate('document.getElementById("resetPersonalProgress").disabled'),true);
-      const preserved=await state();
-      assert.equal(preserved.farmSession.kills,hunted.farmSession.kills);
-      assert.equal(preserved.coins,hunted.coins);
-      assert.deepEqual(preserved.skills,hunted.skills);
-    }else{
-      await until(async()=>{const s=await state();return s.farmSession.kills===0&&s.coins===0;},"confirmed reset committed");
-      const reset=await state();assert.equal(reset.skills.fighting.level,1);
-    }
-    await shot("farm-public-"+width);
-    console.log("Farm resume and reset policy passed "+width+"px");
+    await until(async()=>{const s=await state();return s.combatSession&&s.coins===0&&s.farmSession===null&&!s.retiredFarmSession;},"confirmed reset committed");
+    assert.equal((await state()).skills.fighting.level,1);
+    await shot("arena-restored-"+width);
+    console.log("Team matchmaking, farm transition and reset passed "+width+"px");
   }
   if(!farmOnly) for(const width of [390,1440]){
     await send("Emulation.setDeviceMetricsOverride",{width,height:width===390?844:1000,deviceScaleFactor:1,mobile:width===390});

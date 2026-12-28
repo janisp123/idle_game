@@ -230,7 +230,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             existing = page.evaluate("fetch('/api/save/', {headers:{'X-Vigil-Monster-Farming':'1','X-Vigil-Class-Paths':'1'}}).then(r=>r.json())")
             self.assertGreater(existing["revision"], 0)
 
-            # Start in the signed-in farming zone, with the save restored.
+            # Start in the signed-in Arena, with the save restored.
             arena = page.frame_locator("#game").locator("#arenaHeading")
             expect(arena).to_be_visible()
             trigger = page.get_by_role("button", name="Updates", exact=True)
@@ -434,13 +434,9 @@ class QueenAntMobileCheck(LiveServerTestCase):
                 expect(game.locator("#worldBossNote")).to_contain_text("Damage today")
                 self.assertGreater(game.locator("#worldBossHealth").evaluate("el => el.max - el.value"), 0)
                 expect(button).to_be_disabled()
-                bridge = game.locator('script[type="module"][src$="v=6319782b8282a8f6"]').count() == 1
-                game.get_by_role("button", name="Return to Arena" if bridge else "Return to farming").click()
-                expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "arena" if bridge else "farm")
-                if bridge:
-                    expect(game.locator("#farmStatusPanel")).to_be_hidden()
-                else:
-                    expect(game.locator("#farmStatusPanel")).to_be_visible()
+                game.get_by_role("button", name="Return to Arena").click()
+                expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "arena")
+                expect(game.locator("#farmStatusPanel")).to_be_hidden()
                 expect(game.locator('[data-boss="queen-ant"]')).to_have_count(0)
                 game.get_by_role("button", name="Replay attack").click()
                 expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "world")
@@ -458,7 +454,7 @@ class QueenAntMobileCheck(LiveServerTestCase):
 
 
 class RaidAutosaveMobileCheck(LiveServerTestCase):
-    def test_tab_closed_before_raid_upload_reopens_and_catches_up_to_farming(self):
+    def test_tab_closed_before_raid_upload_reopens_and_catches_up_to_arena(self):
         user = account("raid-mobile@example.test")
         now = 1_800_000_000_000
         snapshot = json.loads(subprocess.check_output(
@@ -532,12 +528,8 @@ class RaidAutosaveMobileCheck(LiveServerTestCase):
                 end = raid["startedAtMs"] + planning_ms + raid["durationMs"]
                 third, game = open_game(end + 30_000)
                 expect(game.locator("#raidBattle")).to_be_hidden()
-                if game.locator('script[type="module"][src$="v=6319782b8282a8f6"]').count() == 1:
-                    expect(game.locator("#farmStatusPanel")).to_be_hidden()
-                    expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "arena")
-                else:
-                    expect(game.locator("#farmStatusPanel")).to_be_visible()
-                    expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "farm")
+                expect(game.locator("#farmStatusPanel")).to_be_hidden()
+                expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "arena")
                 finished = server_save(third)
                 self.assertIsNone(finished["raidRun"])
                 self.assertEqual(finished["raidLast"]["finishedAtMs"], end)
@@ -595,25 +587,11 @@ class FightPlanningMobileCheck(LiveServerTestCase):
                     page.get_by_role("button", name="Close", exact=True).click()
                     game = page.frame_locator("#game")
                     expect(game.locator("[data-game-ready=true]")).to_be_attached()
-                    bridge = game.locator('script[type="module"][src$="v=6319782b8282a8f6"]').count() == 1
-                    if mode == "arena" and not bridge:
-                        # Normal PvE is now a selected respawning zone, not a series of clone bouts.
-                        # Both legacy and current frozen Arena snapshots migrate without a payout.
-                        expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "farm")
-                        expect(game.locator("#farmStatusPanel")).to_be_visible()
-                        saved = page.evaluate("JSON.parse(sessionStorage.getItem('idle-game-manager-v2'))")
-                        self.assertIsNone(saved["combatSession"])
-                        self.assertEqual(saved["farmSession"]["kills"], 0)
-                        self.assertEqual(saved["coins"], snapshots[case]["coins"])
-                        page.clock.set_fixed_time(datetime.fromtimestamp((now + 2800) / 1000, tz=timezone.utc))
-                        page.wait_for_function("JSON.parse(sessionStorage.getItem('idle-game-manager-v2')).farmSession.round > 0")
-                        continue
                     if mode == "arena":
-                        # The bridge keeps frozen Arena saves in their original mode.
                         saved = page.evaluate("JSON.parse(sessionStorage.getItem('idle-game-manager-v2'))")
                         self.assertFalse(saved.get("farmSession"))
                         self.assertEqual(saved["coins"], snapshots[case]["coins"])
-                        expect(game.locator("#resetPersonalProgress")).to_be_disabled()
+                        expect(game.locator("#farmStatusPanel")).to_be_hidden()
                     expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", mode)
                     expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")
                     if clock == "instant":
@@ -630,4 +608,43 @@ class FightPlanningMobileCheck(LiveServerTestCase):
                     expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")
                     page.clock.set_fixed_time(datetime.fromtimestamp((now + 7800) / 1000, tz=timezone.utc))
                     expect(game.locator("#arenaLiveBoard")).not_to_have_attribute("data-frame", "0")
+            browser.close()
+
+class RestoredArenaCheck(LiveServerTestCase):
+    def test_signed_in_farm_resumes_and_reset_keeps_team_combat(self):
+        user = account("restored-arena@example.test")
+        snapshot = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", """
+            import {enableMonsterFarming,newArenaManager} from "./site/play/arena-manager.mjs";
+            const s=enableMonsterFarming(newArenaManager(1800000000000,true));
+            console.log(JSON.stringify({...s,managerClock:null,coins:4321}));
+        """], text=True))
+        PlayerSave.objects.create(owner=user, revision=1, snapshot=snapshot)
+        self.client.force_login(user)
+        session = self.client.cookies[settings.SESSION_COOKIE_NAME]
+        with sync_playwright() as runtime:
+            browser = runtime.chromium.launch(headless=True, executable_path=os.getenv("CHROMIUM_PATH"))
+            context = browser.new_context(**runtime.devices["Pixel 7"])
+            context.add_cookies([{"name": session.key, "value": session.value, "url": self.live_server_url}])
+            page = context.new_page()
+            page.clock.set_fixed_time(datetime.fromtimestamp(1800000090, tz=timezone.utc))
+            page.goto(self.live_server_url + "/account-lab/")
+            page.get_by_role("button", name="Close", exact=True).click()
+            game = page.frame_locator("#game")
+            expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "arena")
+            expect(page.locator("#accountStatus")).to_contain_text("Saved to account", timeout=20000)
+            stored = page.evaluate("fetch('/api/save/', {cache:'no-store',headers:{'X-Vigil-Monster-Farming':'1','X-Vigil-Class-Paths':'1'}}).then(r=>r.json())")
+            self.assertGreater(stored["revision"], 1)
+            self.assertIsNone(stored["snapshot"]["farmSession"])
+            self.assertGreater(stored["snapshot"]["retiredFarmSession"]["kills"], 0)
+            self.assertGreater(stored["snapshot"]["coins"], 0)
+            self.assertIsNotNone(stored["snapshot"]["combatSession"])
+            page.locator("#accountPanel summary").click()
+            page.once("dialog", lambda dialog: dialog.accept())
+            page.locator("#resetAccountProgress").click()
+            expect(page.locator("#accountStatus")).to_contain_text("Progress reset")
+            stored = page.evaluate("fetch('/api/save/', {cache:'no-store',headers:{'X-Vigil-Monster-Farming':'1','X-Vigil-Class-Paths':'1'}}).then(r=>r.json())")
+            self.assertEqual(stored["snapshot"]["coins"], 0)
+            self.assertIsNone(stored["snapshot"]["farmSession"])
+            self.assertNotIn("retiredFarmSession", stored["snapshot"])
+            self.assertIsNotNone(stored["snapshot"]["combatSession"])
             browser.close()

@@ -48,8 +48,6 @@
   "engine.mjs",
   "expertise.mjs",
   "farm-default.mjs",
-  "farm-mode.mjs",
-  "farm-view.mjs",
   "farm-zone.mjs",
   "fighter-unlocks.mjs",
   "group-counter-rules.mjs",

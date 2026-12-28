@@ -56,19 +56,11 @@ async function evaluate(expression){
   if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description??result.exceptionDetails.text);
   return result.result.value;
 }
-import {advanceFarmSession,FARM_TICK_MS} from "../site/play/farm-zone.mjs";
-import {newArenaManager,enterArena,enableMonsterFarming,readArenaManager} from "../site/play/arena-manager.mjs";
+import {groupBoutMs} from "../site/play/battle-group-timing.mjs";
+import {newArenaManager,enterArena,readArenaManager} from "../site/play/arena-manager.mjs";
 const now=1800000000000,day=86400000,key="idle-game-manager-v2",clockKey="idle-game-manager-clock-v2",rand=()=>.5;
 const fresh=enterArena(newArenaManager(now,true),now,rand,now).state;
-// Normal PvE now has individual monster kills. Use the actual frozen farming
-// state to locate its first paid kill, independently of browser persistence.
-const farmFresh=enableMonsterFarming(fresh);
-let firstKillEnd,expected;
-for(let steps=1;steps<=120;steps++){
- const result=advanceFarmSession(farmFresh.farmSession,steps*FARM_TICK_MS);
- if(result.kills){firstKillEnd=now+steps*FARM_TICK_MS;expected=result;break;}
-}
-assert.ok(expected&&expected.kills===1&&expected.coins>0&&expected.xp>0,"fixture must produce one real rewarded monster kill");
+const firstBoutEnd=now+groupBoutMs(fresh.combatSession);
 const results=[],sockets=[];
 let port;
 async function connect(target){
@@ -84,7 +76,7 @@ async function connect(target){
 const status=()=>evaluate("({status:document.getElementById('saveStatus')?.textContent,ready:document.getElementById('saveStatus')?.getAttribute('data-game-ready'),notice:document.getElementById('migrationNotice')?.textContent})");
 const read=()=>evaluate("localStorage.getItem("+JSON.stringify(key)+")");
 const readClock=()=>evaluate("(()=>{const raw=JSON.parse(localStorage.getItem("+JSON.stringify(key)+"));return Object.hasOwn(raw,'managerClock')?JSON.stringify(raw.managerClock):JSON.stringify(JSON.parse(localStorage.getItem("+JSON.stringify(clockKey)+")));})()");
-const snapshot=async()=>{const raw=await read(),s=readArenaManager(raw);assert.ok(s,"invalid persisted save");return {raw,settledAtMs:s.settledAtMs,coins:s.coins,kills:s.farmSession?.kills,xp:s.skills.fighting.xp,analytics:s.groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0)};};
+const snapshot=async()=>{const raw=await read(),s=readArenaManager(raw);assert.ok(s,"invalid persisted save");return {raw,settledAtMs:s.settledAtMs,coins:s.coins,cursor:s.combatSession?.prizeCursor,analytics:s.groupAnalytics.all.outcomes.reduce((a,b)=>a+b,0)};};
 async function nav(label,fixture=fresh,resetClock=true,extra=""){
  const url=origin+"/play/?s01="+label;
  const setup="if(location.href==="+JSON.stringify(url)+"){Date.now=()=>"+now+";Math.random=()=>.5;Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'visible'});"+(fixture===undefined?"":"localStorage.setItem("+JSON.stringify(key)+","+JSON.stringify(typeof fixture==="string"?fixture:JSON.stringify(fixture))+");")+(resetClock?"localStorage.removeItem("+JSON.stringify(clockKey)+");":"")+extra+"}";
@@ -96,7 +88,7 @@ async function nav(label,fixture=fresh,resetClock=true,extra=""){
 }
 async function healthy(label){await until(async()=>{const s=await status();return s.ready==="true"&&s.status==="Saved locally";},label);}
 async function tick(t){await evaluate("Date.now=()=>"+t+";document.dispatchEvent(new Event('visibilitychange'));");}
-async function test(id,fn){if(process.argv.includes("--farm-reward-only")&&!id.includes("save write failure")&&!id.includes("two tabs with Web Locks"))return;try{const evidence=await fn();results.push({id,pass:true,evidence});}catch(e){results.push({id,pass:false,error:String(e.message)});}console.log("S01_BROWSER "+JSON.stringify(results.at(-1)));}
+async function test(id,fn){try{const evidence=await fn();results.push({id,pass:true,evidence});}catch(e){results.push({id,pass:false,error:String(e.message)});}console.log("S01_BROWSER "+JSON.stringify(results.at(-1)));}
 try{
  port=await until(async()=>Number((await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0]),"Chrome startup");
  const list=async()=>await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();
@@ -104,7 +96,7 @@ try{
  const first=await connect(target);
  await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await test("ordinary save write failure preserves last valid state and recovers once",async()=>{
-  await nav("quota",farmFresh);await healthy("quota ready");
+  await nav("quota");await healthy("quota ready");
   // Freeze writes before capturing the persisted baseline. The foreground timer
   // can otherwise normalize an older save between snapshot and fault setup.
   await evaluate(`{
@@ -119,17 +111,17 @@ try{
       return originalSet.call(this, name, value);
     };
   }`);
-  const before=await snapshot(),attemptAt=firstKillEnd;
+  const before=await snapshot(),attemptAt=firstBoutEnd;
   await tick(attemptAt);
   await until(async()=>(await evaluate("window.__failedSaveAt"))===attemptAt&&(await status()).status==="Progress not saved","quota reported at the target boundary");
   assert.equal(await read(),before.raw,"failed write overwrote save");
   await evaluate("window.__failSave=false;");
-  await tick(firstKillEnd);
-  await until(async()=>(await status()).status==="Saved locally"&&(await snapshot()).kills===expected.kills,"quota recovered");
-  const after=await snapshot();assert.equal(after.analytics,before.analytics);assert.equal(after.kills-before.kills,expected.kills);assert.equal(after.coins-before.coins,expected.coins);assert.equal(after.xp-before.xp,expected.xp);assert.equal(after.settledAtMs,firstKillEnd);
-  await tick(firstKillEnd);await delay(650);const replay=await snapshot();
-  assert.equal(replay.kills,after.kills);assert.equal(replay.coins,after.coins);assert.equal(replay.xp,after.xp);assert.equal(replay.analytics,after.analytics);
-  return {preserved:true,afterKills:after.kills,afterCoins:after.coins,afterXP:after.xp,afterAnalytics:after.analytics,replayedOnce:true};
+  await tick(firstBoutEnd);
+  await until(async()=>(await status()).status==="Saved locally"&&(await snapshot()).cursor===1,"quota recovered");
+  const after=await snapshot();assert.equal(after.analytics,before.analytics);assert.equal(after.cursor-before.cursor,1);assert.equal(after.settledAtMs,firstBoutEnd);
+  await tick(firstBoutEnd);await delay(650);const replay=await snapshot();
+  assert.equal(replay.cursor,after.cursor);assert.equal(replay.coins,after.coins);assert.equal(replay.analytics,after.analytics);
+  return {preserved:true,afterCursor:after.cursor,afterAnalytics:after.analytics,replayedOnce:true};
  });
  await test("alpha clock and state atomicity after second write fails",async()=>{
   await nav("partial-clock");await healthy("clock ready");const before=await snapshot(),oldClock=await readClock();
@@ -170,20 +162,20 @@ try{
   return {retained:true,notice:st.notice};
  });
  await test("two tabs with Web Locks settle shared boundary once",async()=>{
-  await nav("tab-a",farmFresh);await healthy("tab A ready");assert.equal(await evaluate("typeof navigator.locks?.request"),"function");
+  await nav("tab-a");await healthy("tab A ready");assert.equal(await evaluate("typeof navigator.locks?.request"),"function");
   const before=await snapshot();
   const secondId=(await send("Target.createTarget",{url:"about:blank"})).targetId;
   const secondTarget=await until(async()=>(await list()).find(t=>t.id===secondId),"second target");
   const second=await connect(secondTarget);
   // Install the same valid state, then both tabs see the same persisted value.
   await nav("tab-b",JSON.parse(before.raw));await healthy("tab B ready");
-  await tick(firstKillEnd);
-  socket=first;await tick(firstKillEnd);
-  await until(async()=>{const s=await snapshot();return s.kills===expected.kills&&s.settledAtMs===firstKillEnd;},"tab A shared save");
+  await tick(firstBoutEnd);
+  socket=first;await tick(firstBoutEnd);
+  await until(async()=>{const s=await snapshot();return s.cursor===1&&s.settledAtMs===firstBoutEnd;},"tab A shared save");
   await delay(1200);const a=await snapshot();
   socket=second;await delay(650);const b=await snapshot();
-  assert.equal(a.analytics,before.analytics);assert.equal(b.analytics,a.analytics);assert.equal(a.kills-before.kills,expected.kills);assert.equal(b.kills,a.kills);assert.equal(a.coins-before.coins,expected.coins);assert.equal(b.coins,a.coins);assert.equal(a.xp-before.xp,expected.xp);assert.equal(b.xp,a.xp);
-  return {kills:b.kills,analytics:b.analytics,coins:b.coins,xp:b.xp,webLocks:true};
+  assert.equal(a.analytics,before.analytics);assert.equal(b.analytics,a.analytics);assert.equal(a.cursor,1);assert.equal(b.cursor,1);assert.equal(b.coins,a.coins);
+  return {cursor:b.cursor,analytics:b.analytics,coins:b.coins,webLocks:true};
  });
  assert.deepEqual(runtimeErrors,[]);assert.deepEqual(failures,[]);
 }finally{

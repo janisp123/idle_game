@@ -33,7 +33,11 @@ const count=n=>Number.isSafeInteger(n)&&n>=0;
 const validWork=id=>WORK_ROTATION.includes(id);
 const blankWork=id=>({activity:id,progressMs:0,travelMs:0});
 function validManagerShape(s){
-  return (s?.farmSession===undefined||s.arenaOnly===true&&s.combatSession===null&&validFarmSession(s.farmSession))&&(s?.retiredTestClan===undefined||s.arenaOnly===true&&validAlphaClan(s.retiredTestClan))&&(s?.alphaClan===undefined||s.arenaOnly===true&&validAlphaClan(s.alphaClan))&&(s?.arenaPreferences===undefined||s.arenaOnly===true&&validArenaPreferences(s.arenaPreferences))&&(s?.raidBuff===undefined||s.arenaOnly===true&&validRaidBuff(s.raidBuff))&&s?.managerVersion===MANAGER_LANES_VERSION&&s.activity==="fighting"&&
+  // The account service requires the farmSession key after a farm save.
+  // Null means retired. Never run two reward clocks or accept a corrupt archive.
+  const farmOK=s?.farmSession===undefined||s.arenaOnly===true&&(
+    s.farmSession===null?true:s.combatSession===null&&validFarmSession(s.farmSession));
+  return farmOK&&(s?.retiredFarmSession===undefined||s.farmSession===null&&validFarmSession(s.retiredFarmSession))&&(s?.retiredTestClan===undefined||s.arenaOnly===true&&validAlphaClan(s.retiredTestClan))&&(s?.alphaClan===undefined||s.arenaOnly===true&&validAlphaClan(s.alphaClan))&&(s?.arenaPreferences===undefined||s.arenaOnly===true&&validArenaPreferences(s.arenaPreferences))&&(s?.raidBuff===undefined||s.arenaOnly===true&&validRaidBuff(s.raidBuff))&&s?.managerVersion===MANAGER_LANES_VERSION&&s.activity==="fighting"&&
     s.transition===null&&s.wagons?.length===1&&s.wagons[0].activity==="fighting"&&
     s.wagons[0].plannedMs===null&&s.fightingRemainderMs===0&&s.productiveElapsedMs===0&&
     (s.arenaOnly===true?Boolean(s.battleGroup&&s.managerWork===undefined&&s.overlapParity===undefined&&Object.values(s.items??{}).every(v=>v===0)):s.arenaOnly===undefined&&validWork(s.managerWork?.activity)&&count(s.managerWork.progressMs)&&
@@ -60,7 +64,7 @@ export function readManagerGame(value){
     const s=readSave(raw);
     if(!s||!s.teamSecond||raw.battleAnalytics!==undefined&&!validBattleAnalytics(raw.battleAnalytics))return null;
     return {...s,...(raw.arenaOnly?readCoinHistory(raw.coinHistory):{}),combatSession:s.combatSession?.timelineVersion===GROUP_TIMELINE_VERSION?s.combatSession:fasterTeamSession(s.combatSession),managerVersion:MANAGER_LANES_VERSION,
-      ...(raw.farmSession!==undefined?{farmSession:structuredClone(raw.farmSession)}:{}),...(raw.alphaClan!==undefined?{alphaClan:structuredClone(raw.alphaClan)}:{}),...(raw.retiredTestClan!==undefined?{retiredTestClan:structuredClone(raw.retiredTestClan)}:{}),...(raw.arenaPreferences!==undefined?{arenaPreferences:structuredClone(raw.arenaPreferences)}:{}),...(raw.raidBuff!==undefined?{raidBuff:raw.raidBuff}:{}),battleAnalytics:raw.battleAnalytics??blankBattleAnalytics(),...(raw.battleGroup?{battleGroup:raw.arenaOnly?migrateGroupAttributes(s.battleGroup):s.battleGroup,groupAnalytics:structuredClone(raw.groupAnalytics)}:{}),...(raw.arenaOnly?{arenaOnly:true}:{managerWork:{...raw.managerWork},overlapParity:raw.overlapParity}),armourRequests:{...raw.armourRequests},managerTactics:structuredClone(raw.managerTactics)};
+      ...(raw.retiredFarmSession?{retiredFarmSession:structuredClone(raw.retiredFarmSession)}:{}),...(raw.farmSession!==undefined?{farmSession:structuredClone(raw.farmSession)}:{}),...(raw.alphaClan!==undefined?{alphaClan:structuredClone(raw.alphaClan)}:{}),...(raw.retiredTestClan!==undefined?{retiredTestClan:structuredClone(raw.retiredTestClan)}:{}),...(raw.arenaPreferences!==undefined?{arenaPreferences:structuredClone(raw.arenaPreferences)}:{}),...(raw.raidBuff!==undefined?{raidBuff:raw.raidBuff}:{}),battleAnalytics:raw.battleAnalytics??blankBattleAnalytics(),...(raw.battleGroup?{battleGroup:raw.arenaOnly?migrateGroupAttributes(s.battleGroup):s.battleGroup,groupAnalytics:structuredClone(raw.groupAnalytics)}:{}),...(raw.arenaOnly?{arenaOnly:true}:{managerWork:{...raw.managerWork},overlapParity:raw.overlapParity}),armourRequests:{...raw.armourRequests},managerTactics:structuredClone(raw.managerTactics)};
   }catch{return null;}
 }
 // Internal coordinator hook for Phase 3, never a player-facing action.
@@ -84,7 +88,18 @@ export function enableArenaOnly(s){
  const {managerWork,overlapParity,...next}=enableBattleGroupManager(s);
  return {...next,battleGroup:migrateGroupAttributes(next.battleGroup),arenaOnly:true,items:Object.fromEntries(Object.keys(s.items).map(id=>[id,0]))};
 }
-export function newArenaManager(now=Date.now(),recruit=false){const s=enableArenaOnly(newBattleGroupManager(now));if(!recruit)return s;const battleGroup=initialRecruitGroup();return {...s,battleGroup,combatSession:startGroupSession(battleGroup,desiredArenaPlayer(s),s.teamwork.level,now>>>0,{rules:10,arenaFavorites:[],classInstincts:true,partyWideBuffs:true,teamInstincts:NEW_TEAM_INSTINCTS,teamFocus:NEW_TEAM_INSTINCTS?NEW_TEAM_FOCUS:undefined,arenaTactics:ARENA_TACTICS_VERSION,classKitRevision:NEW_ARENA_CLASS_KIT,arenaLayoutRevision:hasSpecializations(NEW_ARENA_CLASS_KIT)?NEW_ARENA_LAYOUT:undefined})};}
+export function newArenaManager(now=Date.now(),recruit=false){const s=enableArenaOnly(newBattleGroupManager(now));if(!recruit)return s;const battleGroup=initialRecruitGroup();return startTeamArena({...s,battleGroup});}
+function startTeamArena(s){
+ const combatSession=startGroupSession(s.battleGroup,desiredArenaPlayer(s),s.teamwork.level,s.settledAtMs>>>0,
+  {rules:10,arenaFavorites:s.arenaPreferences?.favorites??[],bonus:raidCombatBonus(s.raidBuff,s.settledAtMs),classInstincts:true,partyWideBuffs:true,teamInstincts:NEW_TEAM_INSTINCTS,teamFocus:NEW_TEAM_INSTINCTS?NEW_TEAM_FOCUS:undefined,arenaTactics:ARENA_TACTICS_VERSION,classKitRevision:NEW_ARENA_CLASS_KIT,arenaLayoutRevision:hasSpecializations(NEW_ARENA_CLASS_KIT)?NEW_ARENA_LAYOUT:undefined});
+ return {...s,combatSession};
+}
+// Called after settling elapsed farming once, at the same clock boundary.
+export function restoreTeamArena(s){
+ if(!s.farmSession)return s;
+ requireManager(s);
+ return startTeamArena({...s,retiredFarmSession:s.farmSession,farmSession:null,progressMs:0});
+}
 // The play entry settles the prior frozen Arena first, then opts in to
 // normal PvE. Historical APIs/fixtures still read their original battles.
 export function enableMonsterFarming(s,zoneId=DEFAULT_FARM_ZONE){

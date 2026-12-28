@@ -1,2 +1,1 @@
-import {enablePublicMonsterFarming} from "./farm-mode.mjs";
-enablePublicMonsterFarming();
+// Normal play uses team matchmaking. Old farm saves settle once on entry.
