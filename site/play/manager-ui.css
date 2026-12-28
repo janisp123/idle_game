@@ -181,3 +181,26 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
  #arenaBuffList strong{font-size:.92rem;margin:0}
  #arenaBuffList .party-buff-icon{width:34px;height:34px;padding:4px}
 }
+
+/* Keep personal reset and its warning together above the long class list. */
+@media (max-width: 700px), (max-height: 700px) {
+  #arenaFighterDialog {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y pinch-zoom;
+    overflow-anchor: none;
+  }
+  #arenaFighterDialog #characterClassOptions:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+  }
+  #resetPersonalProgress {
+    order: -2;
+    align-self: flex-start;
+    padding-inline: 1rem;
+    border: 1px solid #c18b72;
+  }
+  #resetPersonalStatus { order: -1; margin: .4rem 0 .75rem; }
+}
