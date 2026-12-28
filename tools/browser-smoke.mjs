@@ -138,6 +138,34 @@ try{
     const zone=await evaluate('(()=>{const b=document.querySelectorAll("#farmZoneChoices button")[1];b.click();return b.dataset.farmZone})()');
     await until(async()=>(await state()).farmSession.zoneId===zone,"zone chosen");
     assert.equal((await state()).farmSession.kills,hunted.farmSession.kills);
+    if(width===390){
+      await send("Emulation.setDeviceMetricsOverride",{width:360,height:640,deviceScaleFactor:1,mobile:true});
+      await send("Emulation.setTouchEmulationEnabled",{enabled:true});
+      await evaluate('document.querySelector("#arenaPlayers button").click()');
+      const inspect=()=>evaluate(`(()=>{
+        const d=document.getElementById("arenaFighterDialog"),b=document.getElementById("resetPersonalProgress");
+        const r=b.getBoundingClientRect(),box=d.getBoundingClientRect();
+        return {top:d.scrollTop,range:d.scrollHeight-d.clientHeight,visible:r.height>=44&&r.top>=box.top&&r.bottom<=box.bottom&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===b};
+      })()`);
+      const first=await inspect();
+      console.log("Character progress 360x640",first);
+      assert.ok(first.visible && first.range>0,"reset reachable on first screen");
+      const swipe=async(from,to)=>{
+        const touch=(type,y)=>send("Input.dispatchTouchEvent",{type,touchPoints:y==null?[]:[{x:180,y}]});
+        await touch("touchStart",from);
+        for(let i=1;i<=12;i++){await touch("touchMove",from+(to-from)*i/12);await delay(24);}
+        await touch("touchEnd");
+      };
+      await swipe(510,130);
+      await until(async()=>(await inspect()).top>80,"swipe down character details");
+      await delay(500);
+      assert.ok((await inspect()).top>80,"progress updates preserve scrolling");
+      for(let i=0;i<6 && (await inspect()).top>0;i++){await swipe(130,510);await delay(220);}
+      await until(async()=>(await inspect()).visible,"swipe back to reset");
+      await evaluate('document.querySelector("#arenaFighterDialog form button").click()');
+      await send("Emulation.setTouchEmulationEnabled",{enabled:false});
+      await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:true});
+    }
     await evaluate('(()=>{document.querySelector("#arenaPlayers button").click();window.confirm=()=>false;document.getElementById("resetPersonalProgress").click()})()');
     assert.ok((await state()).farmSession.kills>0,"cancel preserves progress");
     await evaluate('window.confirm=()=>true;document.getElementById("resetPersonalProgress").click()');
