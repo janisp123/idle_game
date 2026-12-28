@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101b28">
   <title>The Long Vigil — Play</title>
   <link rel="icon" href="/lab-game/vigil-crest.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/lab-game/account-shell.css?v=presence-001">
+  <link rel="stylesheet" href="/lab-game/account-shell.css?v=account-panel-002">
 </head>
 <body class="vigil-shell">
   <header class="vigil-bar">
@@ -18,6 +18,8 @@
         <div class="vigil-panel">
           {% if not public_signup %}<p>Private test. Do not enter real credentials.</p>{% endif %}
           <p><strong>Sign-in email</strong><br><span id="accountEmail">{{ request.user.email }}</span><br>Only visible to you.</p>
+          <button type="button" id="resetAccountProgress" disabled aria-describedby="resetAccountHint">Reset all progress…</button>
+          <p id="resetAccountHint" role="status">Start over with a new party. Your login, name, clan and shared records stay. Confirmation required.</p>
           {% if public_player_name %}
           <p><strong>Public player name</strong><br><span id="lockedPlayerName">{{ public_player_name }}</span><br>Shown in clan rosters, the Fighting leaderboard and Arena rankings.</p>
           {% else %}
@@ -152,6 +154,7 @@
   </section>
   <iframe id="game" title="The Long Vigil game" hidden inert></iframe>
   <script type="module" src="/account-lab/client.mjs?v=casual-entry-001"></script>
+  <script type="module" src="/lab-game/account-reset.mjs?v=1"></script>
   <script type="module" async src="/account-lab/presence.mjs"></script>
 </body>
 </html>
