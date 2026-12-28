@@ -1,5 +1,7 @@
 # Current working checkpoint
 
+- **PARTY-DESIGN-001 · Brainstorm only.** [Design notes and open questions](NINE_CHARACTER_PARTY.md). Next discussion covers a concrete nine-slot party and the effect of replacing one support. Production unchanged.
+
 - **VIGIL-CLAN-INACTIVITY-001 · In review.** [#382](https://github.com/janisp123/idle_game/pull/382) on `feat/clan-hourly-eligibility` from 2af63f00. Owner separately approved the [hourly check](mechanics/VIGIL_SHARED_CLANS.md#hourly-inactivity-check) after a successful dry run. Next verify PostgreSQL, the checked release and a fresh status. Requested by Owner, added by cw.
 - **VIGIL-PRESENCE-001 · Merged at 2af63f00.** [#381](https://github.com/janisp123/idle_game/pull/381) passed all 60 jobs. The [aggregate online count](mechanics/ONLINE_PLAYERS.md) supersedes #271. [Release readback](https://github.com/janisp123/server-infrastructure/actions/runs/51323275420/job/158551645235) showed a staged package with no journal receipt. Reconcile before another signed release. Keep the verified #380 pair.
 - **VIGIL-BUFF-ICONS-001 · LIVE.** [#380](https://github.com/janisp123/idle_game/pull/380) [signed release](https://github.com/janisp123/server-infrastructure/actions/runs/51303028373/job/158483096592) verified app `263d1368` and assets `995fbedf`. Both Arena teams share the icon key.
