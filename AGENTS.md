@@ -9,7 +9,13 @@ Identity: `janisp123/idle_game`; canonical backlog on remote `main`; The Long Vi
 
 Follow the [shared project protocol](docs/AGENT_PROTOCOL.md) for remote TD preflight, attribution (Owner, chat, cw and codex), HANDOFF-001, changes and closeout. Use the current remote version of docs/TD_LIST.md and read the [checkpoint](docs/WORK_CHECKPOINT.md) and [approved decisions](docs/DECISIONS.md). Verify VPS production separately; GitHub Pages verifies only the static alpha.
 
-The approved cleanup keeps feature delivery frozen through the independent audit and Owner acceptance. Follow the active task record for the authorized scope and remaining steps.
+For engineering and testing, apply the [shared evidence-first engineering rules](https://github.com/janisp123/ai-project-template-public/blob/main/docs/AGENT_PROTOCOL.md#evidence-first-engineering-owner-approved-2026-12-19) proportionately. Preserve stronger local approval, privacy, safety, testing and release requirements; do not activate automation or change access from this reference. Hold the affected action if mandatory rules cannot be read.
+
+## Execution focus (Owner, 2026-12-15)
+
+One explicit owner-selected objective per worker. Dot (`dt`), Chat (`chat`), Work (`cw`) and Codex (`codex`) are distinct workers. Owner STOP/PAUSE overrides old approvals and scheduled prompts. A wake is a notification, never task authority. Continue the authorized objective and its in-scope dependencies. If blocked, record the blocker and one next action, then pause only that objective. Under the root coordinator’s direction, separately authorized eligible work, including infrastructure work, may continue. A blocker never authorizes unrelated backlog work, new scheduling or resumption of an Owner-paused assignment. Backlog entries and historical evidence are navigation, not authorization. Read the compact current task/checkpoint first; verify exact PR and evidence. Preserve stronger project-specific security, privacy, independent review, CI and release gates.
+
+The Owner accepted [REPO-CLEANUP-002](docs/DECISIONS.md) on 2026-11-29 after independent audit, ending the temporary cleanup freeze. Feature work still requires separate Owner authorization. Other feature holds and all independent review, manual M approval and release gates remain in force.
 
 ## Core principle — QUAL-001: quality and security over quantity
 
