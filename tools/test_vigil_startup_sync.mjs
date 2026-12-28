@@ -14,6 +14,10 @@ async function setup({refuseWrites=false,device=new Map(),remote,context="ctx",h
    addEventListener:(type,fn)=>listeners.set(id+":"+type,fn),querySelector:()=>({})});
   return elements.get(id);
  };
+ const notice=el("#accountAlert"),classes=new Set();
+ notice.setAttribute=(key,value)=>{notice[key]=String(value);};
+ notice.classList={toggle(name,on){if(on)classes.add(name);else classes.delete(name);return on;},
+  contains:name=>classes.has(name)};
  const game=el("#game"),form=el("#logout");
  const area=map=>({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
  game.contentWindow={postMessage(data,target){
@@ -175,6 +179,8 @@ test("stale reset revision cannot overwrite the account or replay an old save",a
  const prior=x.storage.get("manager");x.requestReset({settledAtMs:3000,coins:0});await turn();
  assert.equal(x.events.at(-1).data.revision,8);assert.equal(x.storage.get("manager"),prior);
  assert.ok(x.posted.includes("vigil:reset-failed"));assert.equal(x.el("#game").inert,true);
+ assert.equal(x.el("#accountAlert").role,"alert");
+ assert.match(x.el("#accountAlert").textContent,/Reset could not be confirmed/);
  x.requestReset({settledAtMs:4000,coins:0});await turn();assert.equal(x.attempts,2);
 });
 
@@ -183,4 +189,13 @@ test("successful reset removes only its previous pending raid checkpoint",async(
  device.set("vigil-pending-personal-raid-v1",JSON.stringify({context:"ctx",revision:8,snapshot:JSON.stringify(raidSnapshot),savedAt:Date.now()}));
  x.requestReset({settledAtMs:3000,coins:0});await turn();
  assert.ok(x.posted.includes("vigil:reset-committed"));assert.equal(device.size,0);
+});
+
+test("conflicting ordinary saves freeze sync with a neutral notice",async()=>{
+ const x=await setup({refuseAt:1});x.finish();x.signal();await turn();
+ const notice=x.el("#accountAlert");
+ assert.equal(notice.role,"status");
+ assert.ok(notice.classList.contains("vigil-save-info"));
+ assert.match(notice.textContent,/hasn’t synced/);
+ assert.equal(x.el("#game").inert,true);
 });
