@@ -7,6 +7,8 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import Client, TestCase, override_settings
 
+from .test_browser_policy import BrowserPolicyTests, DocumentRouteTests  # noqa: F401
+
 
 PASSWORD = "Synthetic-only lab phrase 4089"
 
