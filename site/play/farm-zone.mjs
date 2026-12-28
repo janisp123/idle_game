@@ -89,7 +89,7 @@ function step(s,actors,z){
  else if(actors.slice(0,n).some(alive)){
   powers(actors);
   const roll=seededRandom(Math.imul(s.seed^(round>>>0),2654435761)>>>0),speedRoll=seededRandom(Math.imul(s.seed^(round>>>0)^0x85ebca6b,2246822519)>>>0);
-  for(const a of actors){expireClassEffects(a,round);expireKitEffects(a,round);if(kitActor(a))a.kitRound=round;else for(const key of Object.keys(a.controlEffects??{}))if(round>=a.controlEffects[key])delete a.controlEffects[key];}
+  for(const a of actors){expireClassEffects(a,round);expireKitEffects(a,round);if(kitActor(a))a.kitRound=round;else for(const key of Object.keys(a.controlEffects??{}))if(round>=a.controlEffects[key]){delete a.controlEffects[key];if(a.controlStrength)delete a.controlStrength[key];}}
   const order=actors.filter(alive).map(a=>({a,score:statInitiative(a,activeWeapon(a).type)+roll()*10})).sort((a,b)=>b.score-a.score);
   for(const {a} of order){
    if(!alive(a))continue;a.actions++;if(kitActor(a))a.kitStationary++;if(a.guardOpen>0)a.guardOpen--;

@@ -2,7 +2,7 @@ import {drainHeal} from "./support-auras.mjs";
 import {specialtyStrike,landedSpecialty} from "./specialty-skills.mjs";
 import { dodgeChance } from "./armour.mjs?v=bal-002";
 import {COUNTERS,tacticalActor,isArrow,intactTank} from "./group-counter-rules.mjs";
-import {kitStrikeModifiers,kitStatus,kitControlAllowed,kitControlDuration,kitPactHeal,healingFactor,wakeOnDamage,partyBuffPower,partyGuardPower} from "./class-effects.mjs";
+import {kitStrikeModifiers,kitStatus,kitControlAllowed,kitControlDuration,farmMonsterActor,kitPactHeal,healingFactor,wakeOnDamage,partyBuffPower,partyGuardPower} from "./class-effects.mjs";
 import {SUPPORT_KIT_REVISION,hasSpecializations,kitActor,masteryBonus,KIT_BALANCE} from "./class-kits.mjs";
 import {individualActor,statAttack,statAim,statSpeed,statCrit,statEvasion,statMobility,statMagicDamageFactor,statStatusLands} from "./stat-combat.mjs";
 import {combatDamageFactor} from "./raid-rules.mjs";
@@ -219,7 +219,7 @@ export function resolveStrike(actor,target,{active,bow,distance,terrain,roll,spe
     const newControl=kitActor(actor)&&["ironfist","scrapbreaker"].includes(actor.classId);
     if(([7,8,9,10].includes(target.groupCombatRules)?kitControlAllowed(target,actor.kitRound??1):(!kitActor(target)||(!target.kitBraceUntil&&!newControl)||kitControlAllowed(target,actor.kitRound??1)))&&statStatusLands(target,"physical",roll)){
       target.stagger=1;
-      if((newControl||[7,8,9,10].includes(target.groupCombatRules))&&kitActor(target))target.classControlUntil=(actor.kitRound??1)+kitControlDuration(target);
+      if((newControl||[7,8,9,10].includes(target.groupCombatRules))&&(kitActor(target)||farmMonsterActor(target)))target.classControlUntil=(actor.kitRound??1)+kitControlDuration(target);
     }
     // A heavy impact opens a guard without permanently breaking Masterwork.
     if(attack.move==="hammer")target.guardOpen=TACTICS.guardOpenTurns;

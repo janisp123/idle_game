@@ -74,3 +74,20 @@ test("travelling to a chosen farming zone preserves HP and cooldown without payi
  assert.equal(moved.state.farmSession.zoneId,"dense_forest");assert.equal(moved.state.coins,0);
  assert.equal(moved.state.farmSession.actors[0].hp,7);assert.equal(moved.state.farmSession.actors[0].recovery,5);
 });
+
+import {kitStrikeModifiers,kitControlAllowed,applyControl} from "../site/play/class-effects.mjs";
+import {KIT_BALANCE} from "../site/play/class-kits.mjs";
+
+test("class offense, defense and control immunity work against actual farm monsters",()=>{
+ const base=initial(),monster=actor(base,"enemy:0"),player=actor(base,"player:0");
+ const rage={...player,classId:"ragebreaker",classLevel:50,novice:false,hp:1,maxHP:100};
+ const offense=kitStrikeModifiers(rage,monster,{move:"axe",type:"slashing",recovery:2},0);
+ assert.equal(offense.impact,KIT_BALANCE.rageImpact);
+ const guard={...player,classId:"grimwarden",classLevel:50,novice:false,hp:1,maxHP:100};
+ const defense=kitStrikeModifiers(monster,guard,{move:"cut",type:"slashing",recovery:2},0);
+ assert.equal(defense.impact,1-KIT_BALANCE.grimLowHPGuard);
+ assert.equal(applyControl(monster,"stun",1,rage),true);
+ assert.equal(kitControlAllowed(monster,2),false);
+ assert.equal(applyControl(monster,"root",2,rage),false);
+ assert.equal(kitControlAllowed(monster,monster.classControlUntil),true);
+});
