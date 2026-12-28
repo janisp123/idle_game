@@ -834,6 +834,42 @@ try{
     })()`),"reload recovers a mismatched raid without blocking the Arena");
     await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:recovery.identifier});
     console.log("Manager public route, arena and raid screen passed "+width+"px");
+    // Exercise the real account shell in disposable frames, without touching any account.
+    const clientSource=await readFile("account_lab/vigil_lab/client.mjs","utf8");
+    const shellStyle=await readFile("site/play/account-shell.css","utf8");
+    const fixtureSource=clientSource.replace(/^import .*manager-save-key\.mjs";/m,
+      'const GUEST_SAVE_KEY="fixture-guest", MANAGER_SAVE_KEY="fixture-manager";');
+    for(const code of [401,403,409,500]){
+      const html=`<style>${shellStyle}</style>
+        <form id="logout"><input name="csrfmiddlewaretoken"></form>
+        <span id="accountStatus"></span><button id="saveAccount"></button>
+        <iframe id="game" hidden></iframe><div class="vigil-save-alert" id="accountAlert" role="alert" hidden></div>
+        <script type="module">
+          const fetch=async (url,options)=>{
+            if(url!=="/api/save/"||options.method!=="GET") throw Error("Unexpected request");
+            return {status:${code},ok:false};
+          };
+          ${fixtureSource}
+        </script>`;
+      const state=await evaluate(`(async()=>{
+        const frame=document.createElement("iframe");
+        frame.style.width="100%";
+        const ready=new Promise(resolve=>frame.onload=resolve);
+        frame.srcdoc=${JSON.stringify(html)};
+        document.body.append(frame);
+        await ready;
+        const doc=frame.contentDocument, notice=doc.querySelector("#accountAlert");
+        const values=[notice.hidden,notice.getAttribute("role"),doc.querySelector("#saveAccount").disabled,
+          doc.querySelector("#game").inert,frame.contentWindow.getComputedStyle(notice).backgroundColor,notice.textContent];
+        frame.remove();
+        return values;
+      })()`);
+      const freeze=code!==500;
+      assert.deepEqual(state.slice(0,5),[false,freeze?"status":"alert",freeze,freeze,
+        freeze?"rgb(34, 51, 73)":"rgb(85, 45, 51)"]);
+      assert.match(state[5],code===409?/hasn’t synced/:freeze?/Session ended/:/unavailable/);
+    }
+
 
   }
   assert.deepEqual(runtimeErrors,[],"browser runtime errors");
