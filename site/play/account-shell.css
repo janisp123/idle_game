@@ -36,7 +36,7 @@ body.vigil-shell{margin:0;min-height:100vh;min-height:100dvh;height:100vh;height
 .vigil-account summary::after{content:"▾";flex:none}
 .vigil-account[open] summary::after{content:"▴"}
 .vigil-account summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:min(36vw,14rem)}
-.vigil-panel{position:absolute;inset:auto 0 auto auto;top:calc(100% + .35rem);width:min(20rem,100%);max-height:calc(100dvh - 4.5rem);overflow:auto;background:#182638;border:1px solid #7a8799;border-radius:8px;padding:.8rem;box-shadow:0 .6rem 1.2rem #080c1466}
+.vigil-panel{position:absolute;inset:auto 0 auto auto;top:calc(100% + .35rem);width:min(20rem,100%);max-height:calc(100vh - 100% - 1rem);max-height:calc(100dvh - 100% - 1rem);overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom;background:#182638;border:1px solid #7a8799;border-radius:8px;padding:.8rem;box-shadow:0 .6rem 1.2rem #080c1466}
 .vigil-panel p{margin:0 0 .6rem;color:#d9e1eb;font-size:.85rem;overflow-wrap:anywhere}
 .vigil-panel label{display:block;color:#ecd1a3;font-size:.8rem;margin-bottom:.3rem}
 .vigil-panel input{height:44px;min-width:0;width:100%;padding:.4rem;background:#111c29;border:1px solid #687485;border-radius:4px;color:#f2e5cb;font:inherit}
@@ -66,3 +66,4 @@ body.vigil-shell{margin:0;min-height:100vh;min-height:100dvh;height:100vh;height
   .vigil-lantern-light{animation:vigil-lantern-glow 1.8s ease-in-out infinite alternate}
 }
 @keyframes vigil-lantern-glow{from{opacity:.62}to{opacity:1}}
+#resetAccountProgress{width:100%;justify-content:center;border-color:#c18b72;margin-bottom:.35rem}
