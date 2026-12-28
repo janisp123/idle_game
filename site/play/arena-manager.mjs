@@ -8,6 +8,8 @@ import {activeGroupIds} from "./battle-group.mjs?v=group-001";
 import {groupCoinRatio} from "./battle-group-timeline.mjs?v=raid-001";
 import {towerProgress,validTower,raidUnlocked,beginTower,advanceTower,stopTowerAfterFloor} from "./endless-tower.mjs";
 export {newArenaManager,enableArenaOnly};
+// Fresh personal progression only. Account identity and shared records are not here.
+export function createPersonalResetSnapshot(now=Date.now()){return {...newArenaManager(now,true),managerClock:null};}
 export function readArenaManager(value){
  try{
   const raw=typeof value==="string"?JSON.parse(value):value,s=readManagerGame(raw);if(!s)return null;

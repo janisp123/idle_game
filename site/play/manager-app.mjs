@@ -4,7 +4,7 @@ import {planningWindow,planningMs} from "./team-focus.mjs";
 import {teamBoutMs} from "./team-timeline.mjs?v=group-004";
 import {raidAttemptMs} from "./raid-session.mjs";
 import {xpToNextLevel} from "./engine.mjs?v=raid-001";
-import {newArenaManager,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,startArenaRaid,startArenaTower,stopArenaTowerAfterFloor,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
+import {newArenaManager,createPersonalResetSnapshot,readArenaManager,enterArenaWithoutTestClan as enterArena,retireTestClan,settleArenaLive,chooseArenaClass,startArenaRaid,startArenaTower,stopArenaTowerAfterFloor,chooseArenaPreferences} from "./arena-manager.mjs?v=raid-001";
 import {createGroupEditor} from "./battle-group-editor.mjs?v=individual-stats-001";
 import {GUEST_SAVE_KEY} from "./manager-save-key.mjs";
 import {MANAGER_SAVE_KEY,MANAGER_CLOCK_KEY,RETIRED_MANAGER_KEYS} from "./manager-migration.mjs?v=individual-stats-001";
@@ -32,7 +32,7 @@ let liveReady=!signedInStartup;
 const saveKey=guestPlay?GUEST_SAVE_KEY:MANAGER_SAVE_KEY;
 const savedLabel=guestPlay?"Guest progress · not saved to an account":"Saved locally";
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("en-GB");
-let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),blocked=false;
+let state,stored=null,clock=null,lastVisible=false,chain=Promise.resolve(),blocked=false,resetPending=null;
 const now=()=>alphaTime(clock,Date.now());
 let inspectedCharacter=0,inspectedTeam="arenaPlayers";
 function showFighterProgress(number){
@@ -40,6 +40,7 @@ function showFighterProgress(number){
  if(!id)return;
  inspectedCharacter=number;inspectedTeam="arenaPlayers";
  $("characterClassOptions").hidden=false;
+ renderResetButton();
  $("arenaFighterDialog").showModal();
  $("arenaFighterDialog").scrollTop=0;
  editor.select(id);
@@ -118,8 +119,13 @@ const renderSpending=createCoinHistoryView(log=>enqueue(()=>{
  if(!state||blocked||state.coinHistory!==log)return;
  commit({state:{...state,coinHistory:{...log,unread:0}},reports:[]});
 }));
+function renderResetButton(){
+ const supported=!accountLab||guestPlay||window.frameElement?.dataset.progressReset==="1";
+ $("resetPersonalProgress").disabled=Boolean(!supported||!liveReady||!state||blocked||resetPending||worldView.blocking());
+}
 function render(){
  if(!state)return;
+ renderResetButton();
  text("character-heading",state.name==="Wanderer"?"Your Arena":state.name);
  text("coinWallet",fmt(state.coins)+" coins");
  renderSpending(state.coinHistory);
@@ -184,8 +190,39 @@ $("alphaCoins").addEventListener("click",()=>alpha(s=>{const r=alphaGrantCoins(s
 $("alphaMaxStats").addEventListener("click",()=>alpha(s=>{return alphaMaxStats(s,"none",s.settledAtMs,Math.random,"none");},"Six-month benchmark applied to selected character attributes and equipment."));
 $("alphaDay").addEventListener("click",()=>alpha(s=>{const c=advanceAlphaClock(clock,Date.now(),ALPHA_DAY_MS);return {...enterArena(s,alphaTime(c,Date.now())),clock:c,entry:true};},"24 hours simulated."));
 $("alphaSpeed").addEventListener("click",()=>alpha(s=>({state:s,clock:setAlphaSpeed(clock,Date.now(),clock?.speed===10?1:10)}),"Test speed changed."));
+$("resetPersonalProgress").addEventListener("click",()=>{
+ if($("resetPersonalProgress").disabled)return;
+ if(!confirm("Reset ALL personal gameplay progress? Your levels, equipment, coins, tower and raid progression will be lost. Your account, name, clan and shared records remain. This cannot be undone."))return;
+ enqueue(()=>{
+  if(!state||blocked||resetPending||worldView.blocking())return;
+  const snapshot=createPersonalResetSnapshot(Date.now()),raw=JSON.stringify(snapshot);
+  if(accountLab&&!guestPlay){
+   if(window.frameElement?.dataset.progressReset!=="1")return;
+   resetPending=raw;lastVisible=false;renderResetButton();
+   text("resetPersonalStatus","Resetting account progress…");
+   window.frameElement.dispatchEvent(new CustomEvent("vigil:reset-requested",{detail:raw}));
+  }else if(commit({state:snapshot,reports:[]},true,null)){
+   editor.reset();arenaView.reset();lastVisible=false;$("arenaFighterDialog").close();render();
+  }
+ });
+});
+window.addEventListener("message",event=>{
+ if(!resetPending||event.source!==window.parent||event.origin!==location.origin)return;
+ if(event.data==="vigil:reset-committed"){
+  enqueue(()=>{
+   const raw=managerStorage.getItem(saveKey);
+   if(raw!==resetPending){blocked=true;throw Error("Account reset response changed. Reload to verify.");}
+   const fresh=readArenaManager(raw);if(!fresh){blocked=true;throw Error("Account reset could not be read. Reload to verify.");}
+   state=fresh;stored=raw;clock=null;resetPending=null;lastVisible=false;
+   editor.reset();arenaView.reset();$("arenaFighterDialog").close();
+   text("resetPersonalStatus","Personal progress reset.");render();
+  });
+ }else if(event.data==="vigil:reset-failed"){
+  blocked=true;renderResetButton();text("resetPersonalStatus","Reset not confirmed. Reload to check your account save.");
+ }
+});
 $("alphaReset").addEventListener("click",()=>{if(!accountLab&&confirm("Reset this manager save?"))enqueue(()=>{stored=managerStorage.getItem(saveKey);blocked=false;editor.reset();arenaView.reset();const t=Date.now();commit(enterArena(newArenaManager(t,true),t),false,null);});});
-function tick(){if(!liveReady)return;if(document.visibilityState==="hidden"){lastVisible=false;return;}enqueue(()=>{if(!state||blocked)return;const out=settleForAction();if(commit(out,!lastVisible))lastVisible=!out.raidInterrupted;});}
+function tick(){if(!liveReady||resetPending)return;if(document.visibilityState==="hidden"){lastVisible=false;return;}enqueue(()=>{if(!state||blocked||resetPending)return;const out=settleForAction();if(commit(out,!lastVisible))lastVisible=!out.raidInterrupted;});}
 if(signedInStartup)window.addEventListener("message",event=>{
  if(liveReady||event.source!==window.parent||event.origin!==window.location.origin||
     event.data!=="vigil:account-game-visible"||$("saveStatus").dataset.gameReady!=="true")return;
