@@ -639,8 +639,11 @@ class RestoredArenaCheck(LiveServerTestCase):
             self.assertGreater(stored["snapshot"]["coins"], 0)
             self.assertIsNotNone(stored["snapshot"]["combatSession"])
             page.locator("#accountPanel summary").click()
-            page.once("dialog", lambda dialog: dialog.accept())
-            page.locator("#resetAccountProgress").click()
+            expect(game.locator("#resetPersonalProgress")).to_be_enabled(timeout=15000)
+            with page.expect_response(lambda r: r.url.endswith("/api/save/") and r.request.method == "PUT") as response:
+                page.once("dialog", lambda dialog: dialog.accept())
+                page.locator("#resetAccountProgress").click()
+            self.assertTrue(response.value.ok)
             expect(page.locator("#accountStatus")).to_contain_text("Progress reset")
             stored = page.evaluate("fetch('/api/save/', {cache:'no-store',headers:{'X-Vigil-Monster-Farming':'1','X-Vigil-Class-Paths':'1'}}).then(r=>r.json())")
             self.assertEqual(stored["snapshot"]["coins"], 0)
