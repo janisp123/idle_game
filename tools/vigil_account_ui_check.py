@@ -434,9 +434,13 @@ class QueenAntMobileCheck(LiveServerTestCase):
                 expect(game.locator("#worldBossNote")).to_contain_text("Damage today")
                 self.assertGreater(game.locator("#worldBossHealth").evaluate("el => el.max - el.value"), 0)
                 expect(button).to_be_disabled()
-                game.get_by_role("button", name="Return to farming").click()
-                expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "farm")
-                expect(game.locator("#farmStatusPanel")).to_be_visible()
+                bridge = game.locator('script[type="module"][src$="v=6319782b8282a8f6"]').count() == 1
+                game.get_by_role("button", name="Return to Arena" if bridge else "Return to farming").click()
+                expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "arena" if bridge else "farm")
+                if bridge:
+                    expect(game.locator("#farmStatusPanel")).to_be_hidden()
+                else:
+                    expect(game.locator("#farmStatusPanel")).to_be_visible()
                 expect(game.locator('[data-boss="queen-ant"]')).to_have_count(0)
                 game.get_by_role("button", name="Replay attack").click()
                 expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "world")
@@ -528,8 +532,12 @@ class RaidAutosaveMobileCheck(LiveServerTestCase):
                 end = raid["startedAtMs"] + planning_ms + raid["durationMs"]
                 third, game = open_game(end + 30_000)
                 expect(game.locator("#raidBattle")).to_be_hidden()
-                expect(game.locator("#farmStatusPanel")).to_be_visible()
-                expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "farm")
+                if game.locator('script[type="module"][src$="v=6319782b8282a8f6"]').count() == 1:
+                    expect(game.locator("#farmStatusPanel")).to_be_hidden()
+                    expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "arena")
+                else:
+                    expect(game.locator("#farmStatusPanel")).to_be_visible()
+                    expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "farm")
                 finished = server_save(third)
                 self.assertIsNone(finished["raidRun"])
                 self.assertEqual(finished["raidLast"]["finishedAtMs"], end)
@@ -587,7 +595,8 @@ class FightPlanningMobileCheck(LiveServerTestCase):
                     page.get_by_role("button", name="Close", exact=True).click()
                     game = page.frame_locator("#game")
                     expect(game.locator("[data-game-ready=true]")).to_be_attached()
-                    if mode == "arena":
+                    bridge = game.locator('script[type="module"][src$="v=6319782b8282a8f6"]').count() == 1
+                    if mode == "arena" and not bridge:
                         # Normal PvE is now a selected respawning zone, not a series of clone bouts.
                         # Both legacy and current frozen Arena snapshots migrate without a payout.
                         expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", "farm")
@@ -599,6 +608,12 @@ class FightPlanningMobileCheck(LiveServerTestCase):
                         page.clock.set_fixed_time(datetime.fromtimestamp((now + 2800) / 1000, tz=timezone.utc))
                         page.wait_for_function("JSON.parse(sessionStorage.getItem('idle-game-manager-v2')).farmSession.round > 0")
                         continue
+                    if mode == "arena":
+                        # The bridge keeps frozen Arena saves in their original mode.
+                        saved = page.evaluate("JSON.parse(sessionStorage.getItem('idle-game-manager-v2'))")
+                        self.assertFalse(saved.get("farmSession"))
+                        self.assertEqual(saved["coins"], snapshots[case]["coins"])
+                        expect(game.locator("#resetPersonalProgress")).to_be_disabled()
                     expect(game.locator("#arenaLiveGrid")).to_have_attribute("data-mode", mode)
                     expect(game.locator("#arenaLiveBoard")).to_have_attribute("data-frame", "0")
                     if clock == "instant":
