@@ -54,7 +54,7 @@ function fighter(f,inspect,enemy=false){
  row.append(token("heart","Health "+f.hp,f.hp),token("armour","Armour "+f.armour,f.armour));
  card.append(node("strong",["I","II"][f.number-1]),head,row);return card;
 }
-function rosterSlot(slot,inspect,enemy=false){
+export function rosterSlot(slot,inspect,enemy=false){
  if(slot.fighter)return fighter(slot.fighter,inspect,enemy);
  const card=node("div");card.className="arena-slot-locked group-fighter";
  card.dataset.unlockLevel=String(slot.unlockLevel);

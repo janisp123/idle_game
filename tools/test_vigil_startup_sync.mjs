@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 
-const source=readFileSync(new URL("../account_lab/vigil_lab/client.mjs",import.meta.url),"utf8").replace(/^import[^\n]*\n/,"");
+const source=readFileSync(new URL("../account_lab/vigil_lab/client.mjs",import.meta.url),"utf8").replace(/\r\n/g,"\n").replace(/^import[^\n]*\n/,"");
 const turn=()=>new Promise(resolve=>setImmediate(resolve));
 
-async function setup({refuseWrites=false,device=new Map(),remote,context="ctx",holdWrite}={}){
+async function setup({refuseWrites=false,device=new Map(),remote,context="ctx",holdWrite,refuseAt,refusalStatus=409}={}){
  const origin="https://vigil.example.test",listeners=new Map(),storage=new Map(),elements=new Map(),events=[];
- let ready=false,attempts=0;
+ let ready=false,attempts=0; const posted=[];
  const el=id=>{
-  if(!elements.has(id))elements.set(id,{textContent:"",hidden:false,disabled:false,
+  if(!elements.has(id))elements.set(id,{textContent:"",hidden:false,disabled:false,dataset:{},
    addEventListener:(type,fn)=>listeners.set(id+":"+type,fn),querySelector:()=>({})});
   return elements.get(id);
  };
@@ -18,7 +18,7 @@ async function setup({refuseWrites=false,device=new Map(),remote,context="ctx",h
  const area=map=>({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
  game.contentWindow={postMessage(data,target){
   assert.equal(target,origin);
-  assert.equal(data,"vigil:account-game-visible");
+  posted.push(data);
  }};
  game.contentDocument={querySelector:()=>ready?{}:null};
  form.elements={csrfmiddlewaretoken:{value:"local-csrf"}};
@@ -34,14 +34,15 @@ async function setup({refuseWrites=false,device=new Map(),remote,context="ctx",h
    attempts++;
    const data=JSON.parse(options.body);events.push({method:options.method,data});
    if(holdWrite)await holdWrite;
-   return refuseWrites?{ok:false,status:503}:{ok:true,json:async()=>({revision:data.revision+1})};
+   return refuseWrites||attempts===refuseAt?{ok:false,status:refuseWrites?503:refusalStatus}:{ok:true,json:async()=>({revision:data.revision+1})};
   },
  });
  await turn();
  function signal({origin:from=origin,validSource=true}={}) {
   listeners.get("window:message")({origin:from,source:validSource?game.contentWindow:{},data:"vigil:account-game-ready"});
  }
- return {events,storage,initial,settled,signal,get attempts(){return attempts;},el,
+ return {events,storage,initial,settled,signal,posted,get attempts(){return attempts;},el,
+  requestReset(snapshot){listeners.get("#game:vigil:reset-requested")?.({detail:JSON.stringify(snapshot)});},
   finish(){ready=true;storage.set("manager",JSON.stringify(settled));},
   startRaid(snapshot){storage.set("manager",JSON.stringify(snapshot));listeners.get("#game:vigil:raid-started")?.();},
   logout(){listeners.get("#logout:submit")({preventDefault(){}});},
@@ -140,4 +141,46 @@ test("if a raid write reached the server before its acknowledgement, load it onc
  const reopened=await setup({device,remote:{context:"ctx",revision:8,snapshot:raidSnapshot}});
  assert.deepEqual(JSON.parse(reopened.storage.get("manager")),raidSnapshot);
  assert.equal(device.size,0,"the server copy supersedes the pending checkpoint");
+});
+
+// The real account client must serialize a fresh personal reset and acknowledge
+// only the revision-protected server response. No production credentials.
+test("reset replaces the personal snapshot only after the account PUT",async()=>{
+ const device=new Map(),x=await setup({device});x.finish();x.signal();await turn();
+ const fresh={settledAtMs:3000,coins:0}; x.requestReset(fresh); await turn();
+ assert.deepEqual(x.events.at(-1).data,{context:"ctx",revision:8,snapshot:fresh});
+ assert.deepEqual(JSON.parse(x.storage.get("manager")),fresh);
+ assert.ok(x.posted.includes("vigil:reset-committed"));
+});
+
+test("failed personal reset keeps the saved state and is not acknowledged",async()=>{
+ const x=await setup({refuseWrites:true});x.finish();x.signal();await turn();
+ const prior=x.storage.get("manager");x.requestReset({settledAtMs:3000,coins:0});await turn();
+ assert.equal(x.storage.get("manager"),prior);
+ assert.ok(x.posted.includes("vigil:reset-failed"));
+ assert.ok(!x.posted.includes("vigil:reset-committed"));
+ assert.equal(x.el("#game").inert,true,"ambiguous reply must reload, never replay old progress");
+});
+
+test("reset cannot consume a different account's pending raid checkpoint",async()=>{
+ const device=new Map(),raid=JSON.stringify({context:"other",revision:7,snapshot:JSON.stringify(raidSnapshot),savedAt:Date.now()});
+ device.set("vigil-pending-personal-raid-v1",raid);
+ const x=await setup({device});x.finish();x.signal();await turn();x.requestReset({settledAtMs:3000,coins:0});await turn();
+ assert.ok(x.posted.includes("vigil:reset-committed"));
+ assert.equal(device.get("vigil-pending-personal-raid-v1"),raid);
+});
+
+test("stale reset revision cannot overwrite the account or replay an old save",async()=>{
+ const x=await setup({refuseAt:2});x.finish();x.signal();await turn();
+ const prior=x.storage.get("manager");x.requestReset({settledAtMs:3000,coins:0});await turn();
+ assert.equal(x.events.at(-1).data.revision,8);assert.equal(x.storage.get("manager"),prior);
+ assert.ok(x.posted.includes("vigil:reset-failed"));assert.equal(x.el("#game").inert,true);
+ x.requestReset({settledAtMs:4000,coins:0});await turn();assert.equal(x.attempts,2);
+});
+
+test("successful reset removes only its previous pending raid checkpoint",async()=>{
+ const device=new Map(),x=await setup({device});x.finish();x.signal();await turn();
+ device.set("vigil-pending-personal-raid-v1",JSON.stringify({context:"ctx",revision:8,snapshot:JSON.stringify(raidSnapshot),savedAt:Date.now()}));
+ x.requestReset({settledAtMs:3000,coins:0});await turn();
+ assert.ok(x.posted.includes("vigil:reset-committed"));assert.equal(device.size,0);
 });

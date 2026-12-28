@@ -1,11 +1,11 @@
 import {createArenaBoard} from "./arena-board.mjs";
 
-const labels={arena:"Current Arena fight",raid:"Live raid battle board",tower:"Current Tower fight",world:"Queen Ant battle board"};
+const labels={farm:"Persistent monster farming zone",arena:"Current Arena fight",raid:"Live raid battle board",tower:"Current Tower fight",world:"Queen Ant battle board"};
 // One physical board. Only the active mode can mutate it. The model stays
 // with its own view so returning to a fight doesn't reuse the other view's frame.
 export function createBattleScreen(root,host,renderer=createArenaBoard(host)){
  const views=new Map();
- const paintsDeaths=mode=>mode==="arena"||mode==="raid"||mode==="world";
+ const paintsDeaths=mode=>mode==="farm"||mode==="arena"||mode==="raid"||mode==="world";
  let active=null;
  const refresh=()=>{
   const entry=views.get(active);

@@ -221,7 +221,7 @@ test("both sides use legal strikes and heals on every zone's tactical grid",asyn
 });
 
 test("every Arena role has a distinct replay glyph and readable label",async()=>{
- const {ARENA_ROLE_ICONS,arenaRoleIcon}=await import("../site/play/arena-role-icons.mjs");
+ const {ARENA_ROLE_ICONS,arenaRoleIcon,battleRoleIcon}=await import("../site/play/arena-role-icons.mjs");
  const {GROUP_ROLES}=await import("../site/play/battle-group-classes.mjs");
  assert.deepEqual(Object.keys(ARENA_ROLE_ICONS).sort(),[...GROUP_ROLES].sort());
  assert.equal(new Set(Object.values(ARENA_ROLE_ICONS).map(role=>role.path)).size,GROUP_ROLES.length);
@@ -229,6 +229,10 @@ test("every Arena role has a distinct replay glyph and readable label",async()=>
  assert.equal(arenaRoleIcon("healer").label,"Healer");
  assert.equal(arenaRoleIcon("ranged").label,"Archer");
  assert.equal(arenaRoleIcon("unknown"),null);
+ assert.equal(arenaRoleIcon("monster"),null);
+ assert.equal(battleRoleIcon("monster").label,"Monster");
+ assert.ok(!Object.values(ARENA_ROLE_ICONS).some(role=>role.path===battleRoleIcon("monster").path));
+ assert.equal(battleRoleIcon("tank"),arenaRoleIcon("tank"));
 });
 
 test("the live board samples the current bout clock and skips the settlement event",async()=>{

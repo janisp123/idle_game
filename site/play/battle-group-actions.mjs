@@ -4,7 +4,7 @@ import {arenaAttackRange,arenaHealPriority,clearArenaLine,inArenaReach} from "./
 import {GROUP_CLASSES,isGroupClass,classLoadout} from "./battle-group-classes.mjs?v=group-001";
 import {WEAPONS,resolveStrike,wound,attackComponents,protection,intactArmourSum,flatGuard} from "./physical-actions.mjs?v=kits-001";
 import {COUNTERS,tacticalActor} from "./group-counter-rules.mjs";
-import {kitControlAllowed,kitControlDuration} from "./class-effects.mjs";
+import {farmMonsterActor,kitControlAllowed,kitControlDuration} from "./class-effects.mjs";
 export const GROUP_ACTION_BALANCE=Object.freeze({supportRange:3,maxTargets:3,healFraction:.16,healGradeFactor:.018,
  buff:.18,guard:.24,weaken:.16,duration:3,controlImmunity:3,masteryMin:.75,masteryMax:1});
 const B=GROUP_ACTION_BALANCE;
@@ -43,7 +43,7 @@ export function prepareClassActor(a){
   buffUntil:0,guardUntil:0,weakenUntil:0};
 }
 export function expireClassEffects(a,round){
- if(!a.classId)return;
+ if(!a.classId&&!farmMonsterActor(a))return;
  for(const [key,until] of [["classBuff","buffUntil"],["classGuard","guardUntil"],["classWeaken","weakenUntil"]])
   if(round>=a[until])a[key]=0;
 }

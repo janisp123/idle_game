@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 28 December 2026 - chat - VIGIL-MONSTER-FARM-001 / VIGIL-PERSONAL-RESET-001 - LOCAL CANDIDATE
+
+Owner approved persistent normal PvE monster farming and same-account personal progression reset. [Design and plan](mechanics/MONSTER_FARMING_PLAN.md). Branch `feat/continuous-monster-farming` from 42bb125a. Baseline group manager 3/3, startup sync 9/9 with LF input (Windows CRLF-sensitive fixture). Implemented confirmed personal reset and versioned monster farming, including stale account reader fence. Focused tests in tools/test_monster_farming.mjs, tools/test_personal_reset.mjs, tools/test_vigil_startup_sync.mjs and bundled localhost browser smoke (--farm). Pending independent review and coordinated merge/release; no hosted CI or production data touched.
+
 ## 23 December 2026 · cw · VIGIL-CLAN-INACTIVITY-001 · In review
 
 [Started](https://github.com/janisp123/idle_game/commit/dafbe0c65eb70a7f6c1ee69f6149c651990dce6f) from 2af63f00 on `feat/clan-hourly-eligibility`. [#382](https://github.com/janisp123/idle_game/pull/382) schedules the existing command in the public game workers, adds read-only status, updates the settings description and adds a player note. [Eligibility, operational limits and rollback](mechanics/VIGIL_SHARED_CLANS.md#hourly-inactivity-check). The owner separately approved automatic removal after a successful dry run. The preview freezes membership identities before rechecking eligibility under lock.

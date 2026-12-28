@@ -10,6 +10,7 @@ import {setTimeout as delay} from "node:timers/promises";
 import {browserFixtureFile} from "./fixtures/browser-fixture-file.mjs";
 
 const root=resolve("site"),output=resolve("browser-smoke-results");
+const farmOnly=process.argv.includes("--farm");
 const profile=await mkdtemp(join(tmpdir(),"idle-chrome-"));
 await mkdir(output,{recursive:true});
 const types={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",
@@ -18,7 +19,10 @@ const failures=[];
 const server=createServer(async(req,res)=>{
   try{
     const file=browserFixtureFile(root,req.url);
-    const bytes=await readFile(file);
+    let bytes=await readFile(file);
+    const url=new URL(req.url,"http://127.0.0.1"), historical=["manager","main-unlock","specialization-unlock","manager-legacy","arena-result","raid-resume"].some(k=>url.searchParams.has(k));
+    // Historical Arena-specific UI fixtures only. Production and farm smoke use the actual bundle.
+    if(historical&&file===resolve(root,"play/index.html"))bytes=Buffer.from(bytes.toString("utf8").replace(/<script type="module" src="\.\/play\.bundle\.mjs\?v=[a-f0-9]+"><\/script>/,'<script type="module">import "./vigil-style.mjs";import "./clan-overview.mjs";import "./manager-app.mjs";</script>'));
     res.writeHead(200,{"Content-Type":types[extname(file)]??"application/octet-stream","Cache-Control":"no-store"});
     res.end(bytes);
   }catch{failures.push(req.url);res.writeHead(404);res.end();}
@@ -26,7 +30,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
 const chrome=spawn(process.env.CHROME_BIN||"google-chrome",[
-  "--headless=new","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking",
+  "--headless=new",...(process.platform==="win32"?[]:["--no-sandbox"]),"--disable-dev-shm-usage","--disable-background-networking",
   "--disable-component-update","--no-first-run","--no-default-browser-check",
   "--remote-debugging-address=127.0.0.1","--remote-debugging-port=0","--user-data-dir="+profile,"about:blank"
 ],{stdio:"ignore"});
@@ -87,7 +91,47 @@ try{
   });
   await send("Page.enable");await send("Runtime.enable");
   await send("Page.addScriptToEvaluateOnNewDocument",{source:"Date.now=()=>"+fixedNow+";"});
+  // Exercise the real compiled public entry point, not historical fixtures.
   for(const width of [390,1440]){
+    await send("Emulation.setDeviceMetricsOverride",{width,height:width===390?844:1000,deviceScaleFactor:1,mobile:width===390});
+    const url=origin+"/play/?farm-public="+width,key="idle-game-manager-v2";
+    const inject=await send("Page.addScriptToEvaluateOnNewDocument",{source:"if(location.href==="+JSON.stringify(url)+"){localStorage.removeItem("+JSON.stringify(key)+");localStorage.removeItem('idle-game-manager-clock-v2');Date.now=()=>"+fixedNow+";}"});
+    await send("Page.navigate",{url});
+    await until(()=>evaluate('document.getElementById("saveStatus")?.getAttribute("data-game-ready")==="true"'),"public farm ready "+width);
+    await send("Page.removeScriptToEvaluateOnNewDocument",{identifier:inject.identifier});
+    const state=()=>evaluate('JSON.parse(localStorage.getItem("idle-game-manager-v2"))');
+    const start=await state();
+    assert.ok(start.farmSession);assert.equal(start.combatSession,null);
+    assert.equal(await evaluate('document.querySelectorAll("#farmZoneChoices button").length'),8);
+    assert.equal(await evaluate('document.querySelectorAll("#arenaEnemies .battle-fighter").length'),2);
+    assert.equal(await evaluate('document.getElementById("farmStatusPanel").hidden'),false);
+    assert.ok(await evaluate(`(()=>{
+      const p=document.getElementById("arenaPreferencePanel"),summary=p.querySelector("summary");
+      if(!summary.checkVisibility()||!summary.textContent.includes("PvP"))return false;
+      summary.click();
+      const choices=[...p.querySelectorAll("button[data-zone]")];
+      if(choices.length!==8||choices.some(b=>!b.checkVisibility()||b.disabled))return false;
+      choices.slice(0,3).forEach(b=>b.click());
+      document.getElementById("arenaPreferenceSave").click();p.open=false;return true;
+    })()`),"PvP terrain editor accessible while farming");
+    await until(async()=>(await state()).arenaPreferences?.favorites.length===3,"PvP terrain preferences saved");
+    assert.equal((await state()).farmSession.zoneId,start.farmSession.zoneId);
+    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),"no horizontal overflow");
+    await evaluate('Date.now=()=>'+(fixedNow+90000));
+    await until(async()=>{const s=await state();return s.farmSession.kills>0;},"monster kill rewards");
+    const hunted=await state();assert.ok(hunted.coins>0);assert.ok(hunted.farmSession.round>start.farmSession.round);
+    const zone=await evaluate('(()=>{const b=document.querySelectorAll("#farmZoneChoices button")[1];b.click();return b.dataset.farmZone})()');
+    await until(async()=>(await state()).farmSession.zoneId===zone,"zone chosen");
+    assert.equal((await state()).farmSession.kills,hunted.farmSession.kills);
+    await evaluate('(()=>{document.querySelector("#arenaPlayers button").click();window.confirm=()=>false;document.getElementById("resetPersonalProgress").click()})()');
+    assert.ok((await state()).farmSession.kills>0,"cancel preserves progress");
+    await evaluate('window.confirm=()=>true;document.getElementById("resetPersonalProgress").click()');
+    await until(async()=>{const s=await state();return s.farmSession.kills===0&&s.coins===0;},"confirmed reset committed");
+    const reset=await state();assert.equal(reset.skills.fighting.level,1);
+    await shot("farm-public-"+width);
+    console.log("Bundled monster farming, travel and reset passed "+width+"px");
+  }
+  if(!farmOnly) for(const width of [390,1440]){
     await send("Emulation.setDeviceMetricsOverride",{width,height:width===390?844:1000,deviceScaleFactor:1,mobile:width===390});
     const landingUrl=origin+"/?smoke=landing-"+width;
     const landingNav=await send("Page.navigate",{url:landingUrl});

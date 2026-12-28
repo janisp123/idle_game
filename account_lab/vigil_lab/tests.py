@@ -411,3 +411,29 @@ class PresenceTests(TestCase):
         self.assertContains(page, 'id="logout"')
         self.assertNotContains(page, 'id="playerNameForm"')
         self.assertEqual(self.client.post("/api/presence/").json(), {"online": 1})
+
+
+class MonsterFarmingSaveTests(TestCase):
+    def test_old_client_and_stale_revision_cannot_strip_farm(self):
+        user = account("farm-save@example.test")
+        client = Client()
+        login(client, user.email)
+        before = client.get("/api/save/").json()
+        snapshot = {"arenaOnly": True, "managerVersion": 5, "settledAtMs": 1234567,
+                    "managerClock": None, "coins": 42, "farmSession": {"version": 1}}
+        def put(snapshot, revision, modern=True):
+            headers = {"X-Vigil-Monster-Farming": "1"} if modern else {}
+            return client.put("/api/save/", {"context": before["context"],
+                              "revision": revision, "snapshot": snapshot},
+                              content_type="application/json", headers=headers)
+        self.assertEqual(put(snapshot, 0).status_code, 200)
+        self.assertEqual(client.get("/api/save/").json()["error"], "reload_for_monster_farming")
+        old = {key: value for key, value in snapshot.items() if key != "farmSession"}
+        self.assertEqual(put(old, 1, False).json()["error"], "reload_for_monster_farming")
+        self.assertEqual(put(old, 1).json()["error"], "reload_for_monster_farming")
+        reset = {**snapshot, "coins": 0}
+        self.assertEqual(put(reset, 1).status_code, 200)
+        self.assertEqual(put(snapshot, 1).json()["error"], "revision_conflict")
+        latest = client.get("/api/save/", headers={"X-Vigil-Monster-Farming": "1"}).json()
+        self.assertEqual(latest["revision"], 2)
+        self.assertEqual(latest["snapshot"]["coins"], 0)

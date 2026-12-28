@@ -26,6 +26,10 @@ The public [landing page](../../site/index.html) links to [Play Now](../../site/
 
 The [specialization progression report](SPECIALTIES.md) covers the compatible reader, the 31 level 40 and 50 paths, the guide and the seeded comparison. Read the [effect registry](../../site/play/specialty-skills.mjs) for exact triggers.
 
+## Continuous normal PvE
+
+[Monster farming and personal reset](MONSTER_FARMING_PLAN.md) describes the versioned zone session, account boundary and verification.
+
 ## Validation and calibration
 
 - Use the [stabilization test sequence](STABILIZATION_EXECUTION_PLAN.md) and [S00 results](STABILIZATION_BASELINE_RESULTS.md) for save, offline and browser verification. [Browser smoke](../../tools/browser-smoke.mjs) serves the Pages entry locally and checks mobile and desktop behavior. Document exact baselines and preserve deterministic frozen outcomes when editing formulas.

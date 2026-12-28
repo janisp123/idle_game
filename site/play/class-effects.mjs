@@ -30,14 +30,17 @@ export function partySupportReadout(actors,side="player"){
 }
 export function expireKitEffects(a,round){
  for(const [id,entry] of a.partySupport??[])if(entry.until!==null&&round>=entry.until)a.partySupport.delete(id);
- if(!kitActor(a))return;
+ const kit=kitActor(a);
+ if(!kit&&!farmMonsterActor(a))return;
  if([7,8,9,10].includes(a.groupCombatRules))for(const key of Object.keys(a.controlEffects??{}))if(round>=a.controlEffects[key]){delete a.controlEffects[key];if(a.controlStrength)delete a.controlStrength[key];}
  for(const key of ["kitFocusUntil","kitSlowUntil","kitDisruptUntil","kitBraceUntil","kitTotemUntil","kitPactUntil","kitTempoUntil","kitSealUntil"])if(round>=a[key])a[key]=0;
- if([7,8,9,10].includes(a.groupCombatRules)&&!a.kitTempoUntil)a.kitMagicTempo=false;
+ if(kit&&[7,8,9,10].includes(a.groupCombatRules)&&!a.kitTempoUntil)a.kitMagicTempo=false;
 }
 export function markKitMovement(a){if(kitActor(a)){a.kitStationary=0;a.kitFocusUntil=0;}}
 export const kitApproach=a=>!kitActor(a)?1:(a.novice?1:a.classId==="swiftblade"?B.swiftPursuit:a.classId==="ragebreaker"?B.ragePursuit:a.classId==="forgecaller"?B.forgeApproach:1)*((a.kitSlowUntil>0||controlActive(a,"slow"))?(a.classId==="wellspring"?B.resilienceSlow:.5):1)*(a.kitTotemUntil>0&&a.kitTotemMode==="balanced"?B.totemApproach:1);
-export const kitControlAllowed=(a,round)=>!kitActor(a)||round>=(a.classControlUntil??0)&&round>=(a.kitBraceUntil??0);
+// Normal PvE monsters are classless but use the current control rules.
+export const farmMonsterActor=a=>a.groupCombatRules===10&&a.side==="enemy"&&Number.isInteger(a.monsterIndex)&&!a.classId;
+export const kitControlAllowed=(a,round)=>(!kitActor(a)&&!farmMonsterActor(a))||round>=(a.classControlUntil??0)&&round>=(a.kitBraceUntil??0);
 export const kitControlDuration=a=>kitActor(a)&&a.classId==="wellspring"?4:3;
 export function kitPactHeal(a,damage,round){
  if(!kitActor(a)||a.role!=="melee"||!a.kitPactUntil||round>=a.kitPactUntil||damage<=0||a.hp<=0||round<(a.nextHealRound??0))return 0;
@@ -55,7 +58,8 @@ export function kitHeal(a,b,fraction,round){
 }
 export function kitStrikeModifiers(a,b,attack,distance){
  const m={aim:0,dodge:0,impact:1,block:0,crit:0,recovery:0,blockImpact:null,shieldChance:null,parryImpact:null};
- if(!kitActor(a)||!kitActor(b))return m;
+ const attackerKit=kitActor(a),defenderKit=kitActor(b);
+ if(!(attackerKit&&defenderKit||attackerKit&&farmMonsterActor(b)||farmMonsterActor(a)&&defenderKit))return m;
  if(a.novice||b.novice){
   if(a.classKitRevision===SUPPORT_KIT_REVISION&&attack.recovery>=3)
    m.recovery+=sumPartySupport(a,x=>x.mode==="tempo",()=>B.tempoRecovery);
@@ -63,7 +67,7 @@ export function kitStrikeModifiers(a,b,attack,distance){
  }
  const vulnerability=attack.type==="magic"?"gloom":"physical_vulnerability";
  if(controlActive(b,vulnerability))m.impact*=1+CONTROL_BALANCE.vulnerability*(b.controlStrength?.[vulnerability]??1);
- const s=kitStrength(a),t=kitStrength(b),knife=attack.move==="knife",shot=attack.move==="shot";
+ const s=attackerKit?kitStrength(a):0,t=defenderKit?kitStrength(b):0,knife=attack.move==="knife",shot=attack.move==="shot";
  const torso=b.armour.find(p=>p.id==="torso"||p.itemId?.startsWith("torso:"));
  const plate=torso?.hp>0&&b.trainingKit?.armour?.torso==="plate";
  const shield=b.role==="tank"&&b.shield.hp>0;

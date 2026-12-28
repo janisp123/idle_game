@@ -13,7 +13,7 @@ const bundle="play.bundle.mjs";
 const result=await build({
   absWorkingDir:root, bundle:true, write:false, metafile:true,
   format:"esm", platform:"browser", target:"es2020", minify:true, charset:"utf8",
-  stdin:{contents:'import "./vigil-style.mjs";import "./clan-overview.mjs";import "./manager-app.mjs";',resolveDir:root},
+  stdin:{contents:'import "./vigil-style.mjs";import "./clan-overview.mjs";import "./farm-default.mjs";import "./manager-app.mjs";',resolveDir:root},
   // The source modules use historical cache-busters. The bundle has one
   // content version for the entire graph, so resolve by physical file.
   plugins:[{name:"play-files",setup(ctx){

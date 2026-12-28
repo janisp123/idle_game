@@ -1,4 +1,4 @@
-import {arenaRoleIcon} from "./arena-role-icons.mjs";
+import {battleRoleIcon} from "./arena-role-icons.mjs";
 import {arenaTile} from "./arena-tactics.mjs";
 import {ARENA_SAMPLE_MS} from "./arena-display.mjs";
 // Display only. The live Arena and archived replay share this projection of
@@ -137,7 +137,7 @@ export function createArenaBoard(board,clock=()=>performance.now()){
    }
    for(const fighter of fight.formation){
     const player=fighter.side==="player",number=Number(fighter.id.split(":")[1])+1;
-    const role=arenaRoleIcon(fighter.role);
+    const role=battleRoleIcon(fighter.role);
     const group=svg("g",{"data-fighter":fighter.id,"data-team":fighter.side,...(fighter.size?{"data-size":fighter.size}:{}),...(role?{"data-role":fighter.role}:{})}),title=svg("title"),hp=svg("rect",{x:-12,y:12,width:24,height:3,rx:1,fill:"#f1eee1"});
     const label=svg("text",role?{x:11,y:10,class:"arena-replay-label arena-replay-slot"}:{y:4,class:"arena-replay-label"});
     label.textContent=role?String(number):(player?"Y":"E")+number;

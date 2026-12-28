@@ -9,3 +9,7 @@ export const ARENA_ROLE_ICONS=Object.freeze({
  summoner:Object.freeze({label:"Summoner",path:"M12 2l9 10-9 10L3 12Z M12 7v10M7 12h10"})
 });
 export const arenaRoleIcon=role=>Object.hasOwn(ARENA_ROLE_ICONS,role)?ARENA_ROLE_ICONS[role]:null;
+
+// The monster glyph belongs to the shared fight board, not the Arena player-role registry.
+export const MONSTER_ROLE_ICON=Object.freeze({label:"Monster",path:"M3 19 6 7l4 4 2-7 2 7 4-4 3 12M6 17l3 2m6 0 3-2M9 13h.1m5.9 0h.1"});
+export const battleRoleIcon=role=>role==="monster"?MONSTER_ROLE_ICON:arenaRoleIcon(role);

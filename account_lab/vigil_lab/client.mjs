@@ -73,7 +73,9 @@ function watchStartup() {
 watchStartup();
 let context, revision, acknowledged, timer, adoptedGuest, frozen = false;
 let queue = Promise.resolve();
-let startup, signingOut = false;
+let startup, signingOut = false, resetting = false;
+// The same-origin game frame only exposes reset when this shell can durably sync it.
+game.dataset.progressReset = "1";
 const raidCheckpointKey = "vigil-pending-personal-raid-v1";
 const raidCheckpointLifetimeMs = 7 * 86400000;
 let pendingRaid = null, inFlight = null;
@@ -170,7 +172,7 @@ async function request(method, body, surviveClose = false) {
     options.body = JSON.stringify(body);
     if (surviveClose && new TextEncoder().encode(options.body).byteLength <= 60 * 1024) options.keepalive = true;
   }
-  options.headers = {...options.headers, "X-Vigil-Class-Paths": "1"};
+  options.headers = {...options.headers, "X-Vigil-Class-Paths": "1", "X-Vigil-Monster-Farming": "1"};
   const response = await fetch("/api/save/", options);
   if (response.status === 401 || response.status === 403 || response.status === 409) {
     frozen = true;
@@ -239,13 +241,48 @@ if (casualPvp) game.addEventListener("load", () => {
 });
 
 game.addEventListener("vigil:raid-started", () => {
-  if (frozen || signingOut || !gameIsReady()) return;
+  if (frozen || signingOut || resetting || !gameIsReady()) return;
   recordRaidCheckpoint();
   enqueue(upload);
 });
 
+// Reset is user-confirmed in the same-origin game frame. Queue behind any
+// already-sent save, preserve the current account context/revision, and only
+// replace the tab snapshot after the server acknowledges the new revision.
+game.addEventListener("vigil:reset-requested", event => {
+  if (frozen || signingOut || resetting || !gameIsReady() || typeof event.detail !== "string") return;
+  const raw = event.detail;
+  resetting = true; game.inert = true; save.disabled = true;
+  enqueue(async () => {
+    try {
+      if (frozen || signingOut) throw Error("Session or save changed.");
+      const result = await request("PUT", {context, revision, snapshot: JSON.parse(raw)});
+      revision = result.revision;
+      acknowledged = raw;
+      sessionStorage.setItem(MANAGER_SAVE_KEY, raw);
+      // Do not resurrect the old personal raid from this account's receipt;
+      // a different account/session's checkpoint is never ours to clear.
+      try {
+        const checkpoint = localStorage.getItem(raidCheckpointKey);
+        if (checkpoint && JSON.parse(checkpoint).context === context) clearRaidCheckpoint(checkpoint);
+      } catch { /* The earlier revision cannot overwrite this reset anyway. */ }
+      pendingRaid = null; adoptedGuest = null;
+      status.textContent = "Progress reset · saved to account"; alert.hidden = true;
+      game.contentWindow.postMessage("vigil:reset-committed", window.location.origin);
+    } catch (error) {
+      // A lost response does not establish whether the PUT committed. Never
+      // retry or upload the pre-reset snapshot: reload the confirmed server save.
+      frozen = true; clearInterval(timer);
+      game.contentWindow.postMessage("vigil:reset-failed", window.location.origin);
+      throw Error("Reset could not be confirmed. Reload to check your account save.");
+    } finally {
+      resetting = false; game.inert = frozen || signingOut; save.disabled = frozen || signingOut;
+    }
+  });
+});
+
 async function upload() {
-  if (frozen || signingOut || !gameIsReady()) return;
+  if (frozen || signingOut || resetting || !gameIsReady()) return;
   const raw = sessionStorage.getItem(MANAGER_SAVE_KEY);
   if (!raw) throw Error("This tab does not contain a game save.");
   if (raw !== acknowledged) {
