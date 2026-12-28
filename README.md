@@ -15,6 +15,10 @@ The Long Vigil is an evolving fantasy world built around automatic combat, chara
 
 The static Pages alpha stores progress **locally in your browser** and does not provide online accounts or cross-device save synchronization. Both versions are experimental and may change; alpha progress may be reset.
 
+## Why there are two versions
+
+The VPS runs the account service so players can pick up the same save on another device. GitHub Pages serves a separate static build for trying the game without a server account. Progress does not transfer between the two editions.
+
 ## The game
 
 The goal is a fantasy idle RPG with meaningful specialization, strategic group building, rewarding progression and battles where different strengths matter in different situations. Combat should reward planning rather than constant attention, and time away should remain part of the experience.
