@@ -13,7 +13,7 @@ export function createFarmView(inspect,selectZone,renderer,selectDifficulty){
  for(const z of FARM_ZONES){const b=node("button",z.name+" · Lv "+z.level);b.type="button";b.dataset.farmZone=z.id;b.style.minHeight="44px";b.addEventListener("click",()=>selectZone(z.id));$("farmZoneChoices").append(b);}
  for(const d of FARM_DIFFICULTIES){const b=node("button",d.name);b.type="button";b.dataset.farmDifficulty=d.id;b.style.minHeight="44px";b.addEventListener("click",()=>selectDifficulty(d.id));$("farmDifficultyChoices").append(b);}
  function roster(session){
-  const players=Object.values(session.players),newKey=JSON.stringify([session.zoneId,players.map(p=>[p.classId,p.classLevel,p.recruitLevel,p.novice])]);
+  const players=Object.values(session.players),newKey=JSON.stringify([session.zoneId,session.difficulty,session.actors.length,players.map(p=>[p.classId,p.classLevel,p.recruitLevel,p.novice])]);
   if(newKey!==rosterKey){rosterKey=newKey;
    const slots=Array.from({length:Math.max(RECRUIT_LEVELS.length,players.length)},(_,i)=>{const unlockLevel=RECRUIT_LEVELS[i],p=players[i];if(!p)return {number:i+1,unlockLevel};
     const c=GROUP_CLASSES[p.classId];return {fighter:{number:i+1,race:p.race,className:p.recruitLevel<10?RACE_LABELS[p.race]:p.novice?c.mainClass:c.name,role:p.role,classLevel:p.classLevel}};});

@@ -158,7 +158,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(desktop.locator("#accountName")).to_have_text("GoldWarden")
             expect(frame.locator("main.manager-shell")).to_be_visible()
             expect(desktop.locator("#accountStatus")).to_contain_text("Saved to account", timeout=10000)
-            stored = desktop.evaluate("fetch('/api/save/', {cache:'no-store',headers:{'X-Vigil-Monster-Farming':'1','X-Vigil-Class-Paths':'1'}}).then(r => r.json())")
+            stored = desktop.evaluate("fetch('/api/save/', {cache:'no-store',headers:{'X-Vigil-Monster-Farming':'2','X-Vigil-Class-Paths':'1'}}).then(r => r.json())")
             self.assertGreater(stored["revision"], 0)
             self.assertIsNone(stored["snapshot"]["managerClock"])
             self.assertIsNone(desktop.evaluate("localStorage.getItem('idle-game-manager-v2')"))
@@ -175,7 +175,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             expect(phone.locator("#playerNameForm")).to_have_count(0)
             self.assertTrue(phone.evaluate("document.documentElement.scrollWidth <= innerWidth"))
             phone.locator("#accountPanel summary").click()
-            recovered = phone.evaluate("fetch('/api/save/', {cache:'no-store',headers:{'X-Vigil-Monster-Farming':'1','X-Vigil-Class-Paths':'1'}}).then(r => r.json())")
+            recovered = phone.evaluate("fetch('/api/save/', {cache:'no-store',headers:{'X-Vigil-Monster-Farming':'2','X-Vigil-Class-Paths':'1'}}).then(r => r.json())")
             self.assertGreaterEqual(recovered["revision"], stored["revision"])
             self.assertEqual(recovered["snapshot"]["managerVersion"], stored["snapshot"]["managerVersion"])
             if frame.locator("#loginReport[open]").count():
@@ -227,7 +227,7 @@ class AccountBrowserCheck(LiveServerTestCase):
             if reminder.is_visible():
                 reminder.get_by_role("button", name="Close", exact=True).click()
             expect(page.locator("#accountStatus")).to_contain_text("Saved to account", timeout=20000)
-            existing = page.evaluate("fetch('/api/save/', {headers:{'X-Vigil-Monster-Farming':'1','X-Vigil-Class-Paths':'1'}}).then(r=>r.json())")
+            existing = page.evaluate("fetch('/api/save/', {headers:{'X-Vigil-Monster-Farming':'2','X-Vigil-Class-Paths':'1'}}).then(r=>r.json())")
             self.assertGreater(existing["revision"], 0)
 
             # Start in the signed-in farming zone, with the save restored.
@@ -500,7 +500,7 @@ class RaidAutosaveMobileCheck(LiveServerTestCase):
                     return page, game
 
                 def server_save(page):
-                    return page.evaluate("fetch('/api/save/', {cache:'no-store',headers:{'X-Vigil-Monster-Farming':'1','X-Vigil-Class-Paths':'1'}}).then(r => r.json())")["snapshot"]
+                    return page.evaluate("fetch('/api/save/', {cache:'no-store',headers:{'X-Vigil-Monster-Farming':'2','X-Vigil-Class-Paths':'1'}}).then(r => r.json())")["snapshot"]
 
                 writes = []
 
