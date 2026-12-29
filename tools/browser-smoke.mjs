@@ -121,6 +121,12 @@ try{
     assert.equal(await evaluate('document.querySelectorAll("#arenaEnemies .battle-fighter").length'),2);
     assert.equal(await evaluate('document.getElementById("farmStatusPanel").hidden'),false);
     assert.ok(await evaluate(`(()=>{
+      const box=id=>document.getElementById(id).getBoundingClientRect();
+      const p=box('arenaPlayers'),e=box('arenaEnemies'),b=box('arenaBuffs');
+      return p.width>0 && e.width>0 && p.right<=e.left && Math.abs(p.top-e.top)<1 &&
+        b.bottom<=p.top && b.right<=e.left;
+    })()`),"team left and monsters right on the same row below party buffs");
+    assert.ok(await evaluate(`(()=>{
       const p=document.getElementById("arenaPreferencePanel"),summary=p.querySelector("summary");
       if(!summary.checkVisibility()||!summary.textContent.includes("PvP"))return false;
       summary.click();
