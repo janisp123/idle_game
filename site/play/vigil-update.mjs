@@ -1,1 +1,1 @@
-// Fixed the battle layout. Your party stays on the left and monsters on the right, with both lists starting at the same height. Refresh to load the fix.
+// Farming has two respawning monsters per active character. Choose a zone and Easy, Normal or Hard difficulty; Normal keeps the original per-kill rewards. Refresh after this release to load the farming update.

@@ -416,6 +416,37 @@ class PresenceTests(TestCase):
 
 
 class MonsterFarmingSaveTests(TestCase):
+    def test_v2_upgrade_retains_save_and_rejects_cached_v1_writers(self):
+        user = account("farm-v2@example.test")
+        client = Client()
+        login(client, user.email)
+        context = client.get("/api/save/").json()["context"]
+        snapshot = {"arenaOnly": True, "managerVersion": 5, "settledAtMs": 1234567,
+                    "managerClock": None, "coins": 42, "farmSession": {"version": 1}}
+
+        def put(value, revision, reader):
+            return client.put("/api/save/", {"context": context, "revision": revision,
+                              "snapshot": value}, content_type="application/json",
+                              headers={"X-Vigil-Monster-Farming": reader})
+
+        self.assertEqual(put(snapshot, 0, "1").status_code, 200)
+        before = client.get("/api/save/", headers={"X-Vigil-Monster-Farming": "2"}).json()
+        self.assertEqual(before["snapshot"], snapshot)
+        upgraded = {**snapshot, "farmSession": {"version": 2, "difficulty": "hard"}}
+        # A v1 reader may not create v2 even before the saved upgrade.
+        self.assertEqual(put(upgraded, 1, "1").status_code, 409)
+        self.assertEqual(put(upgraded, 1, "2").status_code, 200)
+        self.assertEqual(client.get("/api/save/", headers={"X-Vigil-Monster-Farming": "1"}).status_code, 409)
+        stripped = {k: v for k, v in upgraded.items() if k != "farmSession"}
+        for value, reader in [(upgraded, "1"), (snapshot, "1"), (snapshot, "2"), (stripped, "2")]:
+            with self.subTest(reader=reader, farm=value.get("farmSession")):
+                self.assertEqual(put(value, 2, reader).json()["error"], "reload_for_monster_farming")
+        latest = client.get("/api/save/", headers={"X-Vigil-Monster-Farming": "2"}).json()
+        self.assertEqual(latest["revision"], 2)
+        self.assertEqual(latest["snapshot"], upgraded)
+        self.assertEqual(put(upgraded, 2, "2").status_code, 200)
+        self.assertEqual(put(upgraded, 2, "2").json()["error"], "revision_conflict")
+
     def test_old_client_and_stale_revision_cannot_strip_farm(self):
         user = account("farm-save@example.test")
         client = Client()

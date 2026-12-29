@@ -60,7 +60,7 @@ $("arenaFighterDialog").addEventListener("close",()=>{
 });
 const battleScreen=createBattleScreen($("arenaLiveGrid"),$("arenaLiveBoard"));
 const arenaView=createArenaView(showFighterProgress,showOpponentProgress,battleScreen.port("arena"));
-const farmView=createFarmView(showFighterProgress,id=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:chooseMonsterFarmZone(s,id,t)),battleScreen.port("farm"));
+const farmView=createFarmView(showFighterProgress,id=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:chooseMonsterFarmZone(s,id,t)),battleScreen.port("farm"),difficulty=>choose((s,t)=>worldView.blocking()?{state:s,reports:[]}:chooseMonsterFarmZone(s,s.farmSession.zoneId,t,Math.random,difficulty)));
 import {towerProgress,towerAttemptMs} from "./endless-tower.mjs";
 import {createTowerView} from "./tower-view.mjs?v=shared-battle-001";
 const towerView=createTowerView(battleScreen.port("tower"));

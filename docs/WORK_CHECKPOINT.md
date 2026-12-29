@@ -1,5 +1,17 @@
 # Current working checkpoint
 
+## FARM-SLOTS-001 · 29 December 2026 · source candidate
+
+Latest clarification: early Easy/Normal/Hard density 1/2/3 per character; level-20+ zones 2/3/3. Baseline Normal remains 1→2 and 9→18 (nine engine-only, public roster still seven). Preview labels include count and per-kill rewards. One focused 72-combination layout/density check and changed v1/v2/fallback save check passed; bundle c1df68d1a36148ba. [Final density/save semantics](mechanics/MONSTER_FARMING_PLAN.md#zone-density-clarification--29-december-2026). Source only; Work retains review/release/live verification.
+
+Save-gate follow-up to bb3bec3e: existing farm header now advertises reader 2; transactional GET/PUT capability/downgrade checks retain v2 saves against cached v1 writers. Compatible fallback is a build-time pause in farm-default.mjs, retaining v2 state/readers and showing paused status. One focused disposable game case and one account test passed; normal bundle db4fdfa01c3dc825. [Release order, fallback limits and evidence](mechanics/MONSTER_FARMING_PLAN.md#save-compatibility-and-compatible-fallback--29-december-2026). Account app must precede v2 assets; retain compatible app/readers as rollback floor. Work owns release; no deployment/PR/hosted jobs here.
+
+Review follow-up: corrected the last seven-slot equipment lookup for nine-member farm reconfiguration. One focused red/green regression and rebuilt bundle; original tests remain prior evidence. [Account-reader and rollback release gate](mechanics/MONSTER_FARMING_PLAN.md#focused-review-correction-and-release-gate). No authenticated release test or deployment performed.
+
+Codex implements only farming on `codex/farm-two-slots-per-character`, base `077e042a639bba4a08d3bbb581fa642d4eb1b652`; implementation commit `ebf8f5373d138d8658e0d6fd2602adfc98c574ef`. Two monster slots per selected character and saved Easy/Normal/Hard zone difficulty; Normal rewards unchanged. Old farm absence settles with its saved two-monster rules before live adoption. Public party remains seven slots; 9→18 is engine-qualified only. [Compatibility and evidence](mechanics/MONSTER_FARMING_PLAN.md#farm-slots-001--29-december-2026-source-candidate).
+
+PASS locally: 6 new farm cases, 9 existing farm cases, generated bundle, structural protocol check, actual bundled `/play/` at 390px (1→2) and 1440px (7→14), difficulty/zone save and reopen, zero browser runtime errors. No real player data. Source branch push has no hosted trigger; no PR, merge or deployment. Independent exact-head review and coordinated release/live readback remain pending. Next: coordinator reviews this candidate and handles the existing release gates; do not notify a live outcome before deployment verification. Earlier checkpoint entries below are historical navigation.
+
 - **PARTY-DESIGN-001 · Brainstorm only.** [Design notes and open questions](NINE_CHARACTER_PARTY.md). Next discussion covers a concrete nine-slot party and the effect of replacing one support. Production unchanged.
 
 - **VIGIL-CLAN-INACTIVITY-001 · In review.** [#382](https://github.com/janisp123/idle_game/pull/382) on `feat/clan-hourly-eligibility` from 2af63f00. Owner separately approved the [hourly check](mechanics/VIGIL_SHARED_CLANS.md#hourly-inactivity-check) after a successful dry run. Next verify PostgreSQL, the checked release and a fresh status. Requested by Owner, added by cw.
