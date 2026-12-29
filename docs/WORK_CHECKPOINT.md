@@ -2,6 +2,8 @@
 
 ## FARM-SLOTS-001 · 29 December 2026 · source candidate
 
+Latest clarification: early Easy/Normal/Hard density 1/2/3 per character; level-20+ zones 2/3/3. Baseline Normal remains 1→2 and 9→18 (nine engine-only, public roster still seven). Preview labels include count and per-kill rewards. One focused 72-combination layout/density check and changed v1/v2/fallback save check passed; bundle c1df68d1a36148ba. [Final density/save semantics](mechanics/MONSTER_FARMING_PLAN.md#zone-density-clarification--29-december-2026). Source only; Work retains review/release/live verification.
+
 Save-gate follow-up to bb3bec3e: existing farm header now advertises reader 2; transactional GET/PUT capability/downgrade checks retain v2 saves against cached v1 writers. Compatible fallback is a build-time pause in farm-default.mjs, retaining v2 state/readers and showing paused status. One focused disposable game case and one account test passed; normal bundle db4fdfa01c3dc825. [Release order, fallback limits and evidence](mechanics/MONSTER_FARMING_PLAN.md#save-compatibility-and-compatible-fallback--29-december-2026). Account app must precede v2 assets; retain compatible app/readers as rollback floor. Work owns release; no deployment/PR/hosted jobs here.
 
 Review follow-up: corrected the last seven-slot equipment lookup for nine-member farm reconfiguration. One focused red/green regression and rebuilt bundle; original tests remain prior evidence. [Account-reader and rollback release gate](mechanics/MONSTER_FARMING_PLAN.md#focused-review-correction-and-release-gate). No authenticated release test or deployment performed.

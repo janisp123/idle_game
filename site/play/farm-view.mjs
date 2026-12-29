@@ -25,10 +25,12 @@ export function createFarmView(inspect,selectZone,renderer,selectDifficulty){
   for(const [i,a] of session.actors.filter(a=>a.side==="player").entries()){const card=$("arenaPlayers").children[i];if(card)card.title=a.hp+" / "+a.maxHP+" HP";}
  }
  return {
-  render(s){const session=s.farmSession,difficulty=session.difficulty??"normal",z=farmZoneProfile(session.zoneId,Object.keys(session.players).length,difficulty,session.version);
+  render(s){const session=s.farmSession,difficulty=session.difficulty??"normal",n=Object.keys(session.players).length,z=farmZoneProfile(session.zoneId,n,difficulty,session.version,session.monstersPerCharacter??2);
    $("farmZoneName").textContent=z.name+" · "+FARM_DIFFICULTIES.find(d=>d.id===difficulty).name+" · Lv "+z.level;$("farmKills").textContent="Monsters defeated: "+session.kills.toLocaleString("en-GB");
    for(const b of $("farmDifficultyChoices").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.farmDifficulty===difficulty));
    for(const b of $("farmZoneChoices").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.farmZone===z.id));
+   for(const b of $("farmZoneChoices").querySelectorAll("button")){const p=farmZoneProfile(b.dataset.farmZone,n,difficulty);b.textContent=p.name+" · Lv "+p.level+" · ~"+p.monsterSlots+" monsters · "+p.coins+" coins / "+p.xp+" XP each";}
+   for(const b of $("farmDifficultyChoices").querySelectorAll("button")){const p=farmZoneProfile(z.id,n,b.dataset.farmDifficulty);b.textContent=FARM_DIFFICULTIES.find(d=>d.id===b.dataset.farmDifficulty).name+" · ~"+p.monsterSlots+" monsters · "+p.coins+" coins / "+p.xp+" XP each";}
    const lastKill=session.lastEvents.some(e=>e.type==="kill");
    $("farmAction").textContent=session.recovering?"Party recovering · "+Math.ceil(session.recovering*FARM_TICK_MS/1000)+"s":lastKill?"Monster defeated · +"+z.coins+" coins and "+z.xp+" XP per kill":"Hunting · monsters respawn here";
    for(const b of document.querySelectorAll("#farmZoneChoices button, #farmDifficultyChoices button"))b.disabled=farmPaused;

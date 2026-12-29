@@ -21,7 +21,7 @@ const enemies=s=>s.actors.filter(a=>a.side==="enemy");
 test("save compatibility: persisted v1 upgrades to v2 and paused fallback retains it without backfill",()=>{
  let s=newArenaManager(0,true);s.battleGroup=syncRecruitment(s.battleGroup,30);s=enableMonsterFarming(s);
  const n=Object.keys(s.farmSession.players).length;
- s.farmSession.version=1;delete s.farmSession.difficulty;s.farmSession.actors=s.farmSession.actors.slice(0,n+2);
+ s.farmSession.version=1;delete s.farmSession.difficulty;delete s.farmSession.monstersPerCharacter;s.farmSession.actors=s.farmSession.actors.slice(0,n+2);
  s=readArenaManager(JSON.stringify(s));assert.ok(s);assert.equal(s.farmSession.version,1);
  s.farmSession=farm.refreshFarmPlayers(s.farmSession,s.farmSession.players);
  s=readArenaManager(JSON.stringify(s));assert.ok(s);assert.equal(s.farmSession.version,2);assert.equal(enemies(s.farmSession).length,n*2);
@@ -45,8 +45,22 @@ test("selected party scales 1 to 2, 7 to 14 and 9 to 18 independent monster slot
   assert.equal(enemies(s).length,n*2);assert.ok(farm.validFarmSession(JSON.parse(JSON.stringify(s))));
  }
 });
-test("nine-character farm fits every existing zone without overlapping live actors",()=>{
- for(const z of farm.FARM_ZONES){const s=farm.startFarmSession(snapshots(9),z.id);assert.equal(enemies(s).length,18);assert.ok(farm.validFarmSession(s));}
+test("zone density: early Easy one, baseline Normal two, high Normal three with valid capped layouts",()=>{
+ for(const n of [1,7,9])for(const zone of farm.FARM_ZONES)for(const d of farm.FARM_DIFFICULTIES){
+  const per=Math.max(1,Math.min(3,Math.round((zone.level>=20?3:2)*d.spawnFactor))),p=farm.farmZoneProfile(zone.id,n,d.id);
+  let s=farm.startFarmSession(snapshots(n),zone.id,1234,d.id);
+  assert.equal(enemies(s).length,n*per);assert.equal(p.monsterSlots,n*per);assert.ok(farm.validFarmSession(s));
+  assert.equal(p.coins,Math.max(1,Math.round(zone.coins*d.factor)));assert.equal(p.xp,Math.max(1,Math.round(zone.xp*d.factor)));
+  s=farm.advanceFarmSession(s,750).session;assert.ok(farm.validFarmSession(JSON.parse(JSON.stringify(s))));
+  s=farm.moveFarmZone(s,zone.id,d.id==="easy"?"hard":"easy");assert.ok(farm.validFarmSession(s));
+  s=farm.refreshFarmPlayers(s,snapshots(1));assert.ok(farm.validFarmSession(s));
+ }
+ assert.equal(farm.farmZoneProfile("open_field",1,"easy").monsterSlots,1);
+ assert.equal(farm.farmZoneProfile("open_field",9,"normal").monsterSlots,18);
+ assert.equal(farm.farmZoneProfile("gatehouse_chamber",9,"normal").monsterSlots,27);
+ // Earlier candidate v2 snapshots omitted density; retain their frozen two slots.
+ const old=farm.startFarmSession(snapshots(9));delete old.monstersPerCharacter;
+ assert.ok(farm.validFarmSession(old));assert.equal(enemies(farm.advanceFarmSession(old,750).session).length,18);
 });
 test("independent respawns preserve the other monster and pay unchanged Normal rewards once",()=>{
  let s=farm.startFarmSession(snapshots(9));for(const a of s.actors)a.recovery=100;
@@ -92,7 +106,7 @@ test("difficulty persists, changes only future encounters and scales the same bo
 });
 test("legacy two-monster saved absence settles before live scaling with no reward replay",()=>{
  let s=newArenaManager(0,true);s.battleGroup=syncRecruitment(s.battleGroup,30);s=enableMonsterFarming(s);
- const n=Object.keys(s.farmSession.players).length;delete s.farmSession.difficulty;s.farmSession.version=1;s.farmSession.actors=s.farmSession.actors.slice(0,n+2);
+ const n=Object.keys(s.farmSession.players).length;delete s.farmSession.difficulty;delete s.farmSession.monstersPerCharacter;s.farmSession.version=1;s.farmSession.actors=s.farmSession.actors.slice(0,n+2);
  assert.ok(readArenaManager(JSON.stringify(s)));
  const expected=farm.advanceFarmSession(s.farmSession,60000),out=settleManagerOffline(s,60000);
  assert.equal(out.state.farmSession.version,1);assert.equal(enemies(out.state.farmSession).length,2);assert.equal(out.state.coins,expected.coins);

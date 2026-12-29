@@ -1,5 +1,13 @@
 # Continuous monster farming and personal reset
 
+## Zone density clarification — 29 December 2026
+
+Latest candidate supplements the save-gate follow-up below. New encounters use a small explicit density rule: zone level below 20 starts at two slots per active character, level 20+ at three; multiply by Easy 0.5 / Normal 1 / Hard 1.5, round and clamp to 1–3. Thus early Easy/Normal/Hard = **1/2/3**, higher zones = **2/3/3** per character. Baseline open-field Normal remains **1→2, 7→14, 9→18**; higher-zone Normal allows **9→27** at the engine boundary. The public roster remains seven slots. Existing zone-specific per-kill XP/coins and difficulty strength/reward factors are unchanged.
+
+Selectors show approximate monster counts and per-kill coin/XP rewards from the actual profile. New v2 saves freeze `monstersPerCharacter`; earlier v2 saves without the field retain two per character, and v1 absence retains two total until live adoption. Choosing a zone/difficulty adopts the current density without paying for abandoned monsters. Only the small farm map grows as needed; roster shrink repositions stranded actors without healing or resetting respawns/cooldowns. Shared maps and combat systems are unchanged.
+
+Focused density check covers **72 combinations** (8 zones × 3 difficulties × 1/7/9 characters): count/cap, per-kill profile rewards, valid unique passable spawn tiles, one real combat step, difficulty travel and roster shrink. The changed save compatibility/fallback check also passes with the density field; unchanged account guard evidence reused. Normal enabled bundle **c1df68d1a36148ba**, 348934 bytes / 85 modules. No full-suite/browser rerun, hosted jobs, PR or deployment. Release the final compatible app/readers together as described below; the preceding candidate's fixed two-slot wording is historical.
+
 ## Save compatibility and compatible fallback — 29 December 2026
 
 Follow-up to candidate bb3bec3e5f5b9926136e9f98e99285daf85bb232. The account shell now sends **X-Vigil-Monster-Farming: 2**. The existing authenticated, transactional revision gate compares that reader capability against both submitted and stored farm versions. Version-1 clients still read/write v1 until upgrade; after v2 is saved, their GET/PUT, removal of farming and v2→v1 downgrade return 409 without changing the saved revision/state. Unsupported submitted versions return 400. No migration or new service; authentication, account context, row lock and stale-revision checks remain in place. The header is compatibility metadata, not an authorization boundary.

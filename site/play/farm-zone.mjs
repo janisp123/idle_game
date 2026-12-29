@@ -13,7 +13,7 @@ import {statInitiative,validCombatAttributes} from "./stat-combat.mjs";
 import {arenaGap,arenaAttackRange,arenaZoneDamageFactor,solidArenaTile,inArenaReach,TEAM_INSTINCTS_VERSION} from "./arena-tactics.mjs";
 
 export const FARM_VERSION=2,FARM_TICK_MS=750,FARM_RESPAWN_STEPS=4,FARM_WIPE_STEPS=8,FARM_OFFLINE_SAMPLE_STEPS=256;
-export const FARM_DIFFICULTIES=Object.freeze([{id:"easy",name:"Easy",factor:.75},{id:"normal",name:"Normal",factor:1},{id:"hard",name:"Hard",factor:1.25}].map(Object.freeze));
+export const FARM_DIFFICULTIES=Object.freeze([{id:"easy",name:"Easy",factor:.75,spawnFactor:.5},{id:"normal",name:"Normal",factor:1,spawnFactor:1},{id:"hard",name:"Hard",factor:1.25,spawnFactor:1.5}].map(Object.freeze));
 // Independent PvE profiles: level, names and map; never cloned player teams.
 const profiles=[
  [1,"Field Wolf","Wild Boar",15,7],[15,"Bridge Troll","River Lurker",14,6],
@@ -23,16 +23,18 @@ const profiles=[
 ];
 export const FARM_ZONES=Object.freeze(GROUP_ARENAS.map((terrain,i)=>{const [level,...rest]=profiles[i],names=rest.slice(0,2),[width,height]=rest.slice(2);return Object.freeze({id:terrain.id,name:terrain.name,level,names:Object.freeze(names),terrain,map:Object.freeze({id:terrain.id,width,height,layoutRevision:1}),hp:18+level*3,damage:.36+level*.045,coins:Math.max(1,Math.floor(level/3)+1),xp:3+Math.floor(level/5)});}));
 export const DEFAULT_FARM_ZONE="open_field";
-export function farmZoneProfile(id,partySize=1,difficulty="normal",version=FARM_VERSION){
+export function farmZoneProfile(id,partySize=1,difficulty="normal",version=FARM_VERSION,savedSlots){
  const z=FARM_ZONES.find(z=>z.id===id),d=FARM_DIFFICULTIES.find(d=>d.id===difficulty);if(!z||!d)return null;
- // Only the small farm camp needs an extra row for 27 actors. Arena maps
- // and legacy frozen farm geometry are unchanged.
- const height=version===1?z.map.height:Math.max(z.map.height,Math.ceil(partySize*3/z.map.width));
- return {...z,map:height===z.map.height?z.map:{...z.map,height},hp:Math.round(z.hp*d.factor),damage:z.damage*d.factor,coins:Math.max(1,Math.round(z.coins*d.factor)),xp:Math.max(1,Math.round(z.xp*d.factor))};
+ // Early zones start at two slots, level-20+ zones at three. Difficulty
+ // adjusts density independently of per-kill strength/rewards, capped at three.
+ const monstersPerCharacter=savedSlots??Math.max(1,Math.min(3,Math.round((z.level>=20?3:2)*d.spawnFactor))),monsterSlots=version===1?2:partySize*monstersPerCharacter;
+ // Only farm geometry grows to fit; legacy frozen geometry is unchanged.
+ const height=version===1?z.map.height:Math.max(z.map.height,Math.ceil((partySize+monsterSlots)/z.map.width));
+ return {...z,monstersPerCharacter,monsterSlots,map:height===z.map.height?z.map:{...z.map,height},hp:Math.round(z.hp*d.factor),damage:z.damage*d.factor,coins:Math.max(1,Math.round(z.coins*d.factor)),xp:Math.max(1,Math.round(z.xp*d.factor))};
 }
-const zoneFor=s=>farmZoneProfile(s.zoneId,Object.keys(s.players).length,s.difficulty??"normal",s.version);
+const zoneFor=s=>farmZoneProfile(s.zoneId,Object.keys(s.players).length,s.difficulty??"normal",s.version,s.monstersPerCharacter??2);
 const playerId=i=>"member"+(i+1);
-const monsterCount=s=>s.version===1?2:Object.keys(s.players).length*2;
+const monsterCount=s=>zoneFor(s).monsterSlots;
 const practiceIds=players=>[...new Set([...GROUP_IDS,...Object.keys(players)])];
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const alive=a=>a.hp>0;
@@ -44,6 +46,7 @@ function decode(a){const {partySupport,...rest}=a;return {...cloneJson(rest),...
 function validActor(a,z){return a&&count(a.x)&&count(a.y)&&a.x<z.map.width&&a.y<z.map.height&&!solidArenaTile(z.map,a.x,a.y)&&count(a.hp)&&count(a.maxHP)&&a.maxHP>0&&a.hp<=a.maxHP&&count(a.recovery)&&count(a.specialtyHits??0)&&((a.partySupport===undefined)||Array.isArray(a.partySupport)&&a.partySupport.every(e=>Array.isArray(e)&&e.length===2&&typeof e[0]==="string"&&e[1]&&Number.isFinite(e[1].amount)));}
 export function validFarmSession(s){
  if(!s||![1,FARM_VERSION].includes(s.version)||!validPlayers(s.players)||s.version===1&&(Object.keys(s.players).length>7||s.difficulty!==undefined)||s.version===FARM_VERSION&&!FARM_DIFFICULTIES.some(d=>d.id===s.difficulty))return false;
+ if(s.monstersPerCharacter!==undefined&&(s.version===1||!Number.isInteger(s.monstersPerCharacter)||s.monstersPerCharacter<1||s.monstersPerCharacter>3))return false;
  const z=zoneFor(s);if(!z||!count(s.seed)||s.seed>0xffffffff||!count(s.round)||!count(s.xpRemainder??0)||(s.xpRemainder??0)>=10||!count(s.remainderMs)||s.remainderMs>=FARM_TICK_MS||!count(s.kills)||!count(s.wipes)||!count(s.recovering)||s.recovering>FARM_WIPE_STEPS||!Array.isArray(s.actors)||s.actors.length!==Object.keys(s.players).length+monsterCount(s))return false;
  const n=Object.keys(s.players).length,party=s.actors.slice(0,n),enemies=s.actors.slice(n);
  return party.every((a,i)=>a.id==="player:"+i&&a.side==="player"&&a.classId===s.players[playerId(i)].classId&&validActor(a,z))&&enemies.every((a,i)=>a.id==="enemy:"+i&&a.side==="enemy"&&a.monsterIndex===i&&a.classId===undefined&&a.name===z.names[i%z.names.length]&&count(a.respawnIn)&&a.respawnIn<=FARM_RESPAWN_STEPS&&validActor(a,z))&&new Set(s.actors.filter(alive).map(a=>a.x+":"+a.y)).size===s.actors.filter(alive).length&&Array.isArray(s.lastEvents)&&s.lastEvents.length<=24;
@@ -78,8 +81,8 @@ function opening(actors,bonus){
 export function startFarmSession(players,zoneId=DEFAULT_FARM_ZONE,seed=0,difficulty="normal"){
  if(!validPlayers(players))throw new RangeError("Invalid farm entry");
  const n=Object.keys(players).length,z=farmZoneProfile(zoneId,n,difficulty);if(!z||!count(seed)||seed>0xffffffff)throw new RangeError("Invalid farm entry");
- const actors=[];Object.values(players).forEach((p,i)=>actors.push(partyActor(p,i,z,actors)));for(let i=0;i<n*2;i++)actors.push(monsterActor(i,z,actors));opening(actors);
- const session={version:FARM_VERSION,zoneId,difficulty,seed,round:0,remainderMs:0,xpRemainder:0,kills:0,wipes:0,recovering:0,players:cloneJson(players),actors:actors.map(encode),lastEvents:[]};
+ const actors=[];Object.values(players).forEach((p,i)=>actors.push(partyActor(p,i,z,actors)));for(let i=0;i<z.monsterSlots;i++)actors.push(monsterActor(i,z,actors));opening(actors);
+ const session={version:FARM_VERSION,zoneId,difficulty,monstersPerCharacter:z.monstersPerCharacter,seed,round:0,remainderMs:0,xpRemainder:0,kills:0,wipes:0,recovering:0,players:cloneJson(players),actors:actors.map(encode),lastEvents:[]};
  if(!validFarmSession(session))throw new RangeError("Invalid farm snapshot");return session;
 }
 const activeWeapon=a=>{const w=classWeapon(a)??WEAPONS[a.loadout];const reach=a.arenaMap.id==="dense_forest"&&w.ranged?2:arenaAttackRange(w);return {...w,arenaReach:reach,range:reach-1};};
@@ -157,11 +160,15 @@ export function refreshFarmPlayers(session,players,bonus=null,scaleMonsters=true
  const version=scaleMonsters?FARM_VERSION:session.version;
  if(version===session.version&&JSON.stringify(players)===JSON.stringify(session.players)&&JSON.stringify(bonus)===JSON.stringify(session.bonus??null)
   &&session.actors.every(a=>a.side!=="player"||a.raidBonusDamage===bonus?.damage&&a.raidBonusDefence===bonus?.defence))return session;
- const difficulty=session.difficulty??"normal",n=Object.keys(players).length,z=farmZoneProfile(session.zoneId,n,difficulty,version),old=Object.keys(session.players).length,actors=session.actors.map(decode),monsters=actors.slice(old,old+(version===1?2:n*2)),next=[];
+ const difficulty=session.difficulty??"normal",n=Object.keys(players).length,z=farmZoneProfile(session.zoneId,n,difficulty,version,session.version===1&&version===FARM_VERSION?undefined:session.monstersPerCharacter??2),old=Object.keys(session.players).length,actors=session.actors.map(decode),monsters=actors.slice(old,old+z.monsterSlots),next=[];
+ // A smaller roster can shrink the farm-only map; relocate stranded actors
+ // without healing or changing cooldowns/respawn timers.
+ const fits=a=>a.x<z.map.width&&a.y<z.map.height&&!solidArenaTile(z.map,a.x,a.y);
+ for(const a of monsters){a.arenaMap=z.map;if(!fits(a))Object.assign(a,campTile(z,"enemy",monsters));}
  for(const [i,p] of Object.values(players).entries()){
   const prior=actors[i],same=prior?.side==="player";let a;
   if(same){
-   const fresh=partyActor(p,i,z,[...next,...monsters]);const preserved={hp:Math.min(prior.hp,fresh.maxHP),x:prior.x,y:prior.y,recovery:prior.recovery,actions:prior.actions};
+   const fresh=partyActor(p,i,z,[...next,...monsters]),keepTile=fits(prior)&&![...next,...monsters].some(a=>alive(a)&&a.x===prior.x&&a.y===prior.y);const preserved={hp:Math.min(prior.hp,fresh.maxHP),x:keepTile?prior.x:fresh.x,y:keepTile?prior.y:fresh.y,recovery:prior.recovery,actions:prior.actions};
    if(prior.classId===p.classId){a={...prior,...p,...preserved,maxHP:fresh.maxHP,arenaMap:z.map};
     for(const k of ["weapon","shield","armour"])if(JSON.stringify(session.players[playerId(i)].condition?.[k])!==JSON.stringify(p.condition?.[k]))a[k]=fresh[k];
    }else{a={...fresh,...preserved,kitReady:prior.kitReady,readyRound:prior.readyRound};}
@@ -170,17 +177,17 @@ export function refreshFarmPlayers(session,players,bonus=null,scaleMonsters=true
  }
  // A new class/roster may supply different permanent support. Preserve the
  // saved time-limited effects, reapply opening buffs for the present group.
- for(let i=monsters.length;i<(version===1?2:n*2);i++)monsters.push(monsterActor(i,z,[...next,...monsters]));
+ for(let i=monsters.length;i<z.monsterSlots;i++)monsters.push(monsterActor(i,z,[...next,...monsters]));
  const all=[...next,...monsters];
  // A previously selected support must not leave a permanent buff behind.
  for(const a of next)for(const [id,e] of a.partySupport??[])if(e.until===null)a.partySupport.delete(id);
- opening(all,bonus);return {...session,version,...(version===FARM_VERSION?{difficulty}:{}),players:cloneJson(players),bonus:bonus??null,actors:all.map(encode)};
+ opening(all,bonus);return {...session,version,...(version===FARM_VERSION?{difficulty,monstersPerCharacter:z.monstersPerCharacter}:{}),players:cloneJson(players),bonus:bonus??null,actors:all.map(encode)};
 }
 
 // Moving between zones intentionally changes coordinates and scenery, never
 // restores the party's health or pays monsters abandoned in the old zone.
 export function moveFarmZone(session,zoneId,difficulty=session.difficulty??"normal"){
- if(!validFarmSession(session)||!farmZoneProfile(zoneId,1,difficulty))throw new RangeError("Invalid farm travel");if(zoneId===session.zoneId&&difficulty===(session.difficulty??"normal"))return session;
+ if(!validFarmSession(session)||!farmZoneProfile(zoneId,1,difficulty))throw new RangeError("Invalid farm travel");if(zoneId===session.zoneId&&difficulty===(session.difficulty??"normal")&&session.monstersPerCharacter===farmZoneProfile(zoneId,1,difficulty).monstersPerCharacter)return session;
  const n=Object.keys(session.players).length,z=farmZoneProfile(zoneId,n,difficulty),next=startFarmSession(session.players,zoneId,session.seed,difficulty);
  for(let i=0;i<n;i++){const old=session.actors[i],position=next.actors[i];next.actors[i]={...cloneJson(old),x:position.x,y:position.y,arenaMap:z.map,arenaZoneDamage:arenaZoneDamageFactor(zoneId,old.role),tauntBy:null,targetId:null};}
  return {...next,round:session.round,kills:session.kills,wipes:session.wipes,recovering:session.recovering,xpRemainder:session.xpRemainder??0,bonus:session.bonus??null};

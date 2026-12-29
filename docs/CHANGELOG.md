@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 29 December 2026 · Codex · FARM-SLOTS-001 · Zone density clarification
+
+Early zones now use 1/2/3 monsters per character for Easy/Normal/Hard; level-20+ zones use 2/3/3, capped at three. Baseline Normal remains two. Selectors preview count and existing per-kill rewards. Persisted density preserves frozen saves; farm-only geometry handles larger groups and shrink safely. One focused 72-combination density check plus changed compatibility/fallback check passed; bundle c1df68d1a36148ba. [Rules and evidence](mechanics/MONSTER_FARMING_PLAN.md#zone-density-clarification--29-december-2026). Source only, no hosted jobs or deployment.
+
 ## 29 December 2026 · Codex · FARM-SLOTS-001 · Save gate and compatible pause
 
 Versioned the existing farm reader header/gate to block cached v1 writers and save downgrades after v2. Added an existing-entry build-time farming pause that retains v2 read/save support and shows paused status. One focused disposable game compatibility/fallback check and one disposable account-save test passed; normal bundle rebuilt. [Exact semantics, release order and rollback floor](mechanics/MONSTER_FARMING_PLAN.md#save-compatibility-and-compatible-fallback--29-december-2026). Source only; no PR, hosted jobs or deployment.
