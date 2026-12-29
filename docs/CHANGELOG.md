@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 29 December 2026 · Codex · FARM-SLOTS-001 · Save gate and compatible pause
+
+Versioned the existing farm reader header/gate to block cached v1 writers and save downgrades after v2. Added an existing-entry build-time farming pause that retains v2 read/save support and shows paused status. One focused disposable game compatibility/fallback check and one disposable account-save test passed; normal bundle rebuilt. [Exact semantics, release order and rollback floor](mechanics/MONSTER_FARMING_PLAN.md#save-compatibility-and-compatible-fallback--29-december-2026). Source only; no PR, hosted jobs or deployment.
+
 ## 29 December 2026 · Codex · FARM-SLOTS-001 · Focused review correction
 
 Reproduced nine-member reconfiguration failure in the prior candidate and replaced the remaining seven-slot equipment lookup with farm-local playerId(i). One targeted regression failed before and passed after; preserves HP/cooldowns, eighteen enemies and respawn/reward state. Bundle rebuilt. [Reader/rollback limits and minimal release gate](mechanics/MONSTER_FARMING_PLAN.md#focused-review-correction-and-release-gate). No unchanged suite/browser rerun, hosted job, party expansion, PR or deployment.

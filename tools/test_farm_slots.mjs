@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import * as current from "../site/play/farm-zone.mjs";
-import {newArenaManager,enableMonsterFarming,settleManagerOffline,chooseMonsterFarmZone} from "../site/play/manager-lanes.mjs";
+import {newArenaManager,enableMonsterFarming,settleManagerOffline,settleManagerLive,chooseMonsterFarmZone} from "../site/play/manager-lanes.mjs";
+import {enablePublicMonsterFarming} from "../site/play/farm-mode.mjs";
 import {readArenaManager} from "../site/play/arena-manager.mjs";
 import {groupSnapshots,syncRecruitment} from "../site/play/battle-group.mjs";
 import {desiredArenaPlayer} from "../site/play/engine.mjs";
@@ -17,6 +18,27 @@ const snapshots=n=>{
  return Object.fromEntries(Array.from({length:n},(_,i)=>["member"+(i+1),structuredClone(p)]));
 };
 const enemies=s=>s.actors.filter(a=>a.side==="enemy");
+test("save compatibility: persisted v1 upgrades to v2 and paused fallback retains it without backfill",()=>{
+ let s=newArenaManager(0,true);s.battleGroup=syncRecruitment(s.battleGroup,30);s=enableMonsterFarming(s);
+ const n=Object.keys(s.farmSession.players).length;
+ s.farmSession.version=1;delete s.farmSession.difficulty;s.farmSession.actors=s.farmSession.actors.slice(0,n+2);
+ s=readArenaManager(JSON.stringify(s));assert.ok(s);assert.equal(s.farmSession.version,1);
+ s.farmSession=farm.refreshFarmPlayers(s.farmSession,s.farmSession.players);
+ s=readArenaManager(JSON.stringify(s));assert.ok(s);assert.equal(s.farmSession.version,2);assert.equal(enemies(s.farmSession).length,n*2);
+ s=chooseMonsterFarmZone(s,"dense_forest",0,()=>.5,"hard").state;
+ const saved=structuredClone(s.farmSession),coins=s.coins,xp=s.skills.fighting.xp;
+ enablePublicMonsterFarming({paused:true});
+ try{
+  s=settleManagerOffline(readArenaManager(JSON.stringify(s)),86400000).state;
+  s=settleManagerLive(s,86400750,()=>.5).state;
+  assert.equal(chooseMonsterFarmZone(s,"open_field",s.settledAtMs,()=>.5,"easy").state,s);
+  s=readArenaManager(JSON.stringify(s));assert.ok(s);
+  assert.deepEqual(s.farmSession,saved);assert.equal(s.coins,coins);assert.equal(s.skills.fighting.xp,xp);
+  assert.equal(s.settledAtMs,86400750);
+ }finally{enablePublicMonsterFarming();}
+ const resumed=settleManagerOffline(s,s.settledAtMs+750).state;
+ assert.equal(resumed.farmSession.round,saved.round+1);assert.equal(resumed.farmSession.version,2);
+});
 test("selected party scales 1 to 2, 7 to 14 and 9 to 18 independent monster slots",()=>{
  for(const n of [1,7,9]){
   const s=farm.startFarmSession(snapshots(n));

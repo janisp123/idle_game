@@ -44,6 +44,14 @@ def needs_path_reader(snapshot):
     )
 
 
+def farm_version(snapshot):
+    if not isinstance(snapshot, dict) or "farmSession" not in snapshot:
+        return 0
+    farm = snapshot["farmSession"]
+    version = farm.get("version") if isinstance(farm, dict) else None
+    return version if type(version) is int and version in (1, 2) else None
+
+
 @never_cache
 @require_http_methods(["GET", "PUT"])
 def save(request):
@@ -52,13 +60,13 @@ def save(request):
     owner = request.user.pk
     context = session_context(request)
     old_client = request.headers.get("X-Vigil-Class-Paths") != "1"
-    farm_reader = request.headers.get("X-Vigil-Monster-Farming") == "1"
+    farm_reader = {"1": 1, "2": 2}.get(request.headers.get("X-Vigil-Monster-Farming"), 0)
     if request.method == "GET":
         if getattr(settings, "VIGIL_WORLD_BOSS", False):
             from .world_boss import credit_defeated_rewards
             credit_defeated_rewards(owner)
         record = PlayerSave.objects.filter(owner_id=owner).first()
-        if not farm_reader and record and record.snapshot and "farmSession" in record.snapshot:
+        if record and (farm_version(record.snapshot) is None or farm_version(record.snapshot) > farm_reader):
             return failure("reload_for_monster_farming", 409)
         if old_client and record and needs_path_reader(record.snapshot):
             return failure("reload_for_class_paths", 409)
@@ -86,17 +94,21 @@ def save(request):
             raise ValueError("bad snapshot")
         # json.loads can decode extreme exponents to infinity; reject those too.
         json.dumps(snapshot, allow_nan=False)
+        incoming_farm = farm_version(snapshot)
+        if incoming_farm is None:
+            raise ValueError("bad farm version")
     except (ValueError, RecursionError, RequestDataTooBig):
         return failure("invalid_save", 400)
     with transaction.atomic():
         # Serialize first writes on PostgreSQL as well as updates; one row per owner.
         get_user_model().objects.select_for_update().get(pk=owner)
-        if not farm_reader and "farmSession" in snapshot:
+        if incoming_farm > farm_reader:
             return failure("reload_for_monster_farming", 409)
         if old_client and needs_path_reader(snapshot):
             return failure("reload_for_class_paths", 409)
         record, _ = PlayerSave.objects.get_or_create(owner_id=owner)
-        if record.snapshot and "farmSession" in record.snapshot and (not farm_reader or "farmSession" not in snapshot):
+        saved_farm = farm_version(record.snapshot)
+        if saved_farm is None or saved_farm > farm_reader or incoming_farm < saved_farm:
             return failure("reload_for_monster_farming", 409)
         if old_client and needs_path_reader(record.snapshot):
             return failure("reload_for_class_paths", 409)

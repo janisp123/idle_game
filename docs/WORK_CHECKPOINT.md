@@ -2,6 +2,8 @@
 
 ## FARM-SLOTS-001 · 29 December 2026 · source candidate
 
+Save-gate follow-up to bb3bec3e: existing farm header now advertises reader 2; transactional GET/PUT capability/downgrade checks retain v2 saves against cached v1 writers. Compatible fallback is a build-time pause in farm-default.mjs, retaining v2 state/readers and showing paused status. One focused disposable game case and one account test passed; normal bundle db4fdfa01c3dc825. [Release order, fallback limits and evidence](mechanics/MONSTER_FARMING_PLAN.md#save-compatibility-and-compatible-fallback--29-december-2026). Account app must precede v2 assets; retain compatible app/readers as rollback floor. Work owns release; no deployment/PR/hosted jobs here.
+
 Review follow-up: corrected the last seven-slot equipment lookup for nine-member farm reconfiguration. One focused red/green regression and rebuilt bundle; original tests remain prior evidence. [Account-reader and rollback release gate](mechanics/MONSTER_FARMING_PLAN.md#focused-review-correction-and-release-gate). No authenticated release test or deployment performed.
 
 Codex implements only farming on `codex/farm-two-slots-per-character`, base `077e042a639bba4a08d3bbb581fa642d4eb1b652`; implementation commit `ebf8f5373d138d8658e0d6fd2602adfc98c574ef`. Two monster slots per selected character and saved Easy/Normal/Hard zone difficulty; Normal rewards unchanged. Old farm absence settles with its saved two-monster rules before live adoption. Public party remains seven slots; 9→18 is engine-qualified only. [Compatibility and evidence](mechanics/MONSTER_FARMING_PLAN.md#farm-slots-001--29-december-2026-source-candidate).

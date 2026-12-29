@@ -1,4 +1,5 @@
 import {FARM_ZONES,FARM_DIFFICULTIES,FARM_TICK_MS,farmZoneProfile} from "./farm-zone.mjs";
+import {farmPaused} from "./farm-mode.mjs";
 import {RECRUIT_LEVELS} from "./battle-group.mjs";
 import {GROUP_CLASSES,RACE_LABELS} from "./battle-group-classes.mjs";
 import {rosterSlot} from "./arena-view.mjs";
@@ -30,6 +31,8 @@ export function createFarmView(inspect,selectZone,renderer,selectDifficulty){
    for(const b of $("farmZoneChoices").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.farmZone===z.id));
    const lastKill=session.lastEvents.some(e=>e.type==="kill");
    $("farmAction").textContent=session.recovering?"Party recovering · "+Math.ceil(session.recovering*FARM_TICK_MS/1000)+"s":lastKill?"Monster defeated · +"+z.coins+" coins and "+z.xp+" XP per kill":"Hunting · monsters respawn here";
+   for(const b of document.querySelectorAll("#farmZoneChoices button, #farmDifficultyChoices button"))b.disabled=farmPaused;
+   if(farmPaused)$("farmAction").textContent="Farming paused · saved progress retained";
    $("arenaEnemyTeam").textContent="Monsters";roster(session);
    const actorKey=JSON.stringify([z.id,difficulty,session.actors.map(a=>[a.id,a.role,a.classId])]),snapshot=vitals(session);
    if(model===null||actorKey!==key||session.round<round||model.events.length>128){

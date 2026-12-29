@@ -1,2 +1,3 @@
 export let publicMonsterFarming=false;
-export function enablePublicMonsterFarming(){publicMonsterFarming=true;}
+export let farmPaused=false;
+export function enablePublicMonsterFarming({paused=false}={}){publicMonsterFarming=true;farmPaused=paused;}
