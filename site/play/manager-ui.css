@@ -92,6 +92,11 @@ dialog::backdrop{background:#080605cc}dialog button{width:100%}footer{text-align
 
 /* Keep the rosters aligned when either party has enough buffs to wrap. */
 #arenaRosters{row-gap:5px}
+/* Monster hunts hide the enemy buffs. Keep both rosters under their headings. */
+#arenaBuffs{grid-area:2/1}
+#arenaEnemyBuffs{grid-area:2/2}
+#arenaPlayers{grid-area:3/1}
+#arenaEnemies{grid-area:3/2}
 .arena-team-headings{grid-column:1/-1;display:grid;grid-template-columns:1fr 44px 1fr;align-items:center}
 .arena-team-headings h3{margin:0;text-align:center;font-size:.85rem;line-height:1.25}
 #arenaBuffInfo{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #aa9266}
