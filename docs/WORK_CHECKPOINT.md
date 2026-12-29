@@ -2,6 +2,8 @@
 
 ## FARM-SLOTS-001 · 29 December 2026 · source candidate
 
+Review follow-up: corrected the last seven-slot equipment lookup for nine-member farm reconfiguration. One focused red/green regression and rebuilt bundle; original tests remain prior evidence. [Account-reader and rollback release gate](mechanics/MONSTER_FARMING_PLAN.md#focused-review-correction-and-release-gate). No authenticated release test or deployment performed.
+
 Codex implements only farming on `codex/farm-two-slots-per-character`, base `077e042a639bba4a08d3bbb581fa642d4eb1b652`; implementation commit `ebf8f5373d138d8658e0d6fd2602adfc98c574ef`. Two monster slots per selected character and saved Easy/Normal/Hard zone difficulty; Normal rewards unchanged. Old farm absence settles with its saved two-monster rules before live adoption. Public party remains seven slots; 9→18 is engine-qualified only. [Compatibility and evidence](mechanics/MONSTER_FARMING_PLAN.md#farm-slots-001--29-december-2026-source-candidate).
 
 PASS locally: 6 new farm cases, 9 existing farm cases, generated bundle, structural protocol check, actual bundled `/play/` at 390px (1→2) and 1440px (7→14), difficulty/zone save and reopen, zero browser runtime errors. No real player data. Source branch push has no hosted trigger; no PR, merge or deployment. Independent exact-head review and coordinated release/live readback remain pending. Next: coordinator reviews this candidate and handles the existing release gates; do not notify a live outcome before deployment verification. Earlier checkpoint entries below are historical navigation.

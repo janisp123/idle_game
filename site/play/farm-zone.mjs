@@ -163,7 +163,7 @@ export function refreshFarmPlayers(session,players,bonus=null,scaleMonsters=true
   if(same){
    const fresh=partyActor(p,i,z,[...next,...monsters]);const preserved={hp:Math.min(prior.hp,fresh.maxHP),x:prior.x,y:prior.y,recovery:prior.recovery,actions:prior.actions};
    if(prior.classId===p.classId){a={...prior,...p,...preserved,maxHP:fresh.maxHP,arenaMap:z.map};
-    for(const k of ["weapon","shield","armour"])if(JSON.stringify(session.players[GROUP_IDS[i]].condition?.[k])!==JSON.stringify(p.condition?.[k]))a[k]=fresh[k];
+    for(const k of ["weapon","shield","armour"])if(JSON.stringify(session.players[playerId(i)].condition?.[k])!==JSON.stringify(p.condition?.[k]))a[k]=fresh[k];
    }else{a={...fresh,...preserved,kitReady:prior.kitReady,readyRound:prior.readyRound};}
   }else a=partyActor(p,i,z,[...next,...monsters]);
   next.push(a);

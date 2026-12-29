@@ -43,6 +43,16 @@ test("roster refresh grows/shrinks slots without healing, resetting respawns or 
  s=farm.refreshFarmPlayers(s,snapshots(9));assert.equal(enemies(s).length,18);assert.equal(s.actors[0].hp,7);assert.equal(enemies(s)[0].respawnIn,2);assert.equal(s.kills,0);assert.ok(farm.validFarmSession(s));
  s=farm.refreshFarmPlayers(s,snapshots(1));assert.equal(enemies(s).length,2);assert.equal(s.actors[0].hp,7);assert.ok(farm.validFarmSession(s));
 });
+test("nine-member reconfiguration refreshes members eight and nine without losing combat state",()=>{
+ const s=farm.startFarmSession(snapshots(9));s.actors[7].hp=7;s.actors[8].recovery=3;
+ enemies(s)[0].hp=0;enemies(s)[0].respawnIn=2;
+ const players=structuredClone(s.players);players.member8.name="Reconfigured eight";players.member9.name="Reconfigured nine";
+ const next=farm.refreshFarmPlayers(s,players);
+ assert.equal(next.actors[7].name,"Reconfigured eight");assert.equal(next.actors[8].name,"Reconfigured nine");
+ assert.equal(next.actors[7].hp,7);assert.equal(next.actors[8].recovery,3);
+ assert.equal(enemies(next).length,18);assert.equal(enemies(next)[0].respawnIn,2);
+ assert.equal(next.kills,s.kills);assert.equal(next.round,s.round);assert.ok(farm.validFarmSession(JSON.parse(JSON.stringify(next))));
+});
 test("difficulty persists, changes only future encounters and scales the same bounded offline sample",()=>{
  const normal=farm.startFarmSession(snapshots(1),"open_field",1234),profiles=[];
  for(const d of ["easy","normal","hard"]){
