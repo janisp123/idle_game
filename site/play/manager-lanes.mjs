@@ -93,10 +93,10 @@ export function enableMonsterFarming(s,zoneId=DEFAULT_FARM_ZONE){
  const farmSession=refreshFarmPlayers(startFarmSession(players,zoneId,s.settledAtMs>>>0),players,raidCombatBonus(s.raidBuff,s.settledAtMs));
  return {...s,combatSession:null,farmSession,progressMs:0};
 }
-export function chooseMonsterFarmZone(s,id,now=s.settledAtMs,random=Math.random){
+export function chooseMonsterFarmZone(s,id,now=s.settledAtMs,random=Math.random,difficulty=s.farmSession?.difficulty??"normal"){
  if(s.raidRun||s.tower?.run)return {state:s,reports:[]};
  const out=settleManagerLive(s,now,random),state=enableMonsterFarming(out.state);
- return {...out,state:{...state,farmSession:moveFarmZone(state.farmSession,id)}};
+ return {...out,state:{...state,farmSession:moveFarmZone(state.farmSession,id,difficulty)}};
 }
 function managerUpgradePreview(s){
  return s.battleGroup?previewGroupUpgrade(s.battleGroup,s.coins,s.skills.fighting.level):managerEquipmentPreview(s);
@@ -126,7 +126,7 @@ function laneTime(before,after){
 }
 function farmPair(s,end,online){
  const elapsed=Math.max(0,end-s.settledAtMs),players=online?groupSnapshots(s.battleGroup,desiredArenaPlayer(s),10,true,true):s.farmSession.players;
- const frozen=refreshFarmPlayers(s.farmSession,players,raidCombatBonus(s.raidBuff,s.settledAtMs));
+ const frozen=refreshFarmPlayers(s.farmSession,players,raidCombatBonus(s.raidBuff,s.settledAtMs),online);
  const r=advanceFarmSession(frozen,elapsed),prior=s.skills.fighting,missing=Math.max(0,xpToNextLevel(prior.level)-prior.xp);
  const units=r.xp*Math.round(raidXpMultiplier(s)*10)+(r.session.xpRemainder??0);
  if(!count(units)||!count(s.coins+r.coins))throw new RangeError("Farm progression overflow");

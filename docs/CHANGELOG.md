@@ -1,5 +1,9 @@
 # Changelog and task handoffs
 
+## 29 December 2026 · Codex · FARM-SLOTS-001 · SOURCE CANDIDATE
+
+Owner requested two independently respawning monsters per selected active farming character. Base 077e042a639bba4a08d3bbb581fa642d4eb1b652; local branch codex/farm-two-slots-per-character. Preserve per-kill rewards, frozen offline settlement, saves, party and zones. Current public party has seven slots; nine-character farming will be checked at the engine boundary without expanding the shared party/PvP system. Added the separately requested zone difficulty selection (Easy/Normal/Hard; Normal unchanged). Focused local evidence: new farm regressions 6/6, existing farm tests 9/9, bundled actual-entry checks 1→2 mobile and 7→14 desktop with zone/difficulty save/reopen, zero runtime errors; 9→18 engine and staggered independent respawns. [Mechanics, compatibility and limits](mechanics/MONSTER_FARMING_PLAN.md#farm-slots-001--29-december-2026-source-candidate). Existing locked build dependencies only; bundle rebuilt. Source branch publication has no hosted push trigger; no PR, jobs, merge or deployment. No live claim; independent review and coordinated release remain pending.
+
 ## 28 December 2026 - chat - VIGIL-MONSTER-FARM-001 / VIGIL-PERSONAL-RESET-001 - LOCAL CANDIDATE
 
 Owner approved persistent normal PvE monster farming and same-account personal progression reset. [Design and plan](mechanics/MONSTER_FARMING_PLAN.md). Branch `feat/continuous-monster-farming` from 42bb125a. Baseline group manager 3/3, startup sync 9/9 with LF input (Windows CRLF-sensitive fixture). Implemented confirmed personal reset and versioned monster farming, including stale account reader fence. Focused tests in tools/test_monster_farming.mjs, tools/test_personal_reset.mjs, tools/test_vigil_startup_sync.mjs and bundled localhost browser smoke (--farm). Pending independent review and coordinated merge/release; no hosted CI or production data touched.
