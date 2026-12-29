@@ -1,39 +1,20 @@
 # The Long Vigil · Idle Game
 
-*A browser fantasy idle RPG in alpha.*
+**[Play the guest archive on GitHub Pages](https://janisp123.github.io/idle_game/play/)**
 
-The Long Vigil is an evolving fantasy world built around automatic combat, character development and tactical choices. Build your group, discover your strengths and progress at your own pace.
+The Long Vigil was my first attempt at building an idle RPG with AI. As the game grew, a small change to combat could mean untangling several other systems. I learned to keep the rules, saves and interface separate. Starting fresh was faster than pulling the old code apart, so I moved on to **Idle Age**.
 
-**This project is actively evolving.** Mechanics, content, visuals and long-term plans may change as ideas are tested. The current build is an experiment, not a promise of a fixed final feature set.
+I’ve kept this version playable. It starts as a guest and saves progress in this browser on this device. Clearing site data removes the save. There’s no sign-in, cloud sync or transfer from the old server.
 
 ![Gladiator striking a shield with a two-handed sword](site/assets/gladiator-shield-clash.png)
 
-## Play the current alpha
-
-- **[Play The Long Vigil](https://idlegame.paegle.dev/)**: try the game as a guest or use the sign-in option to save progress.
-- **[Try the static browser alpha](https://janisp123.github.io/idle_game/play/)** · [Project website](https://janisp123.github.io/idle_game/)
-
-The static Pages alpha stores progress **locally in your browser** and does not provide online accounts or cross-device save synchronization. Both versions are experimental and may change; alpha progress may be reset.
-
-## Why there are two versions
-
-The VPS runs the account service so players can pick up the same save on another device. GitHub Pages serves a separate static build for trying the game without a server account. Progress does not transfer between the two editions.
-
 ## The game
 
-The goal is a fantasy idle RPG with meaningful specialization, strategic group building, rewarding progression and battles where different strengths matter in different situations. Combat should reward planning rather than constant attention, and time away should remain part of the experience.
-
-The design draws inspiration from classic fantasy MMORPGs while developing its own identity, world and mechanics. Features, balance and presentation will evolve. For current implementation details, see the [mechanics handbook](docs/mechanics/README.md) and [changelog](docs/CHANGELOG.md).
+Build a party, choose equipment and watch your fighters battle automatically. The [mechanics handbook](docs/mechanics/README.md) and [changelog](docs/CHANGELOG.md) cover the project’s history, including features outside the archived build.
 
 ## A Hobby, Not a Business
 
-The Long Vigil is my first game and a personal hobby project, not a business model. I started it to learn more about coding and game development, explore new ideas and create something enjoyable.
-
-My hope is to eventually turn it into a full-fledged game with reliable servers and a stable experience. If the project ever generates enough income to help cover hosting and development costs, that would help make this possible.
-
-Development may be slow or irregular. Bugs, balance issues, unfinished features and loss of progress are possible. I cannot guarantee uninterrupted availability, preservation of progress or regular updates.
-
-Constructive feedback is always welcome. Please remember that I develop this project in my free time.
+The Long Vigil was a personal hobby project, not a business model. I’m keeping the original game and my notes here so others can see what I tried and what I learned.
 
 ## Open engineering library
 
@@ -46,15 +27,15 @@ The repository also hosts a public collection of research, examples and practica
 | [Mechanics handbook](docs/mechanics/README.md) | Current implemented rules and tuning references |
 | [Design notes](docs/BRAINSTORM.md) | Explorations and possibilities, not commitments |
 | [Owner decisions](docs/DECISIONS.md) | Agreed project direction and boundaries |
-| [Active tasks](docs/TD_LIST.md) | Work currently tracked for development |
+| [Task history](docs/TD_LIST.md) | Work tracked during development |
 | [Working checkpoint](docs/WORK_CHECKPOINT.md) | Verified progress, limitations and handoffs |
 | [Changelog](docs/CHANGELOG.md) | Completed changes and supporting evidence |
 
 ## Development and contributions
 
-The source for the public website and browser alpha lives in `site/`. Changes are developed through reviewed pull requests with automated checks; the public site is deployed with GitHub Pages.
+The `site/` directory contains the website and browser game source. The playable archive uses an earlier GitHub Pages release.
 
-For project procedures, see [AGENTS.md](AGENTS.md) and the [agent protocol](docs/AGENT_PROTOCOL.md). Research notes are not authorization to implement features. The game is an ongoing hobby project, not a commercial launch announcement.
+For project procedures, see [AGENTS.md](AGENTS.md) and the [agent protocol](docs/AGENT_PROTOCOL.md). Research notes are not authorization to implement features.
 
 ## License
 
