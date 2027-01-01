@@ -1,12 +1,14 @@
-# Active project tasks
+# The Long Vigil — historical task notes
+
+Current status (1 January 2027): this is a retired hobby project. [Play the guest archive](https://janisp123.github.io/idle_game/play/) or [try Idle Age](https://idle-age.apps.paegle.dev/). The former account service is no longer offered. The records below are historical development notes, not an active backlog or deployment instructions. “LIVE” refers to the former service at the time of each entry.
 
 **PARTY-DESIGN-001 · Discussion only** · Added by cw · Requested by Owner. [Nine-character party design notebook](NINE_CHARACTER_PARTY.md). Preserve all accounts and saves. No implementation or rollout approved.
 
-## Current index — 2026-12-28
+## Former task index — 2026-12-28
 
-This is the canonical Idle Game to-do list on GitHub `main`. See the [production game](https://idlegame.paegle.dev/) and [checkpoint](WORK_CHECKPOINT.md). [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not the public account service. PRs hold evidence and implementation details; they are not competing backlogs.
+This was the canonical Idle Game to-do list. The [historical checkpoint](WORK_CHECKPOINT.md) records its development; the guest archive is the only current playable Long Vigil release. Public project PRs provide historical context.
 
-### Current release and remaining decisions
+### Former release and remaining decisions (historical)
 
 - [Farming and personal reset](https://github.com/janisp123/idle_game/pull/384) shipped through #385 and #386. [Phone controls](https://github.com/janisp123/idle_game/pull/387) shipped separately. Keep the compatible save reader. Never reset an existing player for verification.
 - Ranked play supersedes the [disposable challenge lab](https://github.com/janisp123/idle_game/pull/328). The current arena rules already include blocking forest tiles and full marsh movement penalties. Gatehouse uses a 6 × 4 layout with retreat disabled. Do not mix the older two-column proposal into existing saved battles.
@@ -18,9 +20,9 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 - **Clan inactivity** — [#382](https://github.com/janisp123/idle_game/pull/382) merged. Retain the successful preview requirement and clan leader opt-in. Confirm hourly operation without triggering a removal.
 - **Online count** — [#381](https://github.com/janisp123/idle_game/pull/381) merged. The public guest page includes the online counter. The earlier staging note predates subsequent releases.
-- **VIGIL-BUFF-ICONS-001 · LIVE.** [#380](https://github.com/janisp123/idle_game/pull/380) [signed release](https://github.com/janisp123/server-infrastructure/actions/runs/51303028373/job/158483096592) verified app `263d1368` and assets `995fbedf`. Both Arena teams share the icon key.
-- **VIGIL-SUPPORT-001 · LIVE.** [#379](https://github.com/janisp123/idle_game/pull/379) [signed release](https://github.com/janisp123/server-infrastructure/actions/runs/51259025674/job/158336952436) verified the [five support effects](mechanics/SUPPORTS.md). Retain the #378 pair for rollback. The reference sample had 149 capped draws in 10,368 revised fights. Monitor caps on future combat changes.
-- **VIGIL-SMITH-002 · LIVE** — [signed #378 deployment](https://github.com/janisp123/server-infrastructure/actions/runs/51255699873/job/158325902660) verified both builds. New [equipment costs](mechanics/RECRUIT_PRICES.md) include 80 coins from D Masterwork to C Poor and 13,500 for the final upgrade. Existing items and receipts are unchanged.
+- **VIGIL-BUFF-ICONS-001 · LIVE.** [#380](https://github.com/janisp123/idle_game/pull/380) was verified on the former account service. Both Arena teams share the icon key.
+- **VIGIL-SUPPORT-001 · LIVE.** [#379](https://github.com/janisp123/idle_game/pull/379) verified the [five support effects](mechanics/SUPPORTS.md). The reference sample had 149 capped draws in 10,368 revised fights. Monitor caps on future combat changes.
+- **VIGIL-SMITH-002 · LIVE** — The #378 release was verified. New [equipment costs](mechanics/RECRUIT_PRICES.md) include 80 coins from D Masterwork to C Poor and 13,500 for the final upgrade. Existing items and receipts are unchanged.
 - **VIGIL-CLAN-WARS-001 · Owner · LIVE** — Leaders and officers can challenge other clans. One member against one member, no healing between duels, last clan standing wins. [Separate clan standings, HP carry and replay checks](mechanics/CLAN_WARS.md) verified with [#375](https://github.com/janisp123/idle_game/pull/375) at e47786b2.
 - **VIGIL-RANKED-001 / VIGIL-CLASS-PATHS-001 / VIGIL-SPECIALTIES-001 · LIVE** — [#372](https://github.com/janisp123/idle_game/pull/372) verified at eda6b2a1.
 
@@ -28,9 +30,9 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 - **VIGIL-PERSONAL-RAID-CLOCK · Merged.** [#366](https://github.com/janisp123/idle_game/pull/366) at b3a2ded2 uses paced timing for new attempts. Keep old saved clocks intact.
 
-- **VIGIL-DEFEAT-VISUAL-001 — LIVE.** [#361 signed release](https://github.com/janisp123/server-infrastructure/actions/runs/50789147585/job/156735023631) verified five-second labelled bodies and blood in Arena, personal raids and World Boss. Combat is unchanged.
+- **VIGIL-DEFEAT-VISUAL-001 — LIVE.** The #361 release verified five-second labelled bodies and blood in Arena, personal raids and World Boss. Combat is unchanged.
 
-- **VIGIL-WORLD-END-001 — LIVE, no follow-up.** [#360 signed release](https://github.com/janisp123/server-infrastructure/actions/runs/50784495382/job/156719351122) removed the World Boss round limit for new fights. Keep the [verified #359 rollback floor](WORK_CHECKPOINT.md).
+- **VIGIL-WORLD-END-001 — LIVE, no follow-up.** The #360 release removed the World Boss round limit for new fights.
 
 - **VIGIL-RAID-MOTION-750 · Merged.** [#357](https://github.com/janisp123/idle_game/pull/357) at bd91dd38 separates movement from damage and healing.
 
@@ -45,7 +47,7 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Recently delivered
 
-- **VIGIL-BASE-CLASS-KITS:** [#364 verified live](https://github.com/janisp123/server-infrastructure/actions/runs/50800458039/job/156773302184), with unchanged saved encounters and no added debuffs.
+- **VIGIL-BASE-CLASS-KITS:** The #364 release was verified, with unchanged saved encounters and no added debuffs.
 
 ### Separate maintenance
 
@@ -64,9 +66,9 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 
 ### Verified shipped
 
-- **VIGIL-STARTUP-LANTERN-001 — DONE (2026-12-21).** [#355](https://github.com/janisp123/idle_game/pull/355) shipped the signed-in offline-progress lantern. Release run `50749852143` reported `live_verified`. Requested by Owner, added by codex.
+- **VIGIL-STARTUP-LANTERN-001 — DONE (2026-12-21).** [#355](https://github.com/janisp123/idle_game/pull/355) shipped the signed-in offline-progress lantern. Verified on the former service. Requested by Owner, added by codex.
 
-- **VIGIL-STARTUP-LOADING-001 — DONE (2026-12-11).** [PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Signed-in loading and Retry, online combat waits for readiness, offline settlement unchanged. Synthetic browser checks and exact public app/assets verified; no live performance benchmark. **Requested by:** Owner. **Implemented by:** Dot.
+- **VIGIL-STARTUP-LOADING-001 — DONE (2026-12-11).** [PR #339](https://github.com/janisp123/idle_game/pull/339). Signed-in loading and Retry, online combat waits for readiness, offline settlement unchanged. Synthetic browser checks and exact public app/assets verified; no live performance benchmark. **Requested by:** Owner. **Implemented by:** Dot.
 
 - Public guest play and optional accounts ([#263](https://github.com/janisp123/idle_game/pull/263), [#264](https://github.com/janisp123/idle_game/pull/264)); verification email and sign-in confirmed by the owner. The earlier pilot save was verified PC-to-phone. Password recovery passed in a controlled test; do not label it a fresh public-account live recovery test.
 - Account controls and branded sharing ([#266](https://github.com/janisp123/idle_game/pull/266)–[#268](https://github.com/janisp123/idle_game/pull/268)); [immediate sync](https://github.com/janisp123/idle_game/pull/277), [panel order](https://github.com/janisp123/idle_game/pull/278), and [24-hour login reminder dismissal](https://github.com/janisp123/idle_game/pull/279).
@@ -74,13 +76,13 @@ This is the canonical Idle Game to-do list on GitHub `main`. See the [production
 - **Real clans:** [#276](https://github.com/janisp123/idle_game/pull/276) live; the obsolete local default clan was retired in [#280](https://github.com/janisp123/idle_game/pull/280), which also restored Blue and kept the theme toggle.
 - [Gear and class color tiers](https://github.com/janisp123/idle_game/pull/283) and [Discord icon-only click area](https://github.com/janisp123/idle_game/pull/284) are live.
 
-Historical records below preserve prior decisions, not current work or release authority. If they conflict with the current index, use the index and verify the referenced PR.
+Historical records below preserve prior decisions, not current work or release authority. No account-service restoration or project development is implied.
 
 ## Existing backlog and historical context
 
-Current work is identified by the task ID and changelog entry on its remote branch or draft PR. Use the checkpoint for verified releases.
+Former work was identified by task ID and its associated changelog or PR. The checkpoint records past verification.
 
-**Canonical location:** `docs/TD_LIST.md` on remote `main`.
+**Historical task records:** `docs/TD_LIST.md`.
 
 Only explicitly owner-approved tasks are included below. Discussion and brainstorm notes alone never authorize implementation.
 

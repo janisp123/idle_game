@@ -1,4 +1,6 @@
-# Current working checkpoint
+# The Long Vigil — historical checkpoint
+
+Current status (1 January 2027): the account-based version is retired. The [guest archive](https://janisp123.github.io/idle_game/play/) remains playable; new single-hero development moved to [Idle Age](https://idle-age.apps.paegle.dev/). The dated records below describe past development and former service verification, not current work or operating instructions.
 
 ## FARM-SLOTS-001 · 29 December 2026 · source candidate
 
@@ -15,10 +17,10 @@ PASS locally: 6 new farm cases, 9 existing farm cases, generated bundle, structu
 - **PARTY-DESIGN-001 · Brainstorm only.** [Design notes and open questions](NINE_CHARACTER_PARTY.md). Next discussion covers a concrete nine-slot party and the effect of replacing one support. Production unchanged.
 
 - **VIGIL-CLAN-INACTIVITY-001 · In review.** [#382](https://github.com/janisp123/idle_game/pull/382) on `feat/clan-hourly-eligibility` from 2af63f00. Owner separately approved the [hourly check](mechanics/VIGIL_SHARED_CLANS.md#hourly-inactivity-check) after a successful dry run. Next verify PostgreSQL, the checked release and a fresh status. Requested by Owner, added by cw.
-- **VIGIL-PRESENCE-001 · Merged at 2af63f00.** [#381](https://github.com/janisp123/idle_game/pull/381) passed all 60 jobs. The [aggregate online count](mechanics/ONLINE_PLAYERS.md) supersedes #271. [Release readback](https://github.com/janisp123/server-infrastructure/actions/runs/51323275420/job/158551645235) showed a staged package with no journal receipt. Reconcile before another signed release. Keep the verified #380 pair.
-- **VIGIL-BUFF-ICONS-001 · LIVE.** [#380](https://github.com/janisp123/idle_game/pull/380) [signed release](https://github.com/janisp123/server-infrastructure/actions/runs/51303028373/job/158483096592) verified app `263d1368` and assets `995fbedf`. Both Arena teams share the icon key.
-- **VIGIL-SUPPORT-001 · LIVE.** [#379](https://github.com/janisp123/idle_game/pull/379) [signed release](https://github.com/janisp123/server-infrastructure/actions/runs/51259025674/job/158336952436) verified the [five support effects](mechanics/SUPPORTS.md). Retain the #378 pair for rollback. The reference sample had 149 capped draws in 10,368 revised fights. Monitor caps on future combat changes.
-- **VIGIL-SMITH-002 · LIVE** — [signed #378 deployment](https://github.com/janisp123/server-infrastructure/actions/runs/51255699873/job/158325902660) verified both builds. New [equipment costs](mechanics/RECRUIT_PRICES.md) include 80 coins from D Masterwork to C Poor and 13,500 for the final upgrade. Existing items and receipts are unchanged.
+- **VIGIL-PRESENCE-001 · Merged at 2af63f00.** [#381](https://github.com/janisp123/idle_game/pull/381) passed all 60 jobs. The [aggregate online count](mechanics/ONLINE_PLAYERS.md) superseded #271. Release verification was incomplete at this checkpoint.
+- **VIGIL-BUFF-ICONS-001 · LIVE (historical).** [#380](https://github.com/janisp123/idle_game/pull/380) was verified on the former account service. Both Arena teams share the icon key.
+- **VIGIL-SUPPORT-001 · LIVE (historical).** [#379](https://github.com/janisp123/idle_game/pull/379) verified the [five support effects](mechanics/SUPPORTS.md). The reference sample had 149 capped draws in 10,368 revised fights.
+- **VIGIL-SMITH-002 · LIVE (historical).** The #378 release was verified. New [equipment costs](mechanics/RECRUIT_PRICES.md) include 80 coins from D Masterwork to C Poor and 13,500 for the final upgrade. Existing items and receipts were unchanged.
 - **VIGIL-PLAYABLE-2500 · HOLD.** [#376](https://github.com/janisp123/idle_game/pull/376) remains a draft. The three recorded starts took 5,318 / 6,314 / 5,304 ms. The current owner direction supersedes the five-second target. Leave times under 10 seconds alone. Aim for under 10 when possible, with a 20-second maximum.
 - **VIGIL-CLAN-WARS-001 · LIVE.** [#375](https://github.com/janisp123/idle_game/pull/375) verified on 23 December at e47786b2. Keep the matching app and assets together. [Rules and tests](mechanics/CLAN_WARS.md). Never challenge a real player for a test.
 
@@ -31,15 +33,15 @@ PASS locally: 6 new farm cases, 9 existing farm cases, generated bundle, structu
 
 - **VIGIL-PERSONAL-RAID-CLOCK · Merged.** [#366](https://github.com/janisp123/idle_game/pull/366) at b3a2ded2 uses paced timing for new attempts. Keep old saved clocks intact.
 
-- **VIGIL-BASE-CLASS-KITS — LIVE.** [Signed #364 receipt](https://github.com/janisp123/server-infrastructure/actions/runs/50800458039/job/156773302184) verifies assets `b5c357244b1ec5652c615b4a7600afe6ddadb0ec` and app `9ecf6b72a9b653780cc56b8dad18aaf56ff98dcc`. Fire Ring, Long Sweep and Blood Pact apply to new Arena fights only. Keep the compatible #362 reader as the oldest class rollback; do not roll back past a newer applicable save-format floor.
+- **VIGIL-BASE-CLASS-KITS — LIVE (historical).** The #364 release was verified. Fire Ring, Long Sweep and Blood Pact apply to new Arena fights only. Compatibility with saved encounters was preserved.
 
-- **VIGIL-DEFEAT-VISUAL-001 — LIVE.** [#361 signed release](https://github.com/janisp123/server-infrastructure/actions/runs/50789147585/job/156735023631) pins assets `6796364c23145b106f17ef8ae714bf9e2850693c` and app `24d0cd1d7893af52ff77987aea3af246c27ef51a`. The brief fall leaves a labelled corpse and blood for five seconds, below active units and cues, with no change to battle flow.
+- **VIGIL-DEFEAT-VISUAL-001 — LIVE (historical).** The #361 release was verified. The brief fall leaves a labelled corpse and blood for five seconds, below active units and cues, with no change to battle flow.
 
-- **VIGIL-WORLD-END-001 — LIVE.** [#360 live receipt](https://github.com/janisp123/server-infrastructure/actions/runs/50784495382/job/156719351122): assets `1830f9347afa6a871954ab019d0950193c3ca39d`, app `c28b10cb5e7ddd56ab42ca6731504b7df24186f8`. The shared boss no longer stops new fights at round 24. The signed [#359](https://github.com/janisp123/idle_game/pull/359) reader (reviewed at `d7ff0f6e4e04690e27a15a73befe8133248ee923`) was verified live with tagged writes off. Request `7908808687`, run `50778421290`, job `156698621257`. After the first tagged write, the **oldest safe rollback** is this exact pair of assets `07ed0bb88ca3399e9a8d427df74f4c3ada56f4f0` and app `a7a9b6efc7abc10c18de61f30c142e1ba47a599a`. Restore both together and retain all attempts and credits.
+- **VIGIL-WORLD-END-001 — LIVE (historical).** The #360 release was verified: the shared boss no longer stops new fights at round 24. [#359](https://github.com/janisp123/idle_game/pull/359) established the compatible reader baseline so attempts and credits could be preserved across updates.
 
 - **VIGIL-RAID-MOTION-750 · Merged.** [#357](https://github.com/janisp123/idle_game/pull/357) at bd91dd38 separates movement from damage and healing.
 
-- **2026-12-21, VIGIL-STARTUP-LANTERN-001 — LIVE.** Release run `50749852143` reported `live_verified` for [#355](https://github.com/janisp123/idle_game/pull/355) at `0a5163906ab2301b972f477e414b727264c946ee`, including #352–#354. The follow-up Updates copy is pending separately.
+- **2026-12-21, VIGIL-STARTUP-LANTERN-001 — LIVE.** Past service verification passed for [#355](https://github.com/janisp123/idle_game/pull/355) at `0a5163906ab2301b972f477e414b727264c946ee`, including #352–#354. The follow-up Updates copy is pending separately.
 
 - **2026-12-21, Planning tactics reader baseline:** #352 removed the countdown for new Arena, Tower and personal raid fights. Retain the compatible #351 reader for rollback. Older builds cannot reopen the new clock format.
 
@@ -51,7 +53,7 @@ PASS locally: 6 new farm cases, 9 existing farm cases, generated bundle, structu
 
 - **2026-12-21, VIGIL-UPDATES-001 — PENDING PR.** [#356](https://github.com/janisp123/idle_game/pull/356) on `docs/signed-in-update-notes` adds three notes to the [#348 dialog](https://github.com/janisp123/idle_game/pull/348). [Local evidence](CHANGELOG.md). Next verify the exact head and required checks before the signed account-app release.
 
-- **2026-12-11, VIGIL-STARTUP-LOADING-001 (LIVE):** [PR #339](https://github.com/janisp123/idle_game/pull/339) · [signed release run](https://github.com/janisp123/server-infrastructure/actions/runs/48768681759). Signed-in controls stay inactive until the save is restored and the game is ready. Online combat starts after reveal; offline progress and rewards remain on the existing path. Five disposable browser journeys passed. Public health, the exact account app and game release, and startup code were independently verified at 13:03 Riga. No database migration or live timing benchmark.
+- **2026-12-11, VIGIL-STARTUP-LOADING-001 (LIVE):** [PR #339](https://github.com/janisp123/idle_game/pull/339). Signed-in controls stay inactive until the save is restored and the game is ready. Online combat starts after reveal; offline progress and rewards remain on the existing path. Five disposable browser journeys passed. Public health, the exact account app and game release, and startup code were independently verified at 13:03 Riga. No database migration or live timing benchmark.
 
 - **FIGHTER-RACE-XP-001 (MERGED):** [PR #293](https://github.com/janisp123/idle_game/pull/293) keeps existing character levels on the current race. Other races use their own level, XP and last eligible class; all existing class mastery and gear stay intact. A previously frozen bout credits the race that fought. The old runtime can still read the new save; its stale cross-race edit is recovered on the next new-client read without discarding either race record. All 12 focused recruitment tests passed on the first implementation head; the final compatibility guard has its own regression. No combat tuning, backend changes, or resets. Merged at `f15f91523dbb383ce8b7d0877b201c7f3674e6c6`; no fresh standalone live check was performed for this reconciliation.
 
@@ -61,8 +63,8 @@ PASS locally: 6 new farm cases, 9 existing farm cases, generated bundle, structu
 - **Arena readability (HOLD):** [PR #334](https://github.com/janisp123/idle_game/pull/334) remains draft and nonmergeable against current main. No Arena code was changed. Do not auto-select the stale candidate.
 - **Coordination baseline:** [PR #340](https://github.com/janisp123/idle_game/pull/340) merged the documentation-only reconciliation. Do not reopen that work. For a new task, read the numbered entry in the canonical TD and verify any linked PR against GitHub before resuming. Documentation integration did not change `vps-release` or authorize a deployment.
 
-- **Production:** [The Long Vigil](https://idlegame.paegle.dev/), with guest play and verified accounts. [GitHub Pages](https://janisp123.github.io/idle_game/) is a separate static alpha, not proof of the account/VPS release.
-- **Latest independently verified release (2026-12-11):** [PR #339](https://github.com/janisp123/idle_game/pull/339), game assets `ee3eb7e0064e5aed4632c34d0f5e50a96e3bda1a`, app build `bc48cc157637069282e4925078956ff456b405ff`. Recheck HTTPS `/health/`, `/health/build/` and `/lab-game/vigil-release-id.mjs` for future releases. A newer `main` commit can be docs-only or not yet deployed.
+- **Former production service:** the account-based version previously supported guest play and verified accounts. It is now retired; the [guest archive](https://janisp123.github.io/idle_game/play/) is the present playable release.
+- **Historical independently verified release (2026-12-11):** [PR #339](https://github.com/janisp123/idle_game/pull/339). The former account service and game release were verified separately; source and publication were tracked independently.
 - **Updates checklist (Owner, 2026-12-21).** Include a dated, one-sentence note for each player-visible change in the same planned release whenever practical. Keep the latest ten newest first. Show only verified live changes or changes shipping in that same bundle. Roll back bundled notes with their changes. After release, read back the production build and signed-in Updates list against what shipped. Repository-only work needs no player note, separate release or notification.
 - **Release class:** Gameplay-only assets and compatible app updates use their respective checked paths. Do not treat either as authorization for schema, access, account settings, or a new rollout. Existing account/save requirements stay in the local TD and decisions.
 
