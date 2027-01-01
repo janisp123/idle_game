@@ -1,5 +1,13 @@
 # Active project tasks
 
+## Current disposition — 2027-01-01
+
+**The Long Vigil is a retired, guest-only archive.** Main [134432dc](https://github.com/janisp123/idle_game/commit/134432dc90a3d8ea4b86bcb85ca106fb77bf0628), merged [#402](https://github.com/janisp123/idle_game/pull/402). [Playable guest archive](https://janisp123.github.io/idle_game/play/) verified at 390 px: no sign-in, three fighting XP earned and retained on reload. Prior VPS/account/PvP/clans/farm releases, nine-party design, staged performance sources, pending deployment language and rollback references below are historical and superseded by owner's archive decision. Do not restore or re-enable them. Preserve original code/history and retained saves.
+- Zero open PR; sole issue [#398](https://github.com/janisp123/idle_game/issues/398) is historical new-game backup request. Current new game is separate Idle Age; do not infer daily dated copies/old shared account recovery from archive. Keep requirement history and actual independent Idle Age restore proof separate. Do not close this issue automatically.
+- No active work selected, no archive product/production changes. Only this record updated; original task details remain below.
+
+## Prior record — historical (preserved verbatim)
+
 **PARTY-DESIGN-001 · Discussion only** · Added by cw · Requested by Owner. [Nine-character party design notebook](NINE_CHARACTER_PARTY.md). Preserve all accounts and saves. No implementation or rollout approved.
 
 ## Current index — 2026-12-28

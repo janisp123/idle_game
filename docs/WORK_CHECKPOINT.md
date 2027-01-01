@@ -1,5 +1,11 @@
 # Current working checkpoint
 
+## Current checkpoint — 2027-01-01
+
+Retired The Long Vigil guest archive. Main [134432dc](https://github.com/janisp123/idle_game/commit/134432dc90a3d8ea4b86bcb85ca106fb77bf0628), merged [#402](https://github.com/janisp123/idle_game/pull/402); public archive direct play verified without account, saved XP survives reload. Zero open PR; #398 historical source-backup requirement remains separate. No pending farm, account, clan, PvP or VPS release; all older instructions preserved as historical, not live state, rollback targets or active authority. Do not resume retired project without fresh explicit scope. No new live tests or archive runtime changes in this docs-only reconciliation.
+
+## Prior record — historical (preserved verbatim)
+
 ## FARM-SLOTS-001 · 29 December 2026 · source candidate
 
 Latest clarification: early Easy/Normal/Hard density 1/2/3 per character; level-20+ zones 2/3/3. Baseline Normal remains 1→2 and 9→18 (nine engine-only, public roster still seven). Preview labels include count and per-kill rewards. One focused 72-combination layout/density check and changed v1/v2/fallback save check passed; bundle c1df68d1a36148ba. [Final density/save semantics](mechanics/MONSTER_FARMING_PLAN.md#zone-density-clarification--29-december-2026). Source only; Work retains review/release/live verification.
